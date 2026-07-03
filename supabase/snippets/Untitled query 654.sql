@@ -1,0 +1,3 @@
+select id, email, email_confirmed_at, confirmed_at, created_at
+from auth.users
+order by created_at desc;

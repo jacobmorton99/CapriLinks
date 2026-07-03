@@ -1,0 +1,20 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/communications/process",
+      "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/cron/email/process",
+      "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/cron/observability/health-check",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/billing/grace-period",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}

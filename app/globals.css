@@ -1,0 +1,356 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 215 28% 96%;
+    --foreground: 222 28% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 24% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 24% 12%;
+    --primary: 222 47% 11%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 210 18% 94%;
+    --secondary-foreground: 210 24% 12%;
+    --muted: 210 18% 94%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 213 24% 90%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 70% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 214 18% 86%;
+    --input: 214 18% 86%;
+    --ring: 198 93% 32%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family:
+      Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    @apply bg-slate-900 text-white;
+  }
+}
+
+@layer components {
+  .page-shell {
+    @apply mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8;
+  }
+
+  .section-grid {
+    @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3;
+  }
+
+  .dark-panel {
+    @apply rounded-lg border border-white/10 bg-white/[0.045] shadow-[0_24px_80px_rgba(0,0,0,0.28)];
+  }
+
+  .dark-panel-soft {
+    @apply rounded-lg border border-white/10 bg-white/[0.03] shadow-[0_14px_40px_rgba(0,0,0,0.18)];
+  }
+
+  .surface-grid {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+}
+
+/* ─── Portal backgrounds ──────────────────────────────────────────────────── */
+
+/* Customer portal: fixed premium black / warm cream / muted gold theme */
+.portal-bg {
+  color-scheme: light;
+  background:
+    radial-gradient(ellipse 90% 42% at 88% -8%, rgba(199, 161, 93, 0.16) 0%, rgba(199, 161, 93, 0.04) 44%, transparent 70%),
+    linear-gradient(180deg, #050505 0%, #080807 7.5rem, #eee8dd 7.5rem, #f4efe7 100%);
+}
+
+/* Admin portal: same visual language, slightly cooler and more restrained */
+.admin-portal-bg {
+  color-scheme: light;
+  background:
+    radial-gradient(ellipse 80% 40% at 22% -8%, rgba(199, 161, 93, 0.12) 0%, rgba(199, 161, 93, 0.03) 44%, transparent 70%),
+    linear-gradient(180deg, #050505 0%, #080807 7.5rem, #e9e1d6 7.5rem, #f1eadf 100%);
+}
+
+/* Main content area: warm editorial workspace */
+.portal-content {
+  background:
+    linear-gradient(180deg, rgba(5, 5, 5, 0.18) 0px, rgba(5, 5, 5, 0) 7.5rem),
+    radial-gradient(circle at 90% 0%, rgba(199, 161, 93, 0.08), transparent 28rem);
+  min-height: 100vh;
+}
+
+/* Full-width page header band — sits outside .page-shell, edge-to-edge */
+.portal-page-hd {
+  background: linear-gradient(180deg, rgba(252, 248, 243, 0.95) 0%, rgba(249, 244, 238, 0.85) 100%);
+  border-bottom: 1px solid rgba(215, 203, 187, 0.9);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* Page shell without top padding — use after .portal-page-hd */
+.page-shell-body {
+  @apply mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-7 pt-6 sm:px-6 lg:px-8;
+}
+
+.portal-bg .page-shell,
+.admin-portal-bg .page-shell,
+.admin-portal-bg > .lg\:pl-64 > .portal-content > .mx-auto,
+.portal-bg > .lg\:pl-64 > .portal-content > .mx-auto {
+  color: #100f0d;
+}
+
+.portal-bg .rounded-xl.border.bg-white,
+.portal-bg .rounded-lg.border.bg-white,
+.admin-portal-bg .rounded-xl.border.bg-white,
+.admin-portal-bg .rounded-lg.border.bg-white,
+.portal-bg .rounded-xl.border.border-slate-200,
+.portal-bg .rounded-lg.border.border-slate-200,
+.admin-portal-bg .rounded-xl.border.border-slate-200,
+.admin-portal-bg .rounded-lg.border.border-slate-200 {
+  border-color: rgba(181, 141, 69, 0.32) !important;
+  background: linear-gradient(180deg, #f8f2e8 0%, #f3eadf 100%) !important;
+  color: #100f0d !important;
+  box-shadow: 0 24px 70px rgba(16, 15, 13, 0.12) !important;
+}
+
+.portal-bg .bg-slate-50,
+.portal-bg .bg-muted,
+.admin-portal-bg .bg-slate-50,
+.admin-portal-bg .bg-muted {
+  background-color: #eee6da !important;
+}
+
+.portal-bg .hover\:bg-muted\/60:hover,
+.portal-bg .hover\:bg-slate-50:hover,
+.admin-portal-bg .hover\:bg-muted\/60:hover,
+.admin-portal-bg .hover\:bg-slate-50:hover {
+  background-color: #eadfce !important;
+}
+
+.portal-bg .border-slate-200,
+.portal-bg .border-slate-100,
+.admin-portal-bg .border-slate-200,
+.admin-portal-bg .border-slate-100 {
+  border-color: rgba(181, 141, 69, 0.28) !important;
+}
+
+.portal-bg .text-slate-950,
+.portal-bg .text-slate-900,
+.portal-bg .text-card-foreground,
+.admin-portal-bg .text-slate-950,
+.admin-portal-bg .text-slate-900,
+.admin-portal-bg .text-card-foreground {
+  color: #100f0d !important;
+}
+
+.portal-bg .text-muted-foreground,
+.portal-bg .text-slate-700,
+.portal-bg .text-slate-600,
+.portal-bg .text-slate-500,
+.admin-portal-bg .text-muted-foreground,
+.admin-portal-bg .text-slate-700,
+.admin-portal-bg .text-slate-600,
+.admin-portal-bg .text-slate-500 {
+  color: #6b6257 !important;
+}
+
+.portal-bg .text-primary,
+.admin-portal-bg .text-primary,
+.portal-bg .text-cyan-400,
+.portal-bg .text-cyan-700,
+.portal-bg .text-cyan-800,
+.portal-bg .text-cyan-900,
+.admin-portal-bg .text-cyan-400,
+.admin-portal-bg .text-cyan-700,
+.admin-portal-bg .text-cyan-800,
+.admin-portal-bg .text-cyan-900 {
+  color: #9b7435 !important;
+}
+
+.portal-bg .bg-cyan-400,
+.portal-bg .bg-cyan-600,
+.admin-portal-bg .bg-cyan-400,
+.admin-portal-bg .bg-cyan-600 {
+  background-color: #c7a15d !important;
+  color: #050505 !important;
+}
+
+.portal-bg .bg-cyan-50\/60,
+.portal-bg .bg-cyan-50\/40,
+.portal-bg .bg-cyan-100,
+.admin-portal-bg .bg-cyan-50\/60,
+.admin-portal-bg .bg-cyan-50\/40,
+.admin-portal-bg .bg-cyan-100 {
+  background-color: rgba(216, 180, 111, 0.18) !important;
+}
+
+.portal-bg .border-cyan-200,
+.admin-portal-bg .border-cyan-200 {
+  border-color: rgba(181, 141, 69, 0.42) !important;
+}
+
+.portal-bg .bg-gradient-to-br,
+.admin-portal-bg .bg-gradient-to-br {
+  background-image: linear-gradient(135deg, #050505 0%, #0b0a08 54%, #2a241d 100%) !important;
+}
+
+.portal-bg button,
+.portal-bg a,
+.admin-portal-bg button,
+.admin-portal-bg a {
+  letter-spacing: normal;
+}
+
+/* ─── Admin data tables — dark header for visual authority ────────────────── */
+.data-table {
+  width: 100%;
+  font-size: 0.875rem;
+}
+.data-table thead tr {
+  background: #0b0a08;
+  border-bottom: 1px solid rgba(199, 161, 93, 0.22);
+}
+.data-table thead th {
+  padding: 0.625rem 1rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #d8b46f;
+  text-align: left;
+  white-space: nowrap;
+}
+.data-table tbody tr {
+  border-bottom: 1px solid rgba(181, 141, 69, 0.22);
+  transition: background-color 0.1s;
+}
+.data-table tbody tr:last-child {
+  border-bottom: none;
+}
+.data-table tbody tr:hover {
+  background-color: #eee6da;
+}
+.data-table tbody td {
+  padding: 0.75rem 1rem;
+}
+
+/* ─── Customer-facing tables — polished but softer than admin dark headers ── */
+.customer-table {
+  width: 100%;
+  font-size: 0.875rem;
+}
+.customer-table thead tr {
+  background: #eee6da;
+  border-bottom: 1px solid rgba(181, 141, 69, 0.28);
+}
+.customer-table thead th {
+  padding: 0.625rem 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #9b7435;
+  text-align: left;
+  white-space: nowrap;
+}
+.customer-table tbody tr {
+  border-bottom: 1px solid rgba(181, 141, 69, 0.22);
+  transition: background-color 0.1s;
+}
+.customer-table tbody tr:last-child {
+  border-bottom: none;
+}
+.customer-table tbody tr:hover {
+  background-color: #eee6da;
+}
+.customer-table tbody td {
+  padding: 0.75rem 1rem;
+}
+
+.public-site {
+  background:
+    radial-gradient(circle at top right, rgba(199, 161, 93, 0.08), transparent 30rem),
+    linear-gradient(180deg, #050505 0%, #080807 58%, #050505 100%);
+}
+
+.public-site .bg-white,
+.public-site .bg-slate-50,
+.public-site .bg-\[\#f7f9fb\],
+.public-site .bg-\[\#f4f7fb\],
+.public-site .bg-\[\#eef3f8\] {
+  background-color: #eee8dd !important;
+}
+
+.public-site .text-slate-950,
+.public-site .text-slate-900,
+.public-site .text-foreground,
+.public-site .text-card-foreground {
+  color: #100f0d !important;
+}
+
+.public-site .text-slate-700,
+.public-site .text-slate-600,
+.public-site .text-muted-foreground {
+  color: #5d554b !important;
+}
+
+.public-site .text-slate-500 {
+  color: #7d7469 !important;
+}
+
+.public-site .text-teal-700,
+.public-site .text-cyan-700 {
+  color: #b58d45 !important;
+}
+
+.public-site .bg-teal-700 {
+  background-color: #c7a15d !important;
+  color: #050505 !important;
+}
+
+.public-site .bg-cyan-300,
+.public-site .bg-cyan-200 {
+  background-color: #d8b46f !important;
+  color: #050505 !important;
+}
+
+.public-site a.bg-cyan-300,
+.public-site button.bg-cyan-300 {
+  color: #050505 !important;
+}
+
+.public-site .shadow-sm {
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.24) !important;
+}
+
+.public-site input,
+.public-site textarea,
+.public-site select {
+  border-color: rgba(199, 161, 93, 0.24) !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: #f4efe7 !important;
+}
+
+.public-site input::placeholder,
+.public-site textarea::placeholder {
+  color: #7d7469 !important;
+}

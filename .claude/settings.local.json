@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem C:\\\\users\\\\admin\\\\Desktop\\\\CC PROJECT\\\\app\\\\\\(customer\\)\\\\\\(product\\) *)",
+      "PowerShell(npm run *)",
+      "Bash(xargs grep -l \"support\")",
+      "Bash(node --test tests/pilot-batch2-email-lifecycle.test.mjs)",
+      "Bash(node --test tests/*.test.mjs)",
+      "Bash(npm run *)",
+      "Bash(npm.cmd run *)",
+      "Bash(node -e ' *)",
+      "Bash(file supabase/migrations/202606160011_communication_endpoint_provisioning.sql lib/admin/communication-provisioning-queries.ts app/actions/admin-communications.ts)",
+      "Bash(find app *)",
+      "Bash(find lib *)",
+      "Bash(node -e \"const icons = require\\('lucide-react'\\); console.log\\('Headset:', typeof icons.Headset\\); console.log\\('Circle:', typeof icons.Circle\\);\")",
+      "Bash(grep -n \"^      [a-z_]*: {$\" lib/supabase/database.types.ts)",
+      "WebSearch",
+      "WebFetch(domain:developers.openai.com)",
+      "Bash(npx supabase *)",
+      "Bash(cd \"/c/users/admin/Desktop/CC PROJECT\" && ls supabase/migrations/ | sort)",
+      "Read(//c/c/users/admin/Desktop/CC PROJECT/supabase/**)",
+      "Bash(PGPASSWORD=postgres psql -h 127.0.0.1 -p 55322 -U postgres -d postgres -c \"SELECT id, email, email_confirmed_at IS NOT NULL as confirmed FROM auth.users ORDER BY created_at;\")",
+      "Bash(PGPASSWORD=postgres psql -h 127.0.0.1 -p 55322 -U postgres -d postgres -c \"SELECT user_id, role FROM public.user_platform_roles;\")",
+      "Bash(ls -la \"c:\\\\Users\\\\admin\\\\Desktop\\\\CC PROJECT\\\\\" | head -30)",
+      "Read(//c/Users/admin/Desktop/**)",
+      "PowerShell($content = Get-Content \"c:\\\\Users\\\\admin\\\\Desktop\\\\CC PROJECT\\\\lib\\\\supabase\\\\database.types.ts\" -Raw; $content.Length)"
+    ]
+  }
+}
