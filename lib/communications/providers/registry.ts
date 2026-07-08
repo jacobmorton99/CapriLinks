@@ -2,6 +2,7 @@ import "server-only";
 
 import type { CommunicationChannel, CommunicationProviderAdapter } from "./contracts";
 import { ProviderDispatchError } from "./contracts";
+import { TelnyxSmsProvider } from "./telnyx";
 import { TwilioSmsProvider } from "./twilio";
 
 export function resolveCommunicationProvider(
@@ -13,6 +14,8 @@ export function resolveCommunicationProvider(
 
   if (providerKey === "twilio" && channel === "sms") {
     provider = TwilioSmsProvider.fromEnvironment();
+  } else if (providerKey === "telnyx" && channel === "sms") {
+    provider = TelnyxSmsProvider.fromEnvironment();
   } else {
     throw new ProviderDispatchError(
       `No communication provider adapter is registered for ${providerKey}/${channel}`,
