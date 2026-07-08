@@ -10,6 +10,7 @@ import { ingestInboundMessage } from "@/lib/communications/service";
 import type { Database } from "@/lib/supabase/database.types";
 
 type EndpointStatus = Database["public"]["Enums"]["communication_endpoint_status"];
+type EndpointChannel = Database["public"]["Enums"]["conversation_channel"];
 
 import type { AdminCommunicationActionState } from "./admin-communication-types";
 export type { AdminCommunicationActionState } from "./admin-communication-types";
@@ -24,6 +25,8 @@ export async function provisionCommunicationEndpointAction(
   const accountReference = String(formData.get("account_reference") ?? "").trim();
   const displayName = String(formData.get("display_name") ?? "").trim();
   const mode = String(formData.get("mode") ?? "manual");
+  const channelInput = String(formData.get("channel") ?? "sms");
+  const channel: EndpointChannel = channelInput === "phone" ? "phone" : "sms";
 
   if (!locationId) return { message: "Select a location.", error: true };
   if (!address) return { message: "Endpoint address is required.", error: true };
@@ -32,7 +35,7 @@ export async function provisionCommunicationEndpointAction(
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_create_communication_endpoint", {
     target_location_id: locationId,
-    endpoint_channel: "sms",
+    endpoint_channel: channel,
     endpoint_address: address,
     endpoint_provider_key: providerKey,
     endpoint_provider_account_reference: accountReference || null,

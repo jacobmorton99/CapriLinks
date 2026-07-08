@@ -98,7 +98,12 @@ export default async function CommunicationHubPage({
         </div>
       ) : null}
 
-      {!view.outboundPolicy.allowed ? (
+      {/* Suppress this page-level "safety gate" framing for a selected phone
+          (missed-call) conversation — it isn't a systemic SMS outage, it's just
+          that this one thread doesn't support replies. The reply box below
+          already explains that in context; a top-of-page "safety gate" banner
+          there would misleadingly read as "SMS is broken right now". */}
+      {!view.outboundPolicy.allowed && view.selectedConversation?.channel !== "phone" ? (
         <div className="flex gap-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
           <div>
@@ -147,7 +152,13 @@ export default async function CommunicationHubPage({
                   key={item.id}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0"><p className="truncate text-sm font-medium">{item.customer_name || item.customer_phone || "Unknown contact"}</p><p className="mt-1 text-xs text-muted-foreground">{formatTimestamp(item.last_activity_at)}</p></div>
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                        {item.channel === "phone" ? <Phone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
+                        {item.customer_name || item.customer_phone || "Unknown contact"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">{formatTimestamp(item.last_activity_at)}</p>
+                    </div>
                     {item.unread_count ? <span className="rounded-full bg-slate-950 px-2 py-0.5 text-xs text-white">{item.unread_count}</span> : null}
                   </div>
                   <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{item.summary || "No summary yet"}</p>
@@ -174,7 +185,17 @@ export default async function CommunicationHubPage({
               <CardHeader className="space-y-4 border-b">
                 <Link className="inline-flex items-center gap-2 text-sm font-medium xl:hidden" href={hubHref({ filter: view.filter, q: view.search })}><ArrowLeft className="h-4 w-4" aria-hidden />Back to inbox</Link>
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div><CardTitle>{view.selectedConversation.customer_name || view.selectedConversation.customer_phone || "Unknown contact"}</CardTitle><CardDescription>{view.selectedConversation.customer_phone || "SMS contact"}</CardDescription></div>
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      {view.selectedConversation.customer_name || view.selectedConversation.customer_phone || "Unknown contact"}
+                      {view.selectedConversation.channel === "phone" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                          <Phone className="h-3 w-3" aria-hidden />Missed call
+                        </span>
+                      ) : null}
+                    </CardTitle>
+                    <CardDescription>{view.selectedConversation.customer_phone || "SMS contact"}</CardDescription>
+                  </div>
                   <StatusBadge value={view.selectedConversation.status.replaceAll("_", " ")} />
                 </div>
                 <CommunicationConversationControls

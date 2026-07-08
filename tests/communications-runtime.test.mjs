@@ -26,6 +26,7 @@ test("Twilio webhook signatures use canonical sorted form fields", () => {
 test("communications provider secrets stay in server-only modules", async () => {
   const sources = await Promise.all([
     readFile(path.join(root, "lib", "communications", "providers", "twilio.ts"), "utf8"),
+    readFile(path.join(root, "lib", "communications", "providers", "twilio-voice.ts"), "utf8"),
     readFile(path.join(root, "lib", "supabase", "admin.ts"), "utf8"),
     readFile(path.join(root, "lib", "communications", "service.ts"), "utf8")
   ]);

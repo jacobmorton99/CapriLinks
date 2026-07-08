@@ -29,6 +29,18 @@ export type InboundMessageCommand = {
   sanitizedPayload: Json;
 };
 
+export type MissedCallCommand = {
+  providerKey: string;
+  providerAccountReference: string;
+  externalEventId: string;
+  providerCallId: string;
+  fromAddress: string;
+  toAddress: string;
+  callStatus: string;
+  payloadDigest: string;
+  sanitizedPayload: Json;
+};
+
 export type DeliveryReceiptCommand = {
   channel: "sms";
   providerKey: string;

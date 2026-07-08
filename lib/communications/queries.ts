@@ -83,9 +83,9 @@ export async function getCommunicationHubView(input: {
 
   let conversationQuery = supabase
     .from("conversations")
-    .select("id,contact_id,communication_endpoint_id,customer_name,customer_phone,status,summary,last_activity_at,unread_count,assigned_to,closed_at")
+    .select("id,contact_id,communication_endpoint_id,customer_name,customer_phone,channel,status,summary,last_activity_at,unread_count,assigned_to,closed_at")
     .eq("location_id", workspace.locationId)
-    .eq("channel", "sms")
+    .in("channel", ["sms", "phone"])
     .order("last_activity_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(pageSize + 1);
@@ -111,10 +111,10 @@ export async function getCommunicationHubView(input: {
   if (input.selectedConversationId) {
     const selectedResult = await supabase
       .from("conversations")
-      .select("id,contact_id,communication_endpoint_id,customer_name,customer_phone,status,summary,last_activity_at,unread_count,assigned_to,closed_at")
+      .select("id,contact_id,communication_endpoint_id,customer_name,customer_phone,channel,status,summary,last_activity_at,unread_count,assigned_to,closed_at")
       .eq("id", input.selectedConversationId)
       .eq("location_id", workspace.locationId)
-      .eq("channel", "sms")
+      .in("channel", ["sms", "phone"])
       .maybeSingle();
     if (selectedResult.error) throw selectedResult.error;
     selectedConversation = selectedResult.data;
@@ -132,6 +132,51 @@ export async function getCommunicationHubView(input: {
       contactContext: null,
       assignableMembers: [],
       outboundPolicy: { mode: getSmsOutboundMode(), allowed: false, reason: "Select a conversation to reply" }
+    };
+  }
+
+  // Missed-call (phone-channel) conversations are informational for MVP —
+  // replying always means sending an SMS, and a missed-call thread has no SMS
+  // endpoint of its own (see ingest_missed_call, which puts the automated
+  // follow-up on the contact's separate SMS conversation instead). Skip the
+  // SMS reply-eligibility machinery entirely rather than evaluating it against
+  // the wrong (phone) endpoint.
+  if (selectedConversation.channel === "phone") {
+    const [messagesResult, contactResult, membersResult] = await Promise.all([
+      supabase
+        .from("messages")
+        .select("id,direction,sender_type,body,status,occurred_at")
+        .eq("location_id", workspace.locationId)
+        .eq("conversation_id", selectedConversation.id)
+        .order("occurred_at", { ascending: true })
+        .order("id", { ascending: true }),
+      supabase
+        .from("contacts")
+        .select("id,display_name,status,timezone,metadata")
+        .eq("id", selectedConversation.contact_id)
+        .eq("location_id", workspace.locationId)
+        .single(),
+      canAssign
+        ? supabase.rpc("list_assignable_communication_members", { target_location_id: workspace.locationId })
+        : Promise.resolve({ data: [], error: null })
+    ]);
+    for (const result of [messagesResult, contactResult, membersResult]) {
+      if (result.error) throw result.error;
+    }
+    return {
+      ...base,
+      entitled: true as const,
+      conversationPage,
+      selectedConversation,
+      selectedConversationMissing,
+      messages: (messagesResult.data ?? []).map((message) => ({ ...message, deliveryAttempt: null })),
+      contactContext: { contact: contactResult.data, identity: null, consents: [] },
+      assignableMembers: membersResult.data ?? [],
+      outboundPolicy: {
+        mode: getSmsOutboundMode(),
+        allowed: false,
+        reason: "Missed-call events don't support direct replies here — reply from the customer's SMS conversation instead"
+      }
     };
   }
 

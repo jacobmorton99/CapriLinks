@@ -41,8 +41,15 @@ export function ProvisionEndpointForm({ candidates }: { candidates: Provisioning
         </select>
       </div>
       <div>
-        <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="provision-address">SMS number (E.164)</label>
+        <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="provision-address">Number (E.164)</label>
         <input id="provision-address" name="address" placeholder="+15555550100" required className={inputClass} />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="provision-channel">Channel</label>
+        <select id="provision-channel" name="channel" defaultValue="sms" className={inputClass}>
+          <option value="sms">SMS — text conversations</option>
+          <option value="phone">Phone — missed-call detection (pair with an SMS endpoint on the same number)</option>
+        </select>
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="provision-mode">Mode</label>

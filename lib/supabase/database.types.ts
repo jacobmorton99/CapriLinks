@@ -4629,6 +4629,20 @@ export type Database = {
         }
         Returns: Json
       }
+      ingest_missed_call: {
+        Args: {
+          call_status: string
+          external_event_id: string
+          from_address: string
+          payload_digest: string
+          provider_account_reference: string
+          provider_call_id: string
+          provider_key: string
+          sanitized_payload?: Json
+          to_address: string
+        }
+        Returns: Json
+      }
       is_org_member: { Args: { org_id: string }; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
       is_platform_operator: { Args: never; Returns: boolean }

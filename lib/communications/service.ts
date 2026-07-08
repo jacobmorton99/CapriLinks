@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import type { DeliveryReceiptCommand, InboundMessageCommand } from "@/lib/communications/providers/contracts";
+import type { DeliveryReceiptCommand, InboundMessageCommand, MissedCallCommand } from "@/lib/communications/providers/contracts";
 import { ProviderDispatchError } from "@/lib/communications/providers/contracts";
 import { resolveCommunicationProvider } from "@/lib/communications/providers/registry";
 import {
@@ -25,6 +25,28 @@ export async function ingestInboundMessage(command: InboundMessageCommand) {
     from_address: command.fromAddress,
     to_address: command.toAddress,
     message_body: command.body,
+    payload_digest: command.payloadDigest,
+    sanitized_payload: command.sanitizedPayload
+  });
+  if (error) throw error;
+  return data;
+}
+
+// Missed-call MVP: every hit to the Twilio voice webhook is ingested here.
+// The RPC logs the call, resolves/reuses the contact and phone-channel
+// conversation, and — separately, gated on transactional consent — enqueues
+// an automated SMS follow-up through the same communication_outbox pipeline
+// normal SMS replies use, so outbound mode / A2P gating apply unchanged.
+export async function ingestMissedCall(command: MissedCallCommand) {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("ingest_missed_call", {
+    provider_key: command.providerKey,
+    provider_account_reference: command.providerAccountReference,
+    external_event_id: command.externalEventId,
+    provider_call_id: command.providerCallId,
+    from_address: command.fromAddress,
+    to_address: command.toAddress,
+    call_status: command.callStatus,
     payload_digest: command.payloadDigest,
     sanitized_payload: command.sanitizedPayload
   });
