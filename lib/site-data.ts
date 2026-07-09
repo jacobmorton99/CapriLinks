@@ -125,23 +125,30 @@ export const resourceItems = [
 export const pricingPlans = [
   {
     name: "Standard",
-    setup: "$399 setup",
+    setup: "$0 setup",
     monthly: "$399/mo",
     description: "For businesses that need missed requests captured and routed without extra complexity.",
-    features: ["Missed call follow-up", "Lead capture", "Customer question handling", "Team notifications", "Managed setup"]
+    features: ["Missed call follow-up", "Lead capture", "Customer question handling", "Team notifications", "Managed setup"],
+    selfServe: true
   },
   {
     name: "Pro",
-    setup: "$899 setup",
-    monthly: "$899/mo",
+    setup: "$299 setup",
+    monthly: "$599/mo",
     description: "For teams that need stronger lead follow-up, scheduling support, and clear handoffs.",
-    features: ["All of Standard", "Scheduling requests", "Lead routing", "Custom follow-up rules", "Escalation support"]
+    features: ["All of Standard", "Scheduling requests", "Lead routing", "Custom follow-up rules", "Escalation support"],
+    selfServe: true
   },
   {
     name: "Pro+",
-    setup: "$1,499 setup",
+    setup: "$799 setup",
     monthly: "$1,499/mo",
     description: "For growing businesses with more locations, more handoffs, and higher support needs.",
-    features: ["All of Pro", "Task organization", "Operational reporting", "Priority support", "Advanced routing rules"]
+    features: ["All of Pro", "Task organization", "Operational reporting", "Priority support", "Advanced routing rules"],
+    // Pro+ involves multi-location/custom routing scoping, so it's contact-gated
+    // before payment — not self-serve checkout. This does not change how it's
+    // reviewed after payment: the same managed review/activation pipeline
+    // applies to every tier (see docs/customer-activation-checklist.md).
+    selfServe: false
   }
 ];

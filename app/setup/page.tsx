@@ -54,8 +54,9 @@ export default async function SetupPage({
             You chose {copy.name}. Let&apos;s prepare your setup.
           </h1>
           <p className="mt-4 text-base leading-7 text-[#b8afa2]">
-            Here&apos;s a quick recap before you create your account. Next, you&apos;ll add a few business basics and AI
-            preferences — payment comes after you review everything.
+            {planData.selfServe
+              ? "Here's a quick recap before you create your account. Next, you'll add a few business basics and AI preferences — payment comes after you review everything."
+              : "Here's a quick recap before we talk. Pro+ setups vary by location and routing needs, so we scope it together before anything is charged."}
           </p>
         </div>
       </div>
@@ -93,12 +94,20 @@ export default async function SetupPage({
           <div className="mt-5 border border-[#d7cbbb] bg-[#f6f0e6] px-5 py-4">
             <p className="text-sm font-semibold text-[#100f0d]">What happens next</p>
             <div className="mt-3 space-y-2">
-              {[
-                "Create your account so your setup is saved",
-                "Answer a few business basics and AI preference questions",
-                "Review your full setup and pricing before you pay",
-                "Complete payment, then finish activation"
-              ].map((step, i) => (
+              {(planData.selfServe
+                ? [
+                    "Create your account so your setup is saved",
+                    "Answer a few business basics and AI preference questions",
+                    "Review your full setup and pricing before you pay",
+                    "Complete payment, then finish activation"
+                  ]
+                : [
+                    "Talk with us about your locations, routing, and operational needs",
+                    "We scope your setup and confirm pricing together",
+                    "You complete payment once everything is confirmed",
+                    "Our team completes managed setup and activation — same review process as every package"
+                  ]
+              ).map((step, i) => (
                 <div key={step} className="flex items-start gap-2.5 text-sm text-[#5d554b]">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e4dcd1] text-xs font-semibold text-[#5d554b]">
                     {i + 1}
@@ -110,12 +119,21 @@ export default async function SetupPage({
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild className="bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
-              <Link href={`/signup?plan=${selectedPlan}`}>
-                Continue to create your account
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
+            {planData.selfServe ? (
+              <Button asChild className="bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
+                <Link href={`/signup?plan=${selectedPlan}`}>
+                  Continue to create your account
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            ) : (
+              <Button asChild className="bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
+                <Link href="/contact">
+                  Talk to Us
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="outline" className="border-[#d7cbbb] bg-[#f6f0e6] text-[#100f0d] hover:bg-[#ede3d5]">
               <Link href="/packages">Not the right package?</Link>
             </Button>

@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { ROICalculator } from "@/components/roi-calculator";
 import { pricingPlans } from "@/lib/site-data";
 
+const planSlugs: Record<string, string> = {
+  Standard: "standard",
+  Pro: "pro",
+  "Pro+": "pro_plus"
+};
+
 const afterPaymentSteps = [
   "Your setup fee and first month are charged.",
   "You connect missed-call forwarding and place a quick test call.",
@@ -74,7 +80,9 @@ export default function PricingPage() {
                 <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.description}</p>
                 <div className="mt-6 border-y border-[#d7cbbb] py-5">
                   <p className="text-4xl font-semibold tracking-tight">{plan.monthly}</p>
-                  <p className="mt-1 text-sm text-[#7d7469]">{plan.setup} one-time, charged at signup</p>
+                  <p className="mt-1 text-sm text-[#7d7469]">
+                    {plan.setup} one-time{plan.selfServe ? ", charged at signup" : ", set up on your call"}
+                  </p>
                 </div>
                 <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What&apos;s included</p>
                 <ul className="mt-3 flex-1 space-y-2.5">
@@ -86,10 +94,17 @@ export default function PricingPage() {
                   ))}
                 </ul>
                 <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
-                  <Link href="/signup">
-                    Start {plan.name} Setup
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
+                  {plan.selfServe ? (
+                    <Link href={`/setup?plan=${planSlugs[plan.name]}`}>
+                      Start {plan.name} Setup
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  ) : (
+                    <Link href="/contact">
+                      Talk to Us
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  )}
                 </Button>
               </article>
             ))}

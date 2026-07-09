@@ -103,10 +103,17 @@ export default function PackagesPage() {
                     ))}
                   </ul>
                   <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
-                    <Link href="/signup">
-                      Start {plan.name} Setup
-                      <ArrowRight className="h-4 w-4" aria-hidden />
-                    </Link>
+                    {plan.selfServe ? (
+                      <Link href={`/setup?plan=${detail.slug}`}>
+                        Start {plan.name} Setup
+                        <ArrowRight className="h-4 w-4" aria-hidden />
+                      </Link>
+                    ) : (
+                      <Link href="/contact">
+                        Talk to Us
+                        <ArrowRight className="h-4 w-4" aria-hidden />
+                      </Link>
+                    )}
                   </Button>
                 </article>
               );
