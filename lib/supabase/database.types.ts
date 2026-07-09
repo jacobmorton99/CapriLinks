@@ -4767,6 +4767,43 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      queue_ai_sms_reply: {
+        Args: {
+          target_conversation_id: string
+          message_body: string
+          business_ai_profile_id: string
+          profile_revision_id: string
+          confidence: number
+          provider_name: string
+          outbound_mode: string
+          allowed_recipients: string[]
+        }
+        Returns: {
+          actor_metadata: Json
+          actor_reference: string | null
+          actor_type: Database["public"]["Enums"]["communication_actor_type"]
+          body: string | null
+          business_ai_profile_id: string | null
+          channel: Database["public"]["Enums"]["conversation_channel"]
+          communication_endpoint_id: string | null
+          consent_purpose: Database["public"]["Enums"]["communication_consent_purpose"]
+          contact_channel_identity_id: string
+          contact_id: string
+          conversation_id: string
+          created_at: string
+          direction: Database["public"]["Enums"]["message_direction"]
+          id: string
+          location_id: string
+          metadata: Json
+          occurred_at: string
+          organization_id: string
+          profile_revision_id: string | null
+          provider_event_id: string | null
+          sender_type: Database["public"]["Enums"]["message_sender_type"]
+          sender_user_id: string | null
+          status: Database["public"]["Enums"]["message_status"]
+        }
+      }
       queue_sms_reply:
         | {
             Args: { message_body: string; target_conversation_id: string }

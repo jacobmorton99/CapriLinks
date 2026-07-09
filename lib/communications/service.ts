@@ -12,6 +12,7 @@ import {
 } from "@/lib/communications/outbound-policy.mjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { maybeAnswerInboundSmsWithAi } from "@/lib/ai-front-desk/inbound-answer";
 
 export async function ingestInboundMessage(command: InboundMessageCommand) {
   const admin = createAdminClient();
@@ -29,6 +30,38 @@ export async function ingestInboundMessage(command: InboundMessageCommand) {
     sanitized_payload: command.sanitizedPayload
   });
   if (error) throw error;
+
+  const result = data as {
+    duplicate?: boolean;
+    conversation_id?: string;
+    is_consent_keyword?: boolean;
+  } | null;
+
+  // AI Front Desk routing (Pro-tier only) is entirely additive and best-effort:
+  // a duplicate delivery is already handled, and any failure here must never
+  // break inbound SMS ingestion — the message/conversation/notification above
+  // are already committed regardless of what happens next.
+  if (result && result.duplicate !== true && result.conversation_id) {
+    try {
+      const { data: conversation } = await admin
+        .from("conversations")
+        .select("organization_id,location_id")
+        .eq("id", result.conversation_id)
+        .maybeSingle();
+      if (conversation) {
+        await maybeAnswerInboundSmsWithAi(admin, {
+          conversationId: result.conversation_id,
+          organizationId: conversation.organization_id,
+          locationId: conversation.location_id,
+          messageBody: command.body,
+          isConsentKeyword: result.is_consent_keyword === true
+        });
+      }
+    } catch {
+      // Never let AI Front Desk routing failures surface to the webhook caller.
+    }
+  }
+
   return data;
 }
 
