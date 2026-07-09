@@ -10,12 +10,17 @@ export async function middleware(request: NextRequest) {
   const isOnboarding = pathname === "/onboarding";
   const legacyCustomerRoutes = [
     "/activation",
+    "/ai-business-operations",
     "/ai-front-desk",
+    "/billing",
     "/business-ai-profile",
     "/communication-hub",
+    "/integrations",
     "/leads",
     "/notifications",
+    "/reports",
     "/settings",
+    "/support",
     "/tasks"
   ];
   const isCustomerRoute =

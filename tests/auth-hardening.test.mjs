@@ -181,6 +181,18 @@ test("admin portal requires a platform role — any user without one is redirect
   assert.match(src, /!verifiedPlatformAccess/);
 });
 
+// ─── LEGACY CUSTOMER ROUTE COVERAGE ──────────────────────────────────────────
+
+test("legacyCustomerRoutes covers billing, support, ai-business-operations, integrations, and reports", async () => {
+  const src = await readFile(path.join(root, "middleware.ts"), "utf8");
+  const listMatch = src.match(/legacyCustomerRoutes\s*=\s*\[([\s\S]*?)\]/);
+  assert.ok(listMatch, "legacyCustomerRoutes array must exist in middleware.ts");
+  const list = listMatch[1];
+  for (const route of ["/billing", "/support", "/ai-business-operations", "/integrations", "/reports"]) {
+    assert.match(list, new RegExp(`"${route}"`), `legacyCustomerRoutes must include ${route}`);
+  }
+});
+
 // ─── VERCEL CRON CONFIGURATION ────────────────────────────────────────────────
 
 test("vercel.json exists and defines cron jobs", async () => {
