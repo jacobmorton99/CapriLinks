@@ -190,6 +190,7 @@ test("all email library files import server-only", async () => {
     ["lib", "email", "types.ts"],
     ["lib", "email", "provider.ts"],
     ["lib", "email", "providers", "stub.ts"],
+    ["lib", "email", "providers", "resend.ts"],
     ["lib", "email", "registry.ts"],
     ["lib", "email", "templates.ts"],
     ["lib", "email", "outbox.ts"],
@@ -208,7 +209,8 @@ test("email infrastructure has no hardcoded provider credentials", async () => {
     ["lib", "email", "registry.ts"],
     ["lib", "email", "dispatch.ts"],
     ["lib", "email", "outbox.ts"],
-    ["lib", "email", "senders.ts"]
+    ["lib", "email", "senders.ts"],
+    ["lib", "email", "providers", "resend.ts"]
   ];
   const credentialPatterns = [
     /api[-_]key\s*=\s*["'][^"']+["']/i,

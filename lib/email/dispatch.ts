@@ -5,7 +5,13 @@ import { renderEmailFromTemplate } from "./templates";
 import { isSuppressed, markEmailFailed, markEmailSent } from "./outbox";
 import type { EmailOutboxItem, EmailSendResult, EmailWorkerOutcome } from "./types";
 
-const FROM_ADDRESS = { email: "noreply@caprilinks.com", name: "CapriLinks" };
+// EMAIL_FROM_ADDRESS must be a domain verified in Resend (see .env.example).
+// Falls back to the existing default when unset, so unconfigured behavior is
+// unchanged from before Resend was wired in.
+const FROM_ADDRESS = {
+  email: process.env.EMAIL_FROM_ADDRESS || "noreply@caprilinks.com",
+  name:  process.env.EMAIL_FROM_NAME    || "CapriLinks"
+};
 
 export async function dispatchOutboxItem(item: EmailOutboxItem): Promise<EmailWorkerOutcome> {
   // Check suppression list before attempting delivery
@@ -39,6 +45,13 @@ export async function dispatchOutboxItem(item: EmailOutboxItem): Promise<EmailWo
   }
 
   const provider = getEmailProvider();
+  if (provider.name === "stub") {
+    console.warn(
+      "[email] Sending via stub provider — RESEND_API_KEY is not configured, no real email will be sent",
+      { emailType: item.email_type, outboxId: item.id }
+    );
+  }
+
   let sendResult: EmailSendResult;
   try {
     sendResult = await provider.send({
