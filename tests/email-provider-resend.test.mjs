@@ -28,21 +28,42 @@ test("ResendEmailProvider.fromEnvironment is a static factory returning ResendEm
   assert.match(src, /static fromEnvironment\(\): ResendEmailProvider \| null/);
 });
 
-test("instrumentation.ts registers ResendEmailProvider alongside the existing Stripe registration", async () => {
+// instrumentation.ts does NOT register the email provider. Next.js compiles
+// instrumentation.ts and route handlers into separate module graphs/layers
+// (middleware, instrumentation, RSC, and route handlers are isolated layers
+// even within the same server process), so a registration call made there
+// does not reliably reach the module instance a route handler imports. This
+// was verified live: a real local dev server showed instrumentation.ts
+// successfully constructing and "registering" ResendEmailProvider, while
+// getEmailProvider() in the route-handler layer still only saw "stub" in
+// its registry — confirmed via a globalThis marker proving it was the same
+// Node process but a different module instance of registry.ts. Fixed by
+// having registry.ts resolve its own real provider lazily on first call,
+// self-contained within whichever layer actually loads it.
+
+test("instrumentation.ts no longer attempts to register the email provider (fixed after live verification found it silently failed)", async () => {
   const src = await readSource("instrumentation.ts");
-  assert.match(src, /StripeBillingProvider/);
-  assert.match(src, /import\("\.\/lib\/email\/providers\/resend"\)/);
-  assert.match(src, /import\("\.\/lib\/email\/registry"\)/);
-  assert.match(src, /ResendEmailProvider\.fromEnvironment\(\)/);
-  assert.match(src, /if \(emailProvider\) registerEmailProvider\(emailProvider\)/);
+  assert.doesNotMatch(src, /registerEmailProvider/);
+  assert.doesNotMatch(src, /ResendEmailProvider/);
+  assert.match(src, /StripeBillingProvider/, "billing registration is unchanged, not touched by this fix");
 });
 
-test("instrumentation.ts only registers providers under the nodejs runtime", async () => {
-  const src = await readSource("instrumentation.ts");
-  const nodejsGuardIdx = src.indexOf('NEXT_RUNTIME === "nodejs"');
-  const resendImportIdx = src.indexOf('import("./lib/email/providers/resend")');
-  assert.ok(nodejsGuardIdx > -1 && resendImportIdx > -1, "runtime guard and resend import must both exist");
-  assert.ok(nodejsGuardIdx < resendImportIdx, "resend registration must be inside the nodejs runtime guard");
+test("registry.ts resolves the real email provider lazily, inside its own module, instead of depending on instrumentation.ts", async () => {
+  const src = await readSource("lib", "email", "registry.ts");
+  assert.match(src, /import \{ ResendEmailProvider \} from "\.\/providers\/resend"/);
+  assert.match(src, /function ensureRealProvidersResolved\(\)/);
+  assert.match(src, /ResendEmailProvider\.fromEnvironment\(\)/);
+  // getEmailProvider must trigger resolution itself, not rely on an external caller
+  const fnMatch = src.match(/export function getEmailProvider\(preferredName\?: string\): EmailProvider \{([\s\S]*?)\n\}/);
+  assert.ok(fnMatch, "getEmailProvider not found");
+  assert.match(fnMatch[1], /ensureRealProvidersResolved\(\);/);
+});
+
+test("real provider resolution only runs once (cached), not on every getEmailProvider call", async () => {
+  const src = await readSource("lib", "email", "registry.ts");
+  assert.match(src, /let _realProvidersResolved = false;/);
+  assert.match(src, /if \(_realProvidersResolved\) return;/);
+  assert.match(src, /_realProvidersResolved = true;/);
 });
 
 // ─── MISSING ENV BEHAVIOR (FAIL CLOSED) ──────────────────────────────────────
