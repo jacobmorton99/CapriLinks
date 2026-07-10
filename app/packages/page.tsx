@@ -21,7 +21,7 @@ const planDetails = [
     bestFor: "Busier teams that need cleaner qualification, scheduling support, and customer handoffs.",
     helpsWith: "More detailed requests, lead routing, appointment intent, and escalation rules.",
     outcome: "More structured follow-up from first contact to the right next step.",
-    includes: ["Everything in Standard", "Scheduling requests", "Lead routing", "Custom follow-up rules", "Escalation support"],
+    includes: ["Everything in Standard", "AI Front Desk customer question handling", "Scheduling requests", "Lead routing", "Escalation support"],
     highlight: true
   },
   {

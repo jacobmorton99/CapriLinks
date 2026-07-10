@@ -11,8 +11,7 @@ import {
   UsersRound
 } from "lucide-react";
 
-import { BrandLogo } from "@/components/brand-logo";
-import { PublicFooter } from "@/components/public-shell";
+import { PublicFooter, PublicNav } from "@/components/public-shell";
 
 const featureItems = [
   {
@@ -75,72 +74,6 @@ function GoldRule({ className = "" }: { className?: string }) {
   return <div className={`h-px w-12 bg-[#c7a15d] ${className}`} aria-hidden />;
 }
 
-function HomepageHeader() {
-  const navItems = [
-    ["How It Works", "/how-it-works"],
-    ["Solutions", "/solutions"],
-    ["Industries", "/industries"],
-    ["Packages", "/packages"],
-    ["Resources", "/resources"],
-    ["About", "/about"]
-  ];
-
-  return (
-    <header className="relative z-30 bg-[#050505] text-[#f7f1e7]">
-      <div className="mx-auto flex min-h-24 max-w-7xl items-center justify-between gap-6 px-5 py-3 sm:px-8 lg:px-10">
-        <Link href="/" className="flex items-center gap-4">
-          <BrandLogo size="lg" className="gap-4" textClassName="text-2xl sm:text-3xl" />
-        </Link>
-
-        <nav className="hidden items-center gap-9 lg:flex">
-          {navItems.map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              className="text-xs font-semibold text-[#f0eadf]/85 transition hover:text-[#d6b16a]"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="hidden items-center gap-3 sm:flex">
-          <Link
-            href="/login"
-            className="px-2 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#d8d0c2] transition hover:text-[#d6b16a]"
-          >
-            Member Login
-          </Link>
-          <Link
-            href="/packages"
-            className="border border-[#b99352] px-7 py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#d6b16a] transition hover:bg-[#d6b16a] hover:text-[#080705]"
-          >
-            Start Setup
-          </Link>
-        </div>
-      </div>
-
-      <nav className="grid grid-cols-3 gap-x-2 gap-y-1 border-t border-[#1e1b16] px-5 py-3 sm:flex sm:flex-wrap sm:px-8 lg:hidden">
-        {navItems.map(([label, href]) => (
-          <Link
-            key={href}
-            href={href}
-            className="px-1 py-2 text-center text-[0.68rem] font-semibold text-[#d8d0c2] sm:text-left"
-          >
-            {label}
-          </Link>
-        ))}
-        <Link
-          href="/login"
-          className="px-1 py-2 text-center text-[0.68rem] font-semibold text-[#d8d0c2] hover:text-[#d6b16a] sm:text-left"
-        >
-          Member Login
-        </Link>
-      </nav>
-    </header>
-  );
-}
-
 function HeroStillLife() {
   return (
     <div
@@ -159,7 +92,7 @@ function HeroStillLife() {
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#050505] text-[#f7f1e7]">
-      <HomepageHeader />
+      <PublicNav />
       <main className="bg-[#050505] text-[#f7f1e7]">
         <section className="relative isolate overflow-hidden bg-[#050505]">
           <div className="absolute inset-0 -z-10 bg-[#050505]" />

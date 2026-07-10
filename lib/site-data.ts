@@ -128,7 +128,7 @@ export const pricingPlans = [
     setup: "$0 setup",
     monthly: "$399/mo",
     description: "For businesses that need missed requests captured and routed without extra complexity.",
-    features: ["Missed call follow-up", "Lead capture", "Customer question handling", "Team notifications", "Managed setup"],
+    features: ["Missed call follow-up", "Lead capture", "Missed-text follow-up", "Team notifications", "Managed setup"],
     selfServe: true
   },
   {
@@ -136,7 +136,7 @@ export const pricingPlans = [
     setup: "$299 setup",
     monthly: "$599/mo",
     description: "For teams that need stronger lead follow-up, scheduling support, and clear handoffs.",
-    features: ["All of Standard", "Scheduling requests", "Lead routing", "Custom follow-up rules", "Escalation support"],
+    features: ["All of Standard", "AI Front Desk customer question handling", "Scheduling requests", "Lead routing", "Escalation support"],
     selfServe: true
   },
   {
