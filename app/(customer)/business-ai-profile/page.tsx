@@ -11,22 +11,13 @@ import { StandardJourneyNav } from "@/components/standard-journey-nav";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCurrentProfileView } from "@/lib/profile";
+import { friendlyRevisionStatus, getCurrentProfileView } from "@/lib/profile";
 
 const successMessages: Record<string, string> = {
   "profile-created": "Standard activation started. Add the essentials now and improve the profile when ready.",
   "draft-created":   "New draft created from the previous version.",
   submitted:         "Profile update submitted for managed review. Our team will take a look and reach out if anything is needed."
 };
-
-function friendlyRevisionStatus(status: string): string {
-  if (status === "draft")      return "In Progress";
-  if (status === "in_review")  return "Submitted for Review";
-  if (status === "approved")   return "Approved";
-  if (status === "rejected")   return "Needs Updates";
-  if (status === "superseded") return "Superseded";
-  return status.replaceAll("_", " ");
-}
 
 export default async function BusinessAIProfilePage({ searchParams }: { searchParams: Promise<{ success?: string }> }) {
   const { success } = await searchParams;

@@ -27,6 +27,15 @@ import {
   type StaffMember
 } from "@/lib/profile-schema";
 
+export function friendlyRevisionStatus(status: string): string {
+  if (status === "draft")      return "In Progress";
+  if (status === "in_review")  return "Submitted for Review";
+  if (status === "approved")   return "Approved";
+  if (status === "rejected")   return "Needs Updates";
+  if (status === "superseded") return "Superseded";
+  return status.replaceAll("_", " ");
+}
+
 export type ProfileRevisionView = {
   id: string;
   versionNumber: number;

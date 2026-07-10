@@ -13,12 +13,6 @@ import {
 } from "@/lib/profile/lifecycle-emails";
 import {
   faqsFromForm,
-  formatFaqs,
-  formatHours,
-  formatKnowledgeSources,
-  formatPolicies,
-  formatServices,
-  formatStaff,
   hoursFromForm,
   knowledgeSourcesFromForm,
   policiesFromForm,
@@ -51,7 +45,7 @@ function appendUnique(items: string[], additions: string[]) {
   return output;
 }
 
-export async function saveStandardEssentialsAction(
+export async function saveLaunchConfirmationsAction(
   _previousState: ProfileActionState,
   formData: FormData
 ): Promise<ProfileActionState> {
@@ -65,98 +59,53 @@ export async function saveStandardEssentialsAction(
     .eq("id", revisionId)
     .single();
   if (revisionError || !revision || revision.organization_id !== current.organizationId || revision.location_id !== current.locationId) {
-    return { message: "Standard essentials are not available in this workspace.", error: true };
+    return { message: "Launch confirmations are not available in this workspace.", error: true };
   }
   if (revision.status !== "draft") {
-    return { message: "This setup is already submitted. Create a new draft to change essentials.", error: true };
+    return { message: "This setup is already submitted. Create a new draft to change confirmations.", error: true };
   }
 
   const mapped = mapRevision(revision as unknown as Record<string, unknown>);
-  const businessName = String(formData.get("business_name") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
-  const category = String(formData.get("category") ?? "").trim();
-  const serviceArea = String(formData.get("service_area") ?? "").trim();
-  const contactName = String(formData.get("contact_name") ?? "").trim();
-  const contactEmail = String(formData.get("contact_email") ?? "").trim();
-  const contactMobile = String(formData.get("contact_mobile") ?? "").trim();
-  const alertDestination = String(formData.get("alert_destination") ?? "").trim();
-  const routingInstruction = String(formData.get("routing_instruction") ?? "").trim();
   const missedCallFollowUp = formData.get("missed_call_follow_up") === "on";
   const phoneAuthorization = formData.get("phone_authorization") === "on";
   const complianceAccepted = formData.get("compliance_accepted") === "on";
 
-  if (!businessName || !phone || !category || !serviceArea || !contactName || !contactEmail || !contactMobile) {
-    return { message: "Business basics and the alert contact are required for Standard activation.", error: true };
-  }
   if (!missedCallFollowUp || !phoneAuthorization || !complianceAccepted) {
     return { message: "Please confirm missed-call follow-up, phone authorization, and compliance before saving.", error: true };
   }
 
-  const goalLines = mapped.primaryGoal
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .filter((line) => !line.toLowerCase().startsWith("business category:"));
-  const primaryGoal = appendUnique(["Capture more leads", `Business category: ${category}`], goalLines).join("\n");
-
-  const services = mapped.services.length > 0
-    ? mapped.services
-    : [{ name: category, description: "Primary business category for Standard activation." }];
-  const serviceAreas = serviceAreasFromForm(serviceArea);
-  const staff = [
-    {
-      name: contactName,
-      role: "Primary contact - lead alerts",
-      email: contactEmail,
-      phone: contactMobile
-    },
-    ...mapped.staffDirectory.filter((member) => member.email !== contactEmail && member.phone !== contactMobile)
-  ];
-
   const communicationRules = appendUnique(mapped.communicationRules, [
     "Standard: missed-call follow-up confirmed",
-    `Standard alert destination: ${alertDestination || contactMobile || contactEmail}`,
     "Customer confirmed they own or are authorized to use the business phone number",
     "Customer accepted consent and communication compliance responsibility"
   ]);
-  const escalationRules = appendUnique(mapped.escalationRules, [
-    routingInstruction ? `Basic handoff: ${routingInstruction}` : "Basic handoff: Send missed-call lead alerts to the primary contact."
-  ]);
-
-  const businessInformation = serializeBusinessIdentity({
-    businessName,
-    legalName: mapped.businessIdentity.legalName,
-    websiteUrl: mapped.businessIdentity.websiteUrl,
-    phone,
-    address: mapped.businessIdentity.address
-  });
 
   const { error: saveError } = await supabase.rpc("save_business_ai_profile_draft", {
     revision_id: revisionId,
-    primary_goal: primaryGoal,
+    primary_goal: mapped.primaryGoal,
     greeting: mapped.greeting,
-    business_information: businessInformation,
-    hours: hoursFromForm(formatHours(mapped.hours)),
-    services: servicesFromForm(formatServices(services)),
-    service_areas: serviceAreas,
-    faqs: faqsFromForm(formatFaqs(mapped.faqs)),
-    policies: policiesFromForm(formatPolicies(mapped.policies)),
-    staff_directory: staffFromForm(formatStaff(staff)),
+    business_information: serializeBusinessIdentity(mapped.businessIdentity),
+    hours: mapped.hours,
+    services: mapped.services,
+    service_areas: mapped.serviceAreas,
+    faqs: mapped.faqs,
+    policies: mapped.policies,
+    staff_directory: mapped.staffDirectory,
     communication_rules: communicationRules,
-    escalation_rules: escalationRules,
+    escalation_rules: mapped.escalationRules,
     lead_qualification_rules: mapped.leadQualificationRules,
     workflow_rules: mapped.workflowRules,
     scheduling_rules: mapped.schedulingRules,
     crm_rules: mapped.crmRules,
-    knowledge_sources: knowledgeSourcesFromForm(formatKnowledgeSources(mapped.knowledgeSources)),
-    change_summary: "Updated Standard activation essentials."
+    knowledge_sources: mapped.knowledgeSources,
+    change_summary: "Confirmed Standard activation launch requirements."
   });
   if (saveError) return { message: saveError.message, error: true };
 
   revalidatePath("/activation");
   revalidatePath("/dashboard");
   revalidatePath("/business-ai-profile");
-  return { message: "Standard essentials saved. Next, connect missed-call forwarding and place a test call.", error: false };
+  return { message: "Launch confirmations saved. Next, connect missed-call forwarding and place a test call.", error: false };
 }
 
 export async function profileEditorAction(

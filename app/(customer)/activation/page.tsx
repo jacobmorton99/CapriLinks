@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   Clock3,
   Copy,
+  PhoneCall,
   PhoneForwarded,
   Sparkles
 } from "lucide-react";
@@ -13,14 +14,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CreateProfileForm } from "@/components/create-profile-form";
+import { LaunchConfirmationsForm } from "@/components/launch-confirmations-form";
 import { PortalPageHeader } from "@/components/portal-page-header";
 import { StandardJourneyNav } from "@/components/standard-journey-nav";
-import { StandardEssentialsForm } from "@/components/standard-essentials-form";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCustomerAccess } from "@/lib/access/customer-gate";
-import { getCurrentProfileView, type ProfileRevisionView } from "@/lib/profile";
+import { friendlyRevisionStatus, getCurrentProfileView, type ProfileRevisionView } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
@@ -39,77 +40,72 @@ function hasRule(revision: ProfileRevisionView, phrase: string) {
   return revision.communicationRules.some((rule) => rule.toLowerCase().includes(phrase));
 }
 
-function primaryContact(revision: ProfileRevisionView) {
-  return (
-    revision.staffDirectory.find((member) => member.role?.toLowerCase().includes("primary")) ??
-    revision.staffDirectory[0] ??
-    null
-  );
-}
-
-function categoryValue(revision: ProfileRevisionView) {
-  const categoryLine = revision.primaryGoal
-    .split("\n")
-    .map((line) => line.trim())
-    .find((line) => line.toLowerCase().startsWith("business category:"));
-  if (categoryLine) return categoryLine.split(":").slice(1).join(":").trim();
-  return revision.services[0]?.name ?? "";
-}
-
-function essentialItems(revision: ProfileRevisionView, timezone: string | null) {
-  const contact = primaryContact(revision);
-  const hasAlertDestination = revision.communicationRules.some((rule) =>
-    rule.toLowerCase().startsWith("standard alert destination:")
-  );
+function profileReadinessFields(revision: ProfileRevisionView) {
   return [
     {
-      label: "Business basics",
-      detail: "Name, phone, category, service area, and timezone.",
-      done:
-        textPresent(revision.businessIdentity.businessName) &&
-        textPresent(revision.businessIdentity.phone) &&
-        textPresent(categoryValue(revision)) &&
-        (revision.serviceAreas.length > 0 || textPresent(revision.businessIdentity.address)) &&
-        textPresent(timezone)
+      label: "Business identity",
+      done: textPresent(revision.businessIdentity.businessName) && textPresent(revision.businessIdentity.phone)
     },
-    {
-      label: "Alert contact",
-      detail: "Main contact, email, mobile number, and alert destination.",
-      done: Boolean(contact?.name && contact?.email && contact?.phone && hasAlertDestination)
-    },
-    {
-      label: "System setup confirmations",
-      detail: "Missed-call follow-up, handoff instructions, phone authorization, and compliance.",
-      done:
-        hasRule(revision, "missed-call follow-up confirmed") &&
-        revision.escalationRules.some((rule) => rule.toLowerCase().startsWith("basic handoff:")) &&
-        hasRule(revision, "authorized to use the business phone number") &&
-        hasRule(revision, "compliance responsibility")
-    }
+    { label: "Primary goal", done: textPresent(revision.primaryGoal) },
+    { label: "Greeting", done: textPresent(revision.greeting) },
+    { label: "Business hours", done: revision.hours.length > 0 },
+    { label: "Services offered", done: revision.services.length > 0 },
+    { label: "Service area", done: revision.serviceAreas.length > 0 },
+    { label: "FAQs", done: revision.faqs.length > 0 },
+    { label: "Policies", done: revision.policies.length > 0 },
+    { label: "Team contact", done: revision.staffDirectory.length > 0 },
+    { label: "Communication rules", done: revision.communicationRules.length > 0 },
+    { label: "Escalation & handoff rules", done: revision.escalationRules.length > 0 }
   ];
 }
 
-function improvementItems(revision: ProfileRevisionView) {
+function profileReadinessMessage(revision: ProfileRevisionView, allFieldsDone: boolean) {
+  if (revision.status === "in_review") {
+    return "Your Business AI Profile has been submitted and is being reviewed by our team.";
+  }
+  if (revision.status === "approved") {
+    return "Your Business AI Profile has been approved. Continue with the steps below to finish activation.";
+  }
+  if (revision.status === "rejected") {
+    return revision.rejectionReason
+      ? `Your Business AI Profile needs updates before it can be approved: ${revision.rejectionReason}`
+      : "Your Business AI Profile needs updates before it can be approved.";
+  }
+  if (allFieldsDone) {
+    return "Your profile looks ready. Submit it for review from the Business AI Profile page to move activation forward.";
+  }
+  return "Complete the remaining sections on your Business AI Profile so our team can review and approve it.";
+}
+
+function launchConfirmationItems(revision: ProfileRevisionView) {
   return [
-    { label: "Business hours", done: revision.hours.length > 0 },
-    { label: "Services offered", done: revision.services.length > 1 || Boolean(revision.services[0]?.description) },
-    { label: "FAQs", done: revision.faqs.length > 0 },
-    { label: "After-hours instructions", done: revision.escalationRules.length > 1 },
-    { label: "Website or Google Business Profile", done: revision.knowledgeSources.length > 0 || textPresent(revision.businessIdentity.websiteUrl) },
-    { label: "Business address", done: textPresent(revision.businessIdentity.address) },
-    { label: "Extra team contacts", done: revision.staffDirectory.length > 1 },
-    { label: "Message tone preference", done: textPresent(revision.greeting) || revision.communicationRules.length > 4 }
+    {
+      label: "Missed-call capture authorized",
+      detail: "You've confirmed CapriLinks should capture missed-call opportunities and trigger alerts.",
+      done: hasRule(revision, "missed-call follow-up confirmed")
+    },
+    {
+      label: "Phone number authorization",
+      detail: "You've confirmed you own or are authorized to use this business phone number.",
+      done: hasRule(revision, "authorized to use the business phone number")
+    },
+    {
+      label: "Compliance responsibility accepted",
+      detail: "You've acknowledged responsibility for customer communication consent and compliance.",
+      done: hasRule(revision, "compliance responsibility")
+    }
   ];
 }
 
 function activationStatus(input: {
   accessLevel: string;
-  activationStatus?: string | null;
-  essentialsComplete: boolean;
+  activationRecordStatus?: string | null;
+  revisionStatus: ProfileRevisionView["status"];
+  profileApproved: boolean;
   endpoint?: EndpointSummary | null;
   testActivityCount: number;
 }) {
-  if (input.activationStatus === "live") {
+  if (input.activationRecordStatus === "live") {
     return {
       label: "Active",
       next: "Your Standard system is active. Keep improving your Business AI Profile to sharpen replies and routing.",
@@ -123,11 +119,25 @@ function activationStatus(input: {
       progress: 15
     };
   }
-  if (!input.essentialsComplete) {
+  if (!input.profileApproved) {
+    if (input.revisionStatus === "in_review") {
+      return {
+        label: "Profile In Review",
+        next: "Your Business AI Profile is being reviewed by our team before setup can continue.",
+        progress: 30
+      };
+    }
+    if (input.revisionStatus === "rejected") {
+      return {
+        label: "Profile Needs Updates",
+        next: "Update your Business AI Profile based on our team's feedback, then resubmit for review.",
+        progress: 25
+      };
+    }
     return {
-      label: "Essentials Incomplete",
-      next: "Complete the required essentials below so our team can prepare activation.",
-      progress: 35
+      label: "Profile Incomplete",
+      next: "Complete your Business AI Profile and submit it for review so our team can prepare activation.",
+      progress: 20
     };
   }
   if (!input.endpoint) {
@@ -153,7 +163,7 @@ function activationStatus(input: {
   }
   return {
     label: "Ready for Review",
-    next: "Your essentials and connection activity are ready for our team to review for activation.",
+    next: "Your profile and connection activity are ready for our team to review for activation.",
     progress: 90
   };
 }
@@ -316,7 +326,7 @@ export default async function ActivationPage() {
     getCurrentProfileView(),
     getEndpointData(current.locationId)
   ]);
-  const { profile, revision, activation, editable } = profileView;
+  const { profile, revision, activation, editable, completeness } = profileView;
   const paymentNotice = <PaymentNotice accessLevel={access.level} />;
 
   if (!profile || !revision) {
@@ -332,15 +342,15 @@ export default async function ActivationPage() {
           <Card className="overflow-hidden">
             <div className="border-b border-[#c7a15d]/20 bg-[#0b0a08] px-6 py-7 text-[#f4efe7]">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Plan: Standard</p>
-              <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Complete the essentials first.</h2>
+              <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Complete your Business AI Profile first.</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
-                Payment unlocks setup. Activation unlocks full operation. You only need to give us the basics and connect missed-call forwarding.
+                Payment unlocks setup. Activation is a launch checklist that tracks your profile, phone connection, test call, and go-live status.
               </p>
             </div>
             <CardHeader>
               <CardTitle>Create your Standard setup</CardTitle>
               <CardDescription>
-                Start with the business name. Then you&apos;ll complete the short activation checklist.
+                Start with the business name. Then you&apos;ll build out your Business AI Profile and track launch progress here.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -356,24 +366,30 @@ export default async function ActivationPage() {
     );
   }
 
-  const essentials = essentialItems(revision, endpointData.timezone);
-  const essentialsComplete = essentials.every((item) => item.done);
-  const improvements = improvementItems(revision);
-  const improvementCompleteCount = improvements.filter((item) => item.done).length;
+  const readiness = profileReadinessFields(revision);
+  const readinessAllDone = readiness.every((item) => item.done);
+  const profileApproved = Boolean(activation);
+  const confirmations = launchConfirmationItems(revision);
+  const confirmationsDone = confirmations.every((item) => item.done);
+  const forwardingConnected = endpointData.endpoint?.status === "active";
+  const testCallDone = endpointData.testActivityCount > 0;
+  const live = activation?.status === "live";
+  const canEditConfirmations = editable && revision.status === "draft";
+
   const status = activationStatus({
     accessLevel: access.level,
-    activationStatus: activation?.status,
-    essentialsComplete,
+    activationRecordStatus: activation?.status,
+    revisionStatus: revision.status,
+    profileApproved,
     endpoint: endpointData.endpoint,
     testActivityCount: endpointData.testActivityCount
   });
-  const canEditEssentials = editable && revision.status === "draft";
 
   return (
     <>
       <PortalPageHeader
         title="Standard Activation"
-        description="Complete the essentials, connect missed-call forwarding, place a test call, and our team activates your system."
+        description="Your launch checklist: profile readiness, phone connection, a test call, verification, and go-live."
       />
 
       <div className="page-shell-body">
@@ -403,15 +419,15 @@ export default async function ActivationPage() {
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
-                  <p className="font-semibold text-white">{essentials.filter((item) => item.done).length}/{essentials.length}</p>
-                  <p className="mt-1 text-[#8f8578]">Essentials</p>
+                  <p className="font-semibold text-white">{profileApproved ? "Approved" : friendlyRevisionStatus(revision.status)}</p>
+                  <p className="mt-1 text-[#8f8578]">Profile</p>
                 </div>
                 <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
                   <p className="font-semibold text-white">{endpointData.endpoint ? "Ready" : "Pending"}</p>
                   <p className="mt-1 text-[#8f8578]">Number</p>
                 </div>
                 <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
-                  <p className="font-semibold text-white">{endpointData.testActivityCount > 0 ? "Seen" : "Needed"}</p>
+                  <p className="font-semibold text-white">{testCallDone ? "Seen" : "Needed"}</p>
                   <p className="mt-1 text-[#8f8578]">Test call</p>
                 </div>
               </div>
@@ -422,69 +438,104 @@ export default async function ActivationPage() {
         <section className="space-y-4">
           <ActivationWorkflowStep
             number="01"
-            title="Standard essentials"
-            detail="Business identity, alert contact, handoff instructions, and required confirmations."
-            state={essentialsComplete ? "ready" : "active"}
-            defaultOpen={!essentialsComplete}
+            title="Business AI Profile readiness"
+            detail="Your profile must be complete and approved before we can activate your system."
+            state={profileApproved ? "ready" : revision.status === "in_review" ? "waiting" : "active"}
+            defaultOpen={!profileApproved}
           >
-            <div className="grid gap-4 xl:grid-cols-[0.85fr_1.15fr]">
-              <div className="space-y-3">
-                {essentials.map((item) => (
-                  <ChecklistRow key={item.label} {...item} />
+            <div className="grid gap-5 xl:grid-cols-[0.75fr_1.25fr]">
+              <div>
+                <div className="flex items-center gap-3">
+                  <Sparkles className="h-5 w-5 text-[#b58d45]" aria-hidden />
+                  <div>
+                    <p className="font-semibold text-[#100f0d]">Business AI Profile</p>
+                    <p className="mt-1 text-sm text-[#6b6257]">{friendlyRevisionStatus(revision.status)} &middot; {completeness}% complete</p>
+                  </div>
+                </div>
+                <div className="mt-4 h-2 rounded-full bg-[#eadfce]">
+                  <div
+                    className="h-2 rounded-full bg-[#b58d45]"
+                    style={{ width: `${completeness}%` }}
+                  />
+                </div>
+                <p className="mt-4 text-sm leading-6 text-[#6b6257]">
+                  {profileReadinessMessage(revision, readinessAllDone)}
+                </p>
+                <Button asChild variant="outline" className="mt-4">
+                  <Link href="/business-ai-profile">
+                    {profileApproved || revision.status === "in_review" ? "View Business AI Profile" : "Complete Business AI Profile"}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                </Button>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                {readiness.map((item) => (
+                  <div key={item.label} className="flex items-center gap-2 rounded-md border border-[#d7cbbb] bg-white/70 px-3 py-2 text-sm">
+                    {item.done ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden />
+                    ) : (
+                      <Clock3 className="h-4 w-4 text-[#b58d45]" aria-hidden />
+                    )}
+                    <span className={item.done ? "text-[#100f0d]" : "text-[#6b6257]"}>{item.label}</span>
+                  </div>
                 ))}
               </div>
-              {canEditEssentials ? (
-                <div className="rounded-xl border border-[#d7cbbb] bg-[#f6f0e6] p-4">
-                  <StandardEssentialsForm revision={revision} />
-                </div>
-              ) : (
-                <div className="rounded-lg border border-[#d7cbbb] bg-[#f8f2e8] p-4 text-sm text-[#6b6257]">
-                  This setup has been submitted for review. Create a new draft from your Business AI Profile if you need to change essentials.
-                </div>
-              )}
             </div>
           </ActivationWorkflowStep>
 
           <ActivationWorkflowStep
             number="02"
-            title="Missed-call forwarding"
+            title="Phone & forwarding connection"
             detail="Route unanswered business calls into the CapriLinks Standard system."
-            state={endpointData.testActivityCount > 0 ? "ready" : endpointData.endpoint ? "active" : "waiting"}
-            defaultOpen={essentialsComplete && endpointData.testActivityCount === 0}
+            state={forwardingConnected && confirmationsDone ? "ready" : profileApproved ? "active" : "waiting"}
+            defaultOpen={profileApproved && (!forwardingConnected || !confirmationsDone)}
           >
             <div className="grid gap-4 xl:grid-cols-[0.85fr_1.15fr]">
-              <div className="rounded-xl border border-[#d7cbbb] bg-[#f8f2e8] p-4">
-                <div className="flex items-start gap-3">
-                  <PhoneForwarded className="mt-1 h-5 w-5 text-[#b58d45]" aria-hidden />
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9b7435]">Assigned system number</p>
-                    {endpointData.endpoint ? (
-                      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="font-mono text-2xl font-semibold tracking-normal text-[#100f0d]">
-                          {endpointData.endpoint.normalized_address}
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#d7cbbb] bg-[#f8f2e8] p-4">
+                  <div className="flex items-start gap-3">
+                    <PhoneForwarded className="mt-1 h-5 w-5 text-[#b58d45]" aria-hidden />
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9b7435]">Assigned system number</p>
+                      {endpointData.endpoint ? (
+                        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <p className="font-mono text-2xl font-semibold tracking-normal text-[#100f0d]">
+                            {endpointData.endpoint.normalized_address}
+                          </p>
+                          <Button asChild variant="outline" size="sm">
+                            <a href={`tel:${endpointData.endpoint.normalized_address}`}>
+                              <Copy className="h-4 w-4" aria-hidden />
+                              Use number
+                            </a>
+                          </Button>
+                        </div>
+                      ) : (
+                        <p className="mt-3 text-sm leading-6 text-[#6b6257]">
+                          Your assigned number will appear here after our team provisions it.
                         </p>
-                        <Button asChild variant="outline" size="sm">
-                          <a href={`tel:${endpointData.endpoint.normalized_address}`}>
-                            <Copy className="h-4 w-4" aria-hidden />
-                            Use number
-                          </a>
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="mt-3 text-sm leading-6 text-[#6b6257]">
-                        Your assigned number will appear here after our team provisions it.
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                    <div className="flex gap-3">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
+                      <p className="text-xs leading-5 text-amber-800">
+                        Do not use a universal star-code unless your carrier or phone system confirms it. Forwarding instructions vary by provider.
                       </p>
-                    )}
+                    </div>
                   </div>
                 </div>
-                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                  <div className="flex gap-3">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
-                    <p className="text-xs leading-5 text-amber-800">
-                      Do not use a universal star-code unless your carrier or phone system confirms it. Forwarding instructions vary by provider.
-                    </p>
+
+                {canEditConfirmations ? (
+                  <LaunchConfirmationsForm revision={revision} />
+                ) : (
+                  <div className="space-y-2">
+                    {confirmations.map((item) => (
+                      <ChecklistRow key={item.label} {...item} owner="Customer" />
+                    ))}
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -498,20 +549,8 @@ export default async function ActivationPage() {
                   {
                     label: "Enable missed-call forwarding",
                     detail: "Use your phone system or carrier settings. Forwarding methods vary, so use the verified instructions from your provider.",
-                    done: endpointData.endpoint?.status === "active",
+                    done: forwardingConnected,
                     owner: "Customer"
-                  },
-                  {
-                    label: "Place a test call",
-                    detail: "Call your business line, let it go unanswered, and confirm the missed call routes to the assigned number.",
-                    done: endpointData.testActivityCount > 0,
-                    owner: "Customer"
-                  },
-                  {
-                    label: "Activation review",
-                    detail: "Our team confirms essentials, forwarding, alert delivery, and compliance before activating Standard.",
-                    done: activation?.status === "live",
-                    owner: "Our team"
                   }
                 ].map((item) => (
                   <ChecklistRow key={item.label} {...item} />
@@ -522,19 +561,41 @@ export default async function ActivationPage() {
 
           <ActivationWorkflowStep
             number="03"
-            title="Team verification"
+            title="Test call"
+            detail="Place a test call so our team can verify missed-call capture before activation."
+            state={testCallDone ? "ready" : forwardingConnected ? "active" : "waiting"}
+            defaultOpen={forwardingConnected && !testCallDone}
+          >
+            <div className="grid gap-3 md:grid-cols-2">
+              <ChecklistRow
+                label="Place a test call"
+                detail="Call your business line, let it go unanswered, and confirm the missed call routes to the assigned number."
+                done={testCallDone}
+                owner="Customer"
+              />
+              <ChecklistRow
+                label="Test activity confirmed"
+                detail="Our team verifies the test call reached the system before activation review."
+                done={testCallDone}
+                owner="Our team"
+              />
+            </div>
+          </ActivationWorkflowStep>
+
+          <ActivationWorkflowStep
+            number="04"
+            title="Internal verification"
             detail="The final checks our team uses before Standard is marked live."
-            state={activation?.status === "live" ? "ready" : essentialsComplete && endpointData.testActivityCount > 0 ? "active" : "waiting"}
-            defaultOpen={essentialsComplete && endpointData.testActivityCount > 0 && activation?.status !== "live"}
+            state={live ? "ready" : profileApproved && forwardingConnected && testCallDone ? "active" : "waiting"}
+            defaultOpen={profileApproved && forwardingConnected && testCallDone && !live}
           >
             <div className="grid gap-3 md:grid-cols-2">
               {[
                 ["Payment confirmed", access.level !== "pending_payment" && access.level !== "no_subscription"],
-                ["Required essentials completed", essentialsComplete],
-                ["Missed-call forwarding connected", endpointData.endpoint?.status === "active"],
-                ["Test call activity received", endpointData.testActivityCount > 0],
-                ["Alert contact ready", essentials[1]?.done ?? false],
-                ["Compliance accepted", hasRule(revision, "compliance responsibility")]
+                ["Business AI Profile approved", profileApproved],
+                ["Missed-call forwarding connected", forwardingConnected],
+                ["Test call activity received", testCallDone],
+                ["Launch confirmations accepted", confirmationsDone]
               ].map(([label, done]) => (
                 <ChecklistRow key={String(label)} label={String(label)} detail={done ? "Ready for activation review." : "Pending before activation."} done={Boolean(done)} owner="Review" />
               ))}
@@ -542,69 +603,51 @@ export default async function ActivationPage() {
           </ActivationWorkflowStep>
 
           <ActivationWorkflowStep
-            number="04"
-            title="AI profile improvements"
-            detail="Optional signals that improve replies, missed-text handling, routing, and lead context."
-            state={improvementCompleteCount >= improvements.length ? "ready" : "active"}
-            defaultOpen={activation?.status === "live"}
+            number="05"
+            title="Go-live status"
+            detail={live ? "Your Standard system is active." : "What's left before your system goes live."}
+            state={live ? "ready" : "waiting"}
+            defaultOpen={live}
           >
-            <div className="grid gap-5 xl:grid-cols-[0.75fr_1.25fr]">
-              <div>
-                <div className="flex items-center gap-3">
-                  <Sparkles className="h-5 w-5 text-[#b58d45]" aria-hidden />
-                  <div>
-                    <p className="font-semibold text-[#100f0d]">Business AI Profile completion</p>
-                    <p className="mt-1 text-sm text-[#6b6257]">{improvementCompleteCount}/{improvements.length} signals complete</p>
-                  </div>
+            {live ? (
+              <div className="flex items-start gap-3">
+                <ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
+                <div>
+                  <p className="font-semibold text-[#100f0d]">Your Standard system is active.</p>
+                  <p className="mt-1 text-sm leading-6 text-[#6b6257]">
+                    Keep improving your Business AI Profile to sharpen replies, missed-text handling, and lead routing.
+                  </p>
+                  <Button asChild variant="outline" className="mt-3">
+                    <Link href="/business-ai-profile">
+                      Improve Business AI Profile
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  </Button>
                 </div>
-                <div className="mt-4 h-2 rounded-full bg-[#eadfce]">
-                  <div
-                    className="h-2 rounded-full bg-[#b58d45]"
-                    style={{ width: `${Math.round((improvementCompleteCount / improvements.length) * 100)}%` }}
-                  />
-                </div>
-                <p className="mt-4 text-sm leading-6 text-[#6b6257]">
-                  Completing more of your Business AI Profile helps unlock the full Standard experience.
-                </p>
-                <Button asChild variant="outline" className="mt-4">
-                  <Link href="/business-ai-profile">
-                    Complete Business AI Profile
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
-                </Button>
               </div>
-
-              <div className="grid gap-2 sm:grid-cols-2">
-                {improvements.map((item) => (
-                  <div key={item.label} className="flex items-center gap-2 rounded-md border border-[#d7cbbb] bg-white/70 px-3 py-2 text-sm">
-                    {item.done ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden />
-                    ) : (
-                      <Clock3 className="h-4 w-4 text-[#b58d45]" aria-hidden />
-                    )}
-                    <span className={item.done ? "text-[#100f0d]" : "text-[#6b6257]"}>{item.label}</span>
-                  </div>
-                ))}
+            ) : (
+              <div className="space-y-2">
+                {[
+                  ["Business AI Profile approved", profileApproved],
+                  ["Missed-call forwarding connected", forwardingConnected],
+                  ["Test call completed", testCallDone]
+                ]
+                  .filter(([, done]) => !done)
+                  .map(([label]) => (
+                    <div key={String(label)} className="flex items-center gap-2 text-sm text-[#6b6257]">
+                      <PhoneCall className="h-4 w-4 shrink-0 text-[#b58d45]" aria-hidden />
+                      Waiting on: {label}
+                    </div>
+                  ))}
+                {profileApproved && forwardingConnected && testCallDone && (
+                  <p className="text-sm leading-6 text-[#6b6257]">
+                    Everything is ready. Our team will complete final review and activate your system.
+                  </p>
+                )}
               </div>
-            </div>
+            )}
           </ActivationWorkflowStep>
         </section>
-
-        {activation?.status === "live" && (
-          <Card className="border-emerald-200 bg-emerald-50">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <ClipboardCheck className="h-5 w-5 text-emerald-700" aria-hidden />
-                <CardTitle className="text-emerald-900">Your Standard system is active</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm leading-6 text-emerald-800">
-                Complete your Business AI Profile to improve replies, missed-text handling, and lead routing.
-              </p>
-            </CardContent>
-          </Card>
-        )}
       </div>
     </>
   );
