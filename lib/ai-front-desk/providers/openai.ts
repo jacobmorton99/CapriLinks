@@ -68,7 +68,7 @@ export class OpenAiFrontDeskProvider implements AiFrontDeskProvider {
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: buildUserPrompt(request) }
           ],
-          max_tokens: MAX_TOKENS,
+          max_completion_tokens: MAX_TOKENS,
           temperature: 0.2
         }),
         signal: controller.signal

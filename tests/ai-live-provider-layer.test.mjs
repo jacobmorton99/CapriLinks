@@ -84,6 +84,12 @@ test("OpenAI provider has a request timeout, rejects empty/oversized responses, 
   assert.match(src, /confidence: 0,/);
 });
 
+test("OpenAI provider sends max_completion_tokens, never the legacy max_tokens param (gpt-5.4-mini rejects max_tokens with a 400 — verified live 2026-07-10)", async () => {
+  const src = await readSource("lib", "ai-front-desk", "providers", "openai.ts");
+  assert.match(src, /max_completion_tokens: MAX_TOKENS,/);
+  assert.doesNotMatch(src, /\bmax_tokens\b/);
+});
+
 test("OpenAI provider applies the rate limiter before making any network call", async () => {
   const src = await readSource("lib", "ai-front-desk", "providers", "openai.ts");
   const fn = src.match(/async answerQuestion[\s\S]+?\n {2}\}/)?.[0] ?? "";

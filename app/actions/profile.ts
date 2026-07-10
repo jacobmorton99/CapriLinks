@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { mapRevision } from "@/lib/profile";
@@ -11,6 +12,7 @@ import {
   notifyActivationRejected,
   notifyProfileReviewRequested
 } from "@/lib/profile/lifecycle-emails";
+import { runProfilePrescreen } from "@/lib/profile/prescreen";
 import {
   faqsFromForm,
   hoursFromForm,
@@ -167,6 +169,14 @@ export async function profileEditorAction(
       locationId:       current.locationId,
       locationName:     current.locationName
     });
+
+    // Advisory-only, silent-mode AI pre-screen — scheduled via Next's after()
+    // so it runs once this response is on its way to the customer, never
+    // adding latency to submission/confirmation. The secondary (Anthropic)
+    // provider alone can take 10-12s in practice — that must never be on the
+    // critical path here. runProfilePrescreen() never throws regardless. See
+    // lib/profile/prescreen.ts.
+    after(() => runProfilePrescreen(revisionId));
 
     revalidatePath("/business-ai-profile");
     revalidatePath("/activation");

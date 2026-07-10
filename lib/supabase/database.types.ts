@@ -491,6 +491,7 @@ export type Database = {
       }
       business_ai_profile_revisions: {
         Row: {
+          ai_prescreen: Json | null
           approved_at: string | null
           approved_by: string | null
           business_ai_profile_id: string
@@ -526,6 +527,7 @@ export type Database = {
           workflow_rules: Json
         }
         Insert: {
+          ai_prescreen?: Json | null
           approved_at?: string | null
           approved_by?: string | null
           business_ai_profile_id: string
@@ -561,6 +563,7 @@ export type Database = {
           workflow_rules?: Json
         }
         Update: {
+          ai_prescreen?: Json | null
           approved_at?: string | null
           approved_by?: string | null
           business_ai_profile_id?: string
@@ -800,6 +803,138 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      call_sessions: {
+        Row: {
+          assistant_config_fingerprint: string | null
+          business_ai_profile_id: string | null
+          call_type: Database["public"]["Enums"]["call_session_type"] | null
+          communication_endpoint_id: string
+          contact_id: string | null
+          conversation_id: string | null
+          created_at: string
+          effective_capabilities: Json
+          ended_at: string | null
+          from_address: string
+          id: string
+          location_id: string
+          organization_id: string
+          profile_revision_id: string | null
+          provider_call_id: string
+          provider_key: string
+          started_at: string
+          status: Database["public"]["Enums"]["call_session_status"]
+          summary: string | null
+          to_address: string
+          transfer_destination: string | null
+          updated_at: string
+        }
+        Insert: {
+          assistant_config_fingerprint?: string | null
+          business_ai_profile_id?: string | null
+          call_type?: Database["public"]["Enums"]["call_session_type"] | null
+          communication_endpoint_id: string
+          contact_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          effective_capabilities?: Json
+          ended_at?: string | null
+          from_address: string
+          id?: string
+          location_id: string
+          organization_id: string
+          profile_revision_id?: string | null
+          provider_call_id: string
+          provider_key: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["call_session_status"]
+          summary?: string | null
+          to_address: string
+          transfer_destination?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assistant_config_fingerprint?: string | null
+          business_ai_profile_id?: string | null
+          call_type?: Database["public"]["Enums"]["call_session_type"] | null
+          communication_endpoint_id?: string
+          contact_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          effective_capabilities?: Json
+          ended_at?: string | null
+          from_address?: string
+          id?: string
+          location_id?: string
+          organization_id?: string
+          profile_revision_id?: string | null
+          provider_call_id?: string
+          provider_key?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["call_session_status"]
+          summary?: string | null
+          to_address?: string
+          transfer_destination?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_sessions_business_ai_profile_id_fkey"
+            columns: ["business_ai_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_ai_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_sessions_communication_endpoint_id_fkey"
+            columns: ["communication_endpoint_id"]
+            isOneToOne: false
+            referencedRelation: "communication_endpoints"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_sessions_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_sessions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_sessions_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_sessions_location_tenant_fk"
+            columns: ["location_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "call_sessions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_sessions_profile_revision_id_fkey"
+            columns: ["profile_revision_id"]
+            isOneToOne: false
+            referencedRelation: "business_ai_profile_revisions"
             referencedColumns: ["id"]
           },
         ]
@@ -3684,6 +3819,54 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_assistant_configs: {
+        Row: {
+          compiled_at: string
+          compiled_config: Json
+          created_at: string
+          fingerprint: string
+          id: string
+          location_id: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          compiled_at?: string
+          compiled_config: Json
+          created_at?: string
+          fingerprint: string
+          id?: string
+          location_id: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          compiled_at?: string
+          compiled_config?: Json
+          created_at?: string
+          fingerprint?: string
+          id?: string
+          location_id?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_assistant_configs_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: true
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_assistant_configs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       website_crawl_jobs: {
         Row: {
           crawl_status: Database["public"]["Enums"]["website_crawl_status"]
@@ -4965,6 +5148,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      resolve_voice_assistant_request: {
+        Args: {
+          external_event_id: string
+          from_address: string
+          payload_digest: string
+          provider_account_reference: string
+          provider_call_id: string
+          provider_key: string
+          sanitized_payload?: Json
+          to_address: string
+        }
+        Returns: Json
+      }
       release_expired_email_leases: {
         Args: Record<string, never>
         Returns: number
@@ -5378,6 +5574,19 @@ export type Database = {
         | "lead_qualification_rules"
         | "website_knowledge"
       api_key_status: "active" | "revoked" | "expired"
+      call_session_status:
+        | "ringing"
+        | "in_progress"
+        | "transferring"
+        | "completed"
+        | "failed"
+      call_session_type:
+        | "ai_answered"
+        | "transferred"
+        | "message_taken"
+        | "missed"
+        | "voicemail"
+        | "abandoned"
       communication_actor_type:
         | "human_contact"
         | "human_user"
