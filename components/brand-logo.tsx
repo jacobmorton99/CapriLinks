@@ -35,7 +35,7 @@ export function BrandMark({
         alt=""
         width={1072}
         height={1392}
-        className="h-full w-full object-contain drop-shadow-[0_10px_26px_rgba(0,0,0,0.38)]"
+        className="h-full w-full object-contain"
         draggable={false}
       />
     </span>

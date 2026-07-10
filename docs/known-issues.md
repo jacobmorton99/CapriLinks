@@ -41,3 +41,17 @@ repeated in filename order for every migration from `202606160006_billing_founda
 **Why deferred:** Explicitly scoped out of the MVP by design (smallest-safe-implementation approach); not a regression, just an intentional gap. The dedup that exists (conversation-level) was the requirement; message-level throttling was not.
 
 **Proposed fix:** Before enqueueing the follow-up in `ingest_missed_call`, check whether an automated (`sender_type = 'system'`) outbound message already exists for the same `contact_id` within a short window (suggested: 15–30 minutes) and skip the enqueue if so — the missed call itself should still always be logged and the conversation/notification still updated; only the follow-up SMS should be suppressed. Needs a product decision on the exact window and on whether the notification copy should note "follow-up already sent recently" versus staying silent.
+
+## `caprilinks-logo-mark.png` is temporary brand artwork, not production-ready identity
+
+**Discovered:** 2026-07-09, during a public-site design audit.
+
+**Symptom:** The logo mark looks soft/muddy at edges rather than crisp, especially at small (nav) size.
+
+**Cause:** `public/images/caprilinks-logo-mark.png` is a 1072×1392 raster PNG, not a vector. Direct pixel sampling through the edge confirms a gray drop-shadow is baked into the RGB content itself (fades gold → gray → transparent, not gold → transparent), not just a soft alpha-cutout artifact — consistent with the asset originating from an AI image generator or a quick non-vector export rather than a proper vector logo. Tried three alpha-threshold cleanup passes to strip the halo programmatically; none worked, because the shadow is baked into pixel color, not just alpha — any threshold aggressive enough to remove the gray also eats into the gold letterform edges.
+
+**Why not fixed here:** Not fixable at the code/asset-processing level — needs either the original source file (if one exists, re-exported flat with no baked shadow) or a fresh vector mark. Out of scope for a code change; this is a design-asset problem, not a bug.
+
+**Interim mitigation applied:** Removed the redundant CSS `drop-shadow` in `components/brand-logo.tsx` (`BrandMark`) that was stacking on top of the asset's own baked-in shadow, making it look muddier than necessary. This does not fix the underlying asset, only stops compounding it.
+
+**Follow-up task:** Replace `public/images/caprilinks-logo-mark.png` with a clean SVG/vector logo asset once available (flat gold, no baked-in shadow — let the CSS handle any shadow if one is wanted). Until then, treat the current PNG as placeholder/temporary brand artwork, not final production identity. The mark concept (gold "CL" monogram with a small chain-link accent) is fine and doesn't need to change — only the execution/asset quality does.
