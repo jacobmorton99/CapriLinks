@@ -80,7 +80,7 @@ export default function ContactPage() {
           </div>
           <div className="flex flex-col justify-center gap-4 sm:flex-row sm:items-center">
             <Link
-              href="/signup"
+              href="/packages"
               className="inline-flex h-14 items-center justify-center border border-[#d8b46c] bg-[#d8b46c] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#080705] transition hover:bg-[#efcf8a]"
             >
               Start Setup

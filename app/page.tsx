@@ -112,7 +112,7 @@ function HomepageHeader() {
             Member Login
           </Link>
           <Link
-            href="/signup"
+            href="/packages"
             className="border border-[#b99352] px-7 py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#d6b16a] transition hover:bg-[#d6b16a] hover:text-[#080705]"
           >
             Start Setup
@@ -311,7 +311,7 @@ export default function LandingPage() {
               </div>
               <div className="mt-8 flex flex-wrap gap-4">
                 <Link
-                  href="/signup"
+                  href="/packages"
                   className="inline-flex h-14 items-center justify-center border border-[#d8b46c] bg-[#d8b46c] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#080705] transition hover:bg-[#efcf8a]"
                 >
                   Start Setup

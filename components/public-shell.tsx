@@ -78,7 +78,7 @@ export function PublicNav() {
             <Link href="/login">Member Login</Link>
           </Button>
           <Button asChild size="sm" className="border border-[#c7a15d] bg-transparent px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#d8b46f] hover:bg-[#c7a15d] hover:text-[#050505]">
-            <Link href="/signup">
+            <Link href="/packages">
               Start Setup
             </Link>
           </Button>
@@ -126,7 +126,7 @@ export function PublicFooter() {
         <div>
           <p className="text-sm font-semibold text-[#f4efe7]">Account</p>
           <div className="mt-3 space-y-2 text-sm">
-            <Link className="block text-[#b8afa2] hover:text-[#c7a15d]" href="/signup">Start Setup</Link>
+            <Link className="block text-[#b8afa2] hover:text-[#c7a15d]" href="/packages">Start Setup</Link>
             <Link className="block text-[#b8afa2] hover:text-[#c7a15d]" href="/login">Login</Link>
             <Link className="block text-[#b8afa2] hover:text-[#c7a15d]" href="/contact">Contact</Link>
             <Link className="block text-xs text-[#4a4238] hover:text-[#7d7469]" href="/admin/login">Admin</Link>
@@ -180,7 +180,7 @@ export function CTASection({
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#b8afa2]">{description}</p>
         </div>
         <Button asChild className="border border-[#d8b46f] bg-[#d8b46f] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
-          <Link href="/signup">
+          <Link href="/packages">
             Start Setup
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>

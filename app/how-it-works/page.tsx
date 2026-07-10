@@ -61,7 +61,7 @@ export default function HowItWorksPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild className="bg-[#d8b46f] px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
-                <Link href="/signup">
+                <Link href="/packages">
                   Start Setup
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>

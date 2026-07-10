@@ -77,7 +77,7 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
             </h2>
           </div>
           <Button asChild className="bg-[#d8b46f] px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
-            <Link href="/signup">
+            <Link href="/packages">
               Start Setup
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>

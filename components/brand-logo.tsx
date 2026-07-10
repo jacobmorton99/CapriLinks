@@ -33,8 +33,8 @@ export function BrandMark({
       <Image
         src="/images/caprilinks-logo-mark.png"
         alt=""
-        width={159}
-        height={210}
+        width={1072}
+        height={1392}
         className="h-full w-full object-contain drop-shadow-[0_10px_26px_rgba(0,0,0,0.38)]"
         draggable={false}
       />
