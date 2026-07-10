@@ -181,6 +181,20 @@ test("the module's header explicitly documents the guidance-vs-fact distinction 
 // ─── ISOLATION: NO PRODUCTION PROFILE OR RUNTIME BEHAVIOR CHANGES ─────────────────
 // Phase 1 ships zero integration points. This is the test that would fail if
 // that were ever silently violated — a deliberate tripwire, not a formality.
+//
+// THIS IS A PHASE 1 GUARD, NOT A PERMANENT ARCHITECTURAL RULE. It is
+// deliberately blunt ("nothing may import this module at all") because
+// nothing should import it yet. Once a later phase intentionally wires
+// components/onboarding-form.tsx (or wherever the confirmation UI lands) to
+// lib/profile-setup, this test's premise becomes false by design and it
+// must be REPLACED — not deleted, not loosened — with a narrower permanent
+// boundary test proving the actual invariant that matters:
+// unconfirmed/suggested facts can never reach `business_ai_profiles.
+// approved_revision_id`, `ai_knowledge_sources`, or the live answer engine
+// without explicit customer confirmation in between. The goal was never
+// "nothing may import this module" — it's "template suggestions cannot
+// silently become business facts." See the Phase 2 identity spike section
+// of the plan (snug-mixing-sutherland.md) for when this swap happens.
 
 test("no existing profile, onboarding, runtime, or pre-screen file imports lib/profile-setup — Phase 1 is fully isolated", async () => {
   const filesToCheck = [
