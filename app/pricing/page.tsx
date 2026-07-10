@@ -109,6 +109,9 @@ export default function PricingPage() {
               </article>
             ))}
           </div>
+          <p className="mt-8 text-sm leading-6 text-[#7d7469]">
+            Setup requests are reviewed before activation — we&apos;ll follow up to confirm your start date.
+          </p>
         </div>
       </section>
 

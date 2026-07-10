@@ -93,7 +93,10 @@ export default function SolutionsPage() {
                 href={`/solutions/${item.slug}`}
                 className="group flex min-h-full flex-col border border-[#c7a15d]/18 bg-[#0b0a08] p-6 transition hover:border-[#c7a15d]/50"
               >
-                <h3 className="font-serif text-2xl font-semibold text-[#f4efe7]">{item.title}</h3>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c7a15d]">
+                  Included in {item.tiers.join(", ")}
+                </p>
+                <h3 className="mt-3 font-serif text-2xl font-semibold text-[#f4efe7]">{item.title}</h3>
                 <p className="mt-4 text-sm leading-6 text-[#b8afa2]">{item.description}</p>
                 <div className="mt-6 space-y-3">
                   {item.capabilities.slice(0, 3).map((capability) => (

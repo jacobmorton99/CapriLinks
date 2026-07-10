@@ -128,10 +128,8 @@ export default function LandingPage() {
         <section className="bg-[#050505] px-5 pb-5 sm:px-8 lg:px-10">
           <div className="mx-auto grid max-w-7xl border border-[#2a2925] bg-[#0c0d0b] shadow-[0_24px_80px_rgba(0,0,0,0.42)] lg:grid-cols-[1.1fr_repeat(4,1fr)]">
             <div className="border-b border-[#34312b] px-8 py-9 lg:border-b-0 lg:border-r lg:px-10 lg:py-14">
-              <p className="max-w-xs font-serif text-3xl leading-tight text-[#f6efe4]">
-                We manage the
-                <span className="block italic text-[#c7a15d]">customer work</span>
-                that keeps your business moving.
+              <p className="max-w-sm font-serif text-3xl leading-tight text-[#f6efe4]">
+                We manage the <span className="italic text-[#c7a15d]">customer work</span> — using AI-assisted response and a team-reviewed setup — that keeps your business moving.
               </p>
             </div>
             {featureItems.map(({ icon: Icon, title, body }) => (
@@ -256,9 +254,6 @@ export default function LandingPage() {
                   View Pricing
                 </Link>
               </div>
-              <p className="mt-5 text-xs leading-6 text-[#5d554b]">
-                Ask about our pilot setup option — designed for businesses that want to see the system work before committing long-term.
-              </p>
             </div>
           </div>
         </section>

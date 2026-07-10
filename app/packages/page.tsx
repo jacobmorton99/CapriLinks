@@ -144,6 +144,9 @@ export default function PackagesPage() {
             <span className="font-semibold text-[#d8b46f]">Setup timeline:</span>{" "}
             Most standard setups are completed within a few business days after your business details are approved.
           </p>
+          <p className="mt-2 text-sm leading-6 text-[#b8afa2]">
+            Setup requests are reviewed before activation — we&apos;ll follow up to confirm your start date.
+          </p>
         </div>
       </section>
 

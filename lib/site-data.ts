@@ -5,7 +5,8 @@ export const solutionItems = [
     description: "Capture calls, texts, forms, and messages so no customer request goes unnoticed when your team is busy.",
     helps: "Busy teams that need every customer request organized, routed, and easy to follow up on.",
     capabilities: ["Missed call follow-up", "Message organization", "Request capture", "Team notifications"],
-    profileConnection: "Uses your approved business hours, service details, contact preferences, and handoff rules."
+    profileConnection: "Uses your approved business hours, service details, contact preferences, and handoff rules.",
+    tiers: ["Standard", "Pro", "Pro+"]
   },
   {
     slug: "ai-front-desk",
@@ -13,7 +14,8 @@ export const solutionItems = [
     description: "Give new customers a faster first response when your team is in the field, off hours, or unavailable.",
     helps: "Businesses that miss revenue when the phone is busy, after-hours, or the team is short-staffed.",
     capabilities: ["After-hours intake", "Lead capture", "Urgent escalations", "Appointment requests"],
-    profileConnection: "Uses reviewed business details so answers and routing stay consistent before activation."
+    profileConnection: "Uses reviewed business details so answers and routing stay consistent before activation.",
+    tiers: ["Pro", "Pro+"]
   },
   {
     slug: "ai-business-operations",
@@ -21,7 +23,8 @@ export const solutionItems = [
     description: "Turn customer conversations into clear next steps, reminders, assignments, and status updates for your team.",
     helps: "Teams that need cleaner follow-up without adding another complicated workflow tool.",
     capabilities: ["Follow-up reminders", "Lead next steps", "Team assignments", "Operational alerts"],
-    profileConnection: "Uses setup rules to decide what should become a task, notification, or review item."
+    profileConnection: "Uses setup rules to decide what should become a task, notification, or review item.",
+    tiers: ["Pro+"]
   }
 ];
 
