@@ -13,6 +13,43 @@ response work, and does not authorize automatic outbound fallback or inbound
 failover between providers — those remain deferred until Telnyx has independent
 production telemetry.
 
+## Multi-Tenant A2P Registration Model
+
+CapriLinks is an ISV/SaaS platform sending SMS on behalf of many independent client
+businesses, not a single business sending its own traffic. This changes the A2P 10DLC
+model from what a single-business Twilio account would use:
+
+- The CapriLinks Brand/Campaign registration covers **CapriLinks-owned messaging
+  only** (e.g., CapriLinks' own operational/internal notifications). It does not, and
+  cannot, cover SMS sent on behalf of a client business's number.
+- **Each client business requires its own separate A2P 10DLC Brand and Campaign
+  registration**, submitted and approved independently through Twilio (or Telnyx for
+  locations on that provider). There is no way to onboard a new client's SMS traffic
+  by reusing CapriLinks' own approved campaign.
+- Once a client's own Standard (or Low-Volume Standard) campaign is approved, that
+  *same client's* campaign can support **multiple numbers without a new campaign
+  review per number** — a multi-location client under one campaign needs only one
+  approval, not one per location. This does not extend across different client
+  businesses; each business's campaign is independent.
+- **Sole Proprietor campaigns are limited to a single 10DLC number** and must not be
+  the default onboarding path — they block a client from adding a second
+  location/number later without re-registering under a Standard campaign. Default new
+  client registrations to Standard (or Low-Volume Standard where eligible).
+- Number provisioning (attaching a purchased/ported number to an approved campaign)
+  can still take hours after the campaign itself is approved — campaign approval does
+  not mean the number is immediately live.
+- **Production outbound SMS activation is a managed setup/readiness step for each
+  client, not an instant switch.** Do not promise a customer instant production
+  outbound SMS at signup — A2P registration and carrier review time sits on the
+  critical path for every new client, not just the first one.
+
+**While a given client's A2P registration is pending**, the following can still be
+completed for that client without waiting on carrier approval: Business AI Profile
+review, endpoint provisioning (`outbound=false`, `a2p_10dlc_status="pending"`),
+internal/staff testing, inbound SMS handling, Communication Hub dashboard setup, and
+`test_allowlist`-mode checks against verified test recipients. Only production
+outbound SMS is blocked.
+
 ## Current Status
 
 - Hosted Supabase project: `oxczqhbhpxrsmqezywwb`.
@@ -69,7 +106,7 @@ Outbound mode policy:
 
 - Enable MFA and least-privilege console access.
 - Confirm billing, geographic permissions, spend alerts, and incident contacts.
-- Complete required A2P 10DLC, toll-free verification, or country-specific registration before production outbound or customer traffic.
+- Complete required A2P 10DLC, toll-free verification, or country-specific registration before production outbound or customer traffic. Per the multi-tenant model above, this is a **separate Brand/Campaign registration per client business** — not a one-time registration reused across clients.
 - Purchase or port one SMS-capable number.
 - Record its E.164 number, Phone Number SID, Account SID, and approved messaging use case.
 - Confirm the account SID matches `TWILIO_ACCOUNT_SID`.
@@ -186,7 +223,7 @@ The readiness response reports `inboundReady`, `outboundReady`, and the non-secr
 5. Do not onboard customers, run public pilot traffic, schedule the worker, or send production outbound SMS.
 6. If Twilio account status permits controlled outbound testing before A2P, obtain explicit operational approval first, use only verified test recipients, use `test_allowlist`, and keep cron disabled.
 
-After A2P approval, update the audited endpoint capabilities to `outbound=true` and `a2p_10dlc_status="approved"`, set the Vercel mode to `production`, redeploy, verify readiness, and perform one supervised smoke test through the internal processor before enabling cron.
+After that client's A2P campaign is approved, update the audited endpoint capabilities to `outbound=true` and `a2p_10dlc_status="approved"`, set the Vercel mode to `production`, redeploy, verify readiness, and perform one supervised smoke test through the internal processor before enabling cron. Each new client repeats this gate independently — see "Multi-Tenant A2P Registration Model" above.
 
 ## Live Smoke Test
 
