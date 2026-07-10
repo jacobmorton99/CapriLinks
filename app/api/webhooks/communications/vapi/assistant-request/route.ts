@@ -6,16 +6,15 @@ import { verifyVapiSignature, isVapiTimestampFresh } from "@/lib/communications/
 import { extractAssistantRequestFields, extractMessageType } from "@/lib/ai-voice/parse-webhook.mjs";
 import { handleVapiAssistantRequest, getFallbackAssistantConfig, processVapiCallEvent } from "@/lib/ai-voice/inbound-call";
 
-// TODO(verify-live): confirm these header names against the actual
-// configured Vapi credential (Bearer/OAuth2/HMAC are all valid choices in
-// Vapi's dashboard — this route assumes HMAC-SHA256 with a signature header
-// plus an optional timestamp header, per the 2026-07-10 architecture
-// review's recommendation, but Vapi's own docs describe the header name as
-// configurable per credential, not fixed). One real test call against a
-// logging-only version of this route should be used to confirm before this
-// route carries real traffic.
-const VAPI_SIGNATURE_HEADER = "x-vapi-signature";
-const VAPI_TIMESTAMP_HEADER = "x-vapi-timestamp";
+// Confirmed 2026-07-10 directly from the credential configured in the Vapi
+// dashboard: HMAC-SHA256, hex-encoded, no signature prefix, secret is plain
+// text, signed payload is "{timestamp}.{rawBody}", timestamp is required
+// (not optional). The header names below and the payload-signing format in
+// vapi-signature.mjs must stay in sync — see that file for the full
+// confirmed-settings list. Still unverified: the exact JSON field paths for
+// call/phone-number identity inside the body (see parse-webhook.mjs).
+const VAPI_SIGNATURE_HEADER = "x-signature";
+const VAPI_TIMESTAMP_HEADER = "x-timestamp";
 
 // Pilot-scope, feature-flagged per docs/communications-future-channel-roadmap.md's
 // 2026-07-10 narrow override — not general customer traffic. Isolated from
@@ -29,12 +28,15 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
   const secret = process.env.VAPI_WEBHOOK_SECRET;
   const signature = request.headers.get(VAPI_SIGNATURE_HEADER);
-  if (!secret || !verifyVapiSignature(secret, rawBody, signature)) {
+  const timestamp = request.headers.get(VAPI_TIMESTAMP_HEADER);
+
+  if (!timestamp) {
+    return NextResponse.json({ error: "Missing webhook timestamp" }, { status: 403 });
+  }
+  if (!secret || !verifyVapiSignature(secret, timestamp, rawBody, signature)) {
     return NextResponse.json({ error: "Invalid webhook signature" }, { status: 403 });
   }
-
-  const timestampHeader = request.headers.get(VAPI_TIMESTAMP_HEADER);
-  if (timestampHeader && !isVapiTimestampFresh(timestampHeader)) {
+  if (!isVapiTimestampFresh(timestamp)) {
     return NextResponse.json({ error: "Stale webhook timestamp" }, { status: 403 });
   }
 

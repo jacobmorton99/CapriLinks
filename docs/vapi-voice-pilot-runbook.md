@@ -170,21 +170,32 @@ applied. Verified applied cleanly against the local dev database
    pilot). Record the E.164 number and Vapi's internal phone-number ID.
 2. Set that number's **Server URL** to
    `https://<your-domain>/api/webhooks/communications/vapi/assistant-request`.
-3. Choose a Server URL authentication method. Vapi supports Bearer token
-   (`Authorization` header or legacy `X-Vapi-Secret`), OAuth2, or HMAC. This
-   pilot's code defaults to assuming **HMAC-SHA256**, matching the pattern
-   already used for Telnyx (`Ed25519`) elsewhere in this codebase — but Vapi
-   does not fix this the way Twilio/Telnyx do, so this is a choice you make
-   in their dashboard, not a given.
-4. Whatever secret you configure, set it as `VAPI_WEBHOOK_SECRET`.
-5. Confirm which header Vapi actually sends the signature in for your chosen
-   credential (assumed `x-vapi-signature` in code — see "Known Unverified
-   Payload Fields") and update `VAPI_SIGNATURE_HEADER` in
-   `app/api/webhooks/communications/vapi/assistant-request/route.ts` if it
-   differs.
-6. Do **not** attach a fixed `assistantId` to the number — leaving it unset
+3. Configure the Server URL credential in the Vapi dashboard with **exactly**
+   these settings — confirmed 2026-07-10 directly from the credential
+   configuration screen, and the code now matches them exactly (see
+   `lib/communications/providers/vapi-signature.mjs` and the webhook route):
+
+   | Setting | Value |
+   |---|---|
+   | Algorithm | SHA256 |
+   | Signature Header | `x-signature` |
+   | Timestamp Header | `x-timestamp` |
+   | Include Timestamp | enabled (required) |
+   | Payload Format | `{timestamp}.{body}` |
+   | Signature Encoding | Hex |
+   | Secret is Base64 | disabled (plain text) |
+   | Signature Prefix | blank |
+
+4. Whatever secret you configure, set it as `VAPI_WEBHOOK_SECRET`. Do not
+   commit it or paste it anywhere outside the Vapi dashboard and your
+   secret store.
+5. Do **not** attach a fixed `assistantId` to the number — leaving it unset
    is what triggers Vapi to send the `assistant-request` server message this
    pilot's webhook handles.
+
+The only remaining unconfirmed detail about this credential is the
+**unit of the timestamp** (assumed milliseconds since epoch, matching
+`Date.now()`) — see "Known Unverified Payload Fields."
 
 ### 4. Database Endpoint Provisioning
 
@@ -250,43 +261,42 @@ flag actually gates the route.
 
 ## Known Unverified Payload Fields
 
-Vapi's `assistant-request` server message schema and server-authentication
-docs render key parts of their schema client-side; automated fetch could not
-fully confirm every field path before this pilot was built. **Do not treat
-any of the following as confirmed until Live Verification step 1 below has
-run against one real call:**
+**Update 2026-07-10:** the webhook signature/authentication settings (header
+names, payload format, encoding, secret format, prefix, timestamp
+requirement) listed as unverified in the original version of this section
+have since been **confirmed directly from the Vapi dashboard credential
+configuration** and the code now matches them exactly — see "Vapi Account
+and Number Setup" above and `lib/communications/providers/vapi-signature.mjs`.
+Regression tests for all of it live in `tests/ai-voice-pilot.test.mjs`. What
+remains genuinely unverified is narrower now:
 
-- **Exact JSON path to the receiving phone number.** `lib/ai-voice/parse-webhook.mjs`
-  tries `message.phoneNumber.number`, `message.call.phoneNumber.number`, and
-  `call.to` in that order — none confirmed as Vapi's actual field name from
-  documentation alone.
+- **Exact JSON path to the receiving phone number inside the request body.**
+  `lib/ai-voice/parse-webhook.mjs` tries `message.phoneNumber.number`,
+  `message.call.phoneNumber.number`, and `call.to` in that order — none
+  confirmed as Vapi's actual field name from documentation alone. This is
+  independent of the (now-confirmed) signature settings above; it concerns
+  what's *inside* the verified body, not how the body is authenticated.
 - **Exact JSON path to the caller's number.** Tries `message.call.customer.number`
   and `call.from`.
 - **`phoneNumberId` nesting** (`message.phoneNumber.id` vs. `message.call.phoneNumberId`)
   — captured best-effort for reference/debugging only; it is never the
   tenant-resolution join key (the E.164 number is), so a wrong guess here
   degrades to a missing debug field, not a routing failure.
-- **The exact webhook signature header name.** Assumed `x-vapi-signature`
-  (`VAPI_SIGNATURE_HEADER` constant in the webhook route) — Vapi's docs
-  describe this as configurable per credential, not fixed.
-- **The exact timestamp header name and whether Vapi sends one at all for
-  the chosen credential type.** Assumed `x-vapi-timestamp`
-  (`VAPI_TIMESTAMP_HEADER` constant); the route only enforces freshness when
-  this header is present, so its absence does not itself block a call — but
-  that also means replay protection is inactive until this is confirmed.
-- **The exact HMAC construction** (raw body vs. a canonicalized payload,
-  hex vs. base64 digest encoding). `lib/communications/providers/vapi-signature.mjs`
-  implements HMAC-SHA256 over the raw request body as a hex digest — Vapi's
-  docs state HMAC is available but do not fully specify construction
-  details.
+- **The unit of the timestamp header** (assumed milliseconds since epoch,
+  matching `Date.now()`) — the confirmed dashboard settings didn't specify
+  seconds vs. milliseconds. If Live Verification shows a 10-digit
+  (seconds) timestamp instead of 13-digit (milliseconds), adjust
+  `isVapiTimestampFresh`'s comparison in `vapi-signature.mjs` accordingly —
+  a wrong unit here would make every request look either always-stale or
+  always-fresh, so this is worth checking explicitly in step 1 below.
 
 If any of these turn out wrong, the safe-fallback design means calls still
-get answered by the minimal message-taking assistant (unparsed payloads) or
-get rejected with 403 (signature mismatch) — neither crashes the webhook or
-leaks data, but neither is the real pilot behavior either. Treat a 403 or an
-unexpected fallback-every-time pattern during Live Verification as a strong
-signal one of these assumptions is wrong, not as a webhook bug to patch
-around.
+get answered by the minimal message-taking assistant (unparsed body field
+paths) — that part of the design is unaffected by the signature-settings fix
+above. A timestamp-unit mismatch is the one item in this remaining list that
+could cause a *legitimate* Vapi request to be rejected (403) rather than
+degrade to the fallback assistant, so check it first during Live
+Verification.
 
 ## Live Verification Checklist
 
@@ -296,9 +306,13 @@ trusting this with anything beyond that single test line:
 1. Place a call to the provisioned Vapi number. Capture the raw webhook
    request (headers + body) your server actually received — temporarily log
    it if needed, then remove the logging.
-2. Confirm the signature verification step passed (no 403). If it failed,
-   check the actual header name Vapi sent against `VAPI_SIGNATURE_HEADER`
-   and the actual HMAC construction against `vapi-signature.mjs`.
+2. Confirm the signature verification step passed (no 403). The header
+   names, payload format, and encoding are confirmed settings as of
+   2026-07-10 (see "Vapi Account and Number Setup"), so a 403 here most
+   likely means either `VAPI_WEBHOOK_SECRET` doesn't match what's configured
+   in the Vapi dashboard, or the timestamp-unit assumption is wrong (see
+   "Known Unverified Payload Fields") — check both before assuming the
+   header/payload-format settings themselves are the problem.
 3. Confirm `extractAssistantRequestFields` in `parse-webhook.mjs` actually
    resolved `callId`/`toNumber`/`fromNumber` from the real payload shape —
    compare the captured payload's real field paths against the function's
@@ -355,10 +369,14 @@ extend to production. Before this graduates past a single feature-flagged
 test location, all of the following must be true — this list intentionally
 mirrors the rigor of the hosted SMS runbook's own Launch Decision gate:
 
-- [ ] All items in "Known Unverified Payload Fields" above have been
-      confirmed against real traffic and the code updated to match (no
-      remaining `TODO(verify-live)` comments in `parse-webhook.mjs` or
-      `vapi-signature.mjs`).
+- [x] Webhook signature/authentication settings (headers, payload format,
+      encoding, secret format, prefix, timestamp requirement) — confirmed
+      2026-07-10 from the Vapi dashboard credential, code matches, 7
+      regression tests in `tests/ai-voice-pilot.test.mjs`.
+- [ ] All remaining items in "Known Unverified Payload Fields" above
+      (body field paths, timestamp unit) have been confirmed against real
+      traffic and the code updated to match (no remaining
+      `TODO(verify-live)` comments in `parse-webhook.mjs`).
 - [ ] Twilio Direct→ISV reclassification status is resolved or explicitly
       judged irrelevant to the final number-sourcing strategy (Vapi-managed
       vs. Twilio-owned-and-imported).

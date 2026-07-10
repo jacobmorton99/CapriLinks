@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -81,43 +82,96 @@ test("entitlement overrides can add or remove a capability without changing the 
 
 // ─── VAPI SIGNATURE VERIFICATION ───────────────────────────────────────────────────
 
-test("verifyVapiSignature accepts a correctly computed signature", () => {
+// Settings confirmed 2026-07-10 directly from the Vapi dashboard credential:
+// SHA256, signed payload "{timestamp}.{rawBody}", hex encoding, plain-text
+// secret, no prefix, timestamp required. See vapi-signature.mjs's header
+// comment for the full list.
+
+// 1. A valid {timestamp}.{rawBody} signature passes.
+test("verifyVapiSignature accepts a correctly computed {timestamp}.{rawBody} signature", () => {
   const secret = "test-secret";
+  const timestamp = String(Date.now());
   const body = JSON.stringify({ message: { type: "assistant-request" } });
-  const signature = computeVapiSignature(secret, body);
-  assert.equal(verifyVapiSignature(secret, body, signature), true);
+  const signature = computeVapiSignature(secret, timestamp, body);
+  assert.equal(verifyVapiSignature(secret, timestamp, body, signature), true);
 });
 
-test("verifyVapiSignature rejects a tampered body", () => {
+// 2. A body-only signature (the old, incorrect construction) fails.
+test("verifyVapiSignature rejects a signature computed over the body alone, without the timestamp folded in", () => {
   const secret = "test-secret";
+  const timestamp = String(Date.now());
   const body = JSON.stringify({ message: { type: "assistant-request" } });
-  const signature = computeVapiSignature(secret, body);
-  assert.equal(verifyVapiSignature(secret, body + "tampered", signature), false);
+  const bodyOnlySignature = createHmac("sha256", secret).update(body, "utf8").digest("hex");
+  assert.equal(verifyVapiSignature(secret, timestamp, body, bodyOnlySignature), false);
 });
 
-test("verifyVapiSignature rejects a signature computed with the wrong secret", () => {
-  const body = JSON.stringify({ message: { type: "assistant-request" } });
-  const signature = computeVapiSignature("wrong-secret", body);
-  assert.equal(verifyVapiSignature("test-secret", body, signature), false);
-});
-
-test("verifyVapiSignature rejects a missing secret or missing signature", () => {
+// 3. A missing timestamp fails.
+test("verifyVapiSignature rejects a missing timestamp", () => {
+  const secret = "test-secret";
   const body = "{}";
-  assert.equal(verifyVapiSignature("", body, "somesig"), false);
-  assert.equal(verifyVapiSignature("secret", body, null), false);
-  assert.equal(verifyVapiSignature("secret", body, undefined), false);
+  const signature = computeVapiSignature(secret, "", body);
+  assert.equal(verifyVapiSignature(secret, null, body, signature), false);
+  assert.equal(verifyVapiSignature(secret, undefined, body, signature), false);
+  assert.equal(verifyVapiSignature(secret, "", body, signature), false);
 });
 
-test("isVapiTimestampFresh accepts a timestamp within tolerance and rejects one outside it", () => {
+// 4. An expired timestamp fails (isVapiTimestampFresh is the replay-window
+// check — verifyVapiSignature and isVapiTimestampFresh are both required,
+// enforced together at the route level).
+test("isVapiTimestampFresh rejects a timestamp outside the 5-minute replay window", () => {
   const now = 1_000_000_000;
-  assert.equal(isVapiTimestampFresh(String(now - 60_000), { now, toleranceMs: 300_000 }), true);
-  assert.equal(isVapiTimestampFresh(String(now - 600_000), { now, toleranceMs: 300_000 }), false);
+  assert.equal(isVapiTimestampFresh(String(now - 60_000), { now }), true, "1 minute old should still be fresh");
+  assert.equal(isVapiTimestampFresh(String(now - 5 * 60 * 1000 - 1), { now }), false, "just past 5 minutes should be stale");
 });
 
-test("isVapiTimestampFresh rejects a missing or unparseable timestamp (replay-protection fails closed)", () => {
+test("isVapiTimestampFresh's default tolerance is exactly 5 minutes", () => {
+  const now = 1_000_000_000;
+  assert.equal(isVapiTimestampFresh(String(now - 5 * 60 * 1000), { now }), true);
+  assert.equal(isVapiTimestampFresh(String(now - 5 * 60 * 1000 - 1000), { now }), false);
+});
+
+test("isVapiTimestampFresh rejects a missing or unparseable timestamp (fails closed)", () => {
   assert.equal(isVapiTimestampFresh(null), false);
   assert.equal(isVapiTimestampFresh(undefined), false);
   assert.equal(isVapiTimestampFresh("not-a-number"), false);
+});
+
+// 5. Requests using the old x-vapi-signature/x-vapi-timestamp headers fail —
+// verified structurally: the route no longer reads those header names at
+// all, so Vapi (or an attacker) sending them is equivalent to sending
+// nothing, which the missing-timestamp/missing-signature checks already
+// reject. See the route source-inspection tests below for the header-name
+// assertion; this test covers the underlying function-level behavior for
+// "no recognized signature/timestamp were supplied."
+test("verifyVapiSignature treats an absent signature the same as one under an unrecognized header (both are simply not present)", () => {
+  const secret = "test-secret";
+  const timestamp = String(Date.now());
+  const body = "{}";
+  assert.equal(verifyVapiSignature(secret, timestamp, body, null), false);
+  assert.equal(verifyVapiSignature(secret, timestamp, body, undefined), false);
+});
+
+// 6. A modified body fails.
+test("verifyVapiSignature rejects a modified body", () => {
+  const secret = "test-secret";
+  const timestamp = String(Date.now());
+  const body = JSON.stringify({ message: { type: "assistant-request" } });
+  const signature = computeVapiSignature(secret, timestamp, body);
+  assert.equal(verifyVapiSignature(secret, timestamp, body + "tampered", signature), false);
+});
+
+// 7. A wrong secret fails.
+test("verifyVapiSignature rejects a signature computed with the wrong secret", () => {
+  const timestamp = String(Date.now());
+  const body = JSON.stringify({ message: { type: "assistant-request" } });
+  const signature = computeVapiSignature("wrong-secret", timestamp, body);
+  assert.equal(verifyVapiSignature("test-secret", timestamp, body, signature), false);
+});
+
+test("verifyVapiSignature rejects a missing secret", () => {
+  const timestamp = String(Date.now());
+  const body = "{}";
+  assert.equal(verifyVapiSignature("", timestamp, body, "somesig"), false);
 });
 
 // ─── ASSISTANT CONFIG COMPILER: FINGERPRINT INVALIDATION ─────────────────────────
@@ -328,6 +382,36 @@ test("assistant-request route verifies the signature before parsing or acting on
   const handleIdx = src.indexOf("handleVapiAssistantRequest(");
   assert.ok(verifyIdx > -1 && verifyIdx < jsonParseIdx && verifyIdx < handleIdx);
   assert.match(src, /status: 403/);
+});
+
+// 5. Requests using the old x-vapi-signature/x-vapi-timestamp headers fail —
+// confirmed structurally: the route only ever reads x-signature/x-timestamp,
+// so the old header names are never even looked at, let alone honored.
+test("the route reads exactly x-signature and x-timestamp — never the old x-vapi-signature/x-vapi-timestamp names", async () => {
+  const src = await readSource("app", "api", "webhooks", "communications", "vapi", "assistant-request", "route.ts");
+  assert.match(src, /const VAPI_SIGNATURE_HEADER = "x-signature";/);
+  assert.match(src, /const VAPI_TIMESTAMP_HEADER = "x-timestamp";/);
+  assert.doesNotMatch(src, /x-vapi-signature/);
+  assert.doesNotMatch(src, /x-vapi-timestamp/);
+});
+
+test("the route requires the timestamp header explicitly, before signature verification, matching 'timestamp required' (not optional)", async () => {
+  const src = await readSource("app", "api", "webhooks", "communications", "vapi", "assistant-request", "route.ts");
+  const missingTimestampIdx = src.indexOf('if (!timestamp) {');
+  const verifyIdx = src.indexOf("verifyVapiSignature(");
+  const freshIdx = src.indexOf("isVapiTimestampFresh(");
+  assert.ok(missingTimestampIdx > -1 && missingTimestampIdx < verifyIdx && verifyIdx < freshIdx,
+    "timestamp presence must be checked before signature verification, and freshness checked after");
+  assert.match(src, /verifyVapiSignature\(secret, timestamp, rawBody, signature\)/);
+});
+
+test("vapi-signature.mjs signs exactly '{timestamp}.{rawBody}', hex-encoded, plain-text secret, no prefix", async () => {
+  const src = await readSource("lib", "communications", "providers", "vapi-signature.mjs");
+  assert.match(src, /update\(`\$\{timestamp\}\.\$\{rawBody\}`, "utf8"\)/);
+  assert.match(src, /\.digest\("hex"\)/);
+  // Secret must be used as-is (plain text), never base64-decoded first.
+  assert.doesNotMatch(src, /from\(secret,\s*["'`]base64["'`]\)/i);
+  assert.doesNotMatch(src, /["'`]sha256=/); // no "sha256=" or similar prefix stripped/expected
 });
 
 test("assistant-request route always returns a response for assistant-request — parsed-fields path and unparsed path both resolve", async () => {
