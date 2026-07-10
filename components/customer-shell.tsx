@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { selectWorkspaceAction } from "@/app/actions/workspace";
+import { BrandMark } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -141,10 +142,7 @@ export function CustomerShell({
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#c7a15d]/10 bg-[#050505] text-[#f4efe7] lg:flex lg:flex-col">
         <div className="border-b border-[#c7a15d]/10 p-5">
           <div className="flex items-center gap-3">
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#c7a15d] text-[#c7a15d]">
-              <span className="font-serif text-2xl leading-none">C</span>
-              <span className="absolute right-[-3px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-[#c7a15d]" />
-            </span>
+            <BrandMark size="sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
               <p className="text-xs text-[#5d554b]">{packageName}</p>
@@ -228,9 +226,7 @@ export function CustomerShell({
         <header className="sticky top-0 z-20 border-b border-[#c7a15d]/10 bg-[#050505]/95 backdrop-blur lg:hidden">
           <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#c7a15d] text-[#c7a15d]">
-                <span className="font-serif text-xl leading-none">C</span>
-              </span>
+              <BrandMark size="sm" className="h-8 w-6" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
                 <p className="truncate text-xs text-[#5d554b]">{current.locationName}</p>
