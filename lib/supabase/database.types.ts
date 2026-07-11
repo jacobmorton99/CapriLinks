@@ -3237,6 +3237,85 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_fact_evidence: {
+        Row: {
+          created_at: string
+          evidence_ref: Json
+          id: string
+          provenance_id: string
+        }
+        Insert: {
+          created_at?: string
+          evidence_ref: Json
+          id?: string
+          provenance_id: string
+        }
+        Update: {
+          created_at?: string
+          evidence_ref?: Json
+          id?: string
+          provenance_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_fact_evidence_provenance_id_fkey"
+            columns: ["provenance_id"]
+            isOneToOne: false
+            referencedRelation: "profile_fact_provenance"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      profile_fact_provenance: {
+        Row: {
+          confidence: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string | null
+          field_name: string
+          id: string
+          item_id: string
+          revision_id: string
+          source: Database["public"]["Enums"]["profile_fact_source"]
+          verification_state: Database["public"]["Enums"]["profile_fact_verification_state"]
+        }
+        Insert: {
+          confidence?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          field_name: string
+          id?: string
+          item_id: string
+          revision_id: string
+          source: Database["public"]["Enums"]["profile_fact_source"]
+          verification_state?: Database["public"]["Enums"]["profile_fact_verification_state"]
+        }
+        Update: {
+          confidence?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          field_name?: string
+          id?: string
+          item_id?: string
+          revision_id?: string
+          source?: Database["public"]["Enums"]["profile_fact_source"]
+          verification_state?: Database["public"]["Enums"]["profile_fact_verification_state"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_fact_provenance_revision_id_fkey"
+            columns: ["revision_id"]
+            isOneToOne: false
+            referencedRelation: "business_ai_profile_revisions"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       provider_events: {
         Row: {
           attempt_count: number
@@ -5104,6 +5183,29 @@ export type Database = {
         }
         Returns: string
       }
+      record_profile_fact_provenance: {
+        Args: {
+          revision_id: string
+          field_name: string
+          item_id: string
+          source: Database["public"]["Enums"]["profile_fact_source"]
+          confidence?: string | null
+          evidence_refs?: Json
+        }
+        Returns: {
+          confidence: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string | null
+          field_name: string
+          id: string
+          item_id: string
+          revision_id: string
+          source: Database["public"]["Enums"]["profile_fact_source"]
+          verification_state: Database["public"]["Enums"]["profile_fact_verification_state"]
+        }
+      }
       reject_business_ai_profile_revision: {
         Args: { reason: string; revision_id: string }
         Returns: {
@@ -5280,6 +5382,25 @@ export type Database = {
           to: "conversations"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      set_profile_fact_verification: {
+        Args: {
+          provenance_id: string
+          verification_state: Database["public"]["Enums"]["profile_fact_verification_state"]
+        }
+        Returns: {
+          confidence: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string | null
+          field_name: string
+          id: string
+          item_id: string
+          revision_id: string
+          source: Database["public"]["Enums"]["profile_fact_source"]
+          verification_state: Database["public"]["Enums"]["profile_fact_verification_state"]
         }
       }
       submit_business_ai_profile_revision: {
@@ -5693,6 +5814,19 @@ export type Database = {
         | "support"
         | "billing_admin"
         | "analyst"
+      profile_fact_source:
+        | "customer_entered"
+        | "website_crawl"
+        | "vertical_template"
+        | "platform_admin"
+        | "existing_approved_profile"
+        | "ai_inferred"
+      profile_fact_verification_state:
+        | "unreviewed"
+        | "customer_confirmed"
+        | "customer_corrected"
+        | "admin_verified"
+        | "rejected"
       profile_health_status: "healthy" | "needs_review" | "action_required"
       profile_revision_status:
         | "draft"
@@ -6038,6 +6172,21 @@ export const Constants = {
         "support",
         "billing_admin",
         "analyst",
+      ],
+      profile_fact_source: [
+        "customer_entered",
+        "website_crawl",
+        "vertical_template",
+        "platform_admin",
+        "existing_approved_profile",
+        "ai_inferred",
+      ],
+      profile_fact_verification_state: [
+        "unreviewed",
+        "customer_confirmed",
+        "customer_corrected",
+        "admin_verified",
+        "rejected",
       ],
       profile_health_status: ["healthy", "needs_review", "action_required"],
       profile_revision_status: [

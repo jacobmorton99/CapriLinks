@@ -215,16 +215,13 @@ test("no existing profile, onboarding, runtime, or pre-screen file imports lib/p
   }
 });
 
-test("no existing migration references a profile_fact_provenance table — that's Phase 2, not shipped yet", async () => {
-  const { readdir } = await import("node:fs/promises");
-  const migrationsDir = path.join(root, "supabase", "migrations");
-  const files = await readdir(migrationsDir);
-  for (const file of files) {
-    if (!file.endsWith(".sql")) continue;
-    const src = await readFile(path.join(migrationsDir, file), "utf8");
-    assert.doesNotMatch(src, /profile_fact_provenance/, `${file} must not reference profile_fact_provenance (Phase 2 work, not yet started)`);
-  }
-});
+// Phase 2b (2026-07-10) shipped supabase/migrations/202607100003_profile_
+// fact_provenance.sql, so the tripwire that used to live here ("no
+// migration may reference profile_fact_provenance yet") is now correctly
+// false by design — replaced, not loosened, by
+// tests/profile-fact-provenance.test.mjs's runtime-boundary test, which
+// asserts the invariant that actually matters: no OTHER migration and no
+// runtime read path may reference the provenance tables.
 
 // ─── DRIFT PREVENTION: STRUCTURED TEMPLATES VS. THE SOURCE MARKDOWN DOC ──────────
 
