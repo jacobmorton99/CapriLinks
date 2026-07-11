@@ -71,30 +71,43 @@ function rows(value: FormDataEntryValue | null) {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Thrown when a supplied `_ids` sidecar fails validation. Callers (i.e.
+// profileEditorAction) must let this propagate and abort the whole save
+// rather than catching it per-field — see idList()'s comment for why.
+export class ProfileIdSidecarError extends Error {
+  constructor(fieldName: string) {
+    super(`Invalid item identity data for "${fieldName}". Please refresh the page and try again.`);
+    this.name = "ProfileIdSidecarError";
+  }
+}
+
 // `ids` is an optional sidecar field: the editor sends a JSON array of ids
 // (or null for id-less rows) in the same order and with the same inclusion
 // filter as the pipe-delimited row text it accompanies, so `idList[i]` lines
-// up with `rows(value)[i]`. It is still untrusted request data, so it's
+// up with `rows(value)[i]`.
+//
+// Omitting the sidecar entirely is a valid, supported call shape (legacy
+// callers like the onboarding wizard never send one) and degrades cleanly
+// to "no ids". But once *supplied*, it is untrusted request data describing
+// identity that provenance records (Phase 2b) will key off of, so it's
 // validated strictly: length must exactly match `expectedLength` (the
 // number of pipe-delimited rows being zipped against), every entry must be
 // `null` or a well-formed UUID, and non-null UUIDs must be unique within
 // the field. ANY violation — bad JSON, wrong length, a malformed entry, a
-// duplicate — discards the *entire* sidecar rather than partially zipping
-// it by position; a partial zip on mismatched data could silently transfer
-// one fact's identity onto a different fact, which becomes dangerous once
-// provenance records key off these ids (Phase 2b). Discarding degrades to
-// "no ids for this field, this save" — it never blocks the save itself,
-// and callers that never send a sidecar (e.g. the onboarding wizard) are
-// unaffected.
-function idList(ids: FormDataEntryValue | null | undefined, expectedLength: number): (string | undefined)[] {
+// duplicate — throws ProfileIdSidecarError rather than silently zipping (or
+// dropping) it: once provenance rows exist, silently discarding a supplied-
+// but-malformed sidecar would save the customer's content while orphaning
+// or misattributing the identity provenance depends on, so the whole save
+// must fail instead and leave the previous draft untouched.
+function idList(ids: FormDataEntryValue | null | undefined, expectedLength: number, fieldName: string): (string | undefined)[] {
   if (ids == null) return [];
   let parsed: unknown;
   try {
     parsed = JSON.parse(String(ids));
   } catch {
-    return [];
+    throw new ProfileIdSidecarError(fieldName);
   }
-  if (!Array.isArray(parsed) || parsed.length !== expectedLength) return [];
+  if (!Array.isArray(parsed) || parsed.length !== expectedLength) throw new ProfileIdSidecarError(fieldName);
 
   const seen = new Set<string>();
   const result: (string | undefined)[] = [];
@@ -103,7 +116,7 @@ function idList(ids: FormDataEntryValue | null | undefined, expectedLength: numb
       result.push(undefined);
       continue;
     }
-    if (typeof entry !== "string" || !UUID_PATTERN.test(entry) || seen.has(entry)) return [];
+    if (typeof entry !== "string" || !UUID_PATTERN.test(entry) || seen.has(entry)) throw new ProfileIdSidecarError(fieldName);
     seen.add(entry);
     result.push(entry);
   }
@@ -112,37 +125,37 @@ function idList(ids: FormDataEntryValue | null | undefined, expectedLength: numb
 
 export const hoursFromForm = (value: FormDataEntryValue | null, ids?: FormDataEntryValue | null): BusinessHour[] => {
   const parsedRows = rows(value);
-  const ordered = idList(ids, parsedRows.length);
+  const ordered = idList(ids, parsedRows.length, "hours");
   return parsedRows.map(([day, schedule], i) => ({ id: ordered[i], day, value: schedule ?? "" })).filter((item) => item.day && item.value);
 };
 export const servicesFromForm = (value: FormDataEntryValue | null, ids?: FormDataEntryValue | null): ProfileService[] => {
   const parsedRows = rows(value);
-  const ordered = idList(ids, parsedRows.length);
+  const ordered = idList(ids, parsedRows.length, "services");
   return parsedRows.map(([name, description], i) => ({ id: ordered[i], name, description: description || undefined })).filter((item) => item.name);
 };
 export const serviceAreasFromForm = (value: FormDataEntryValue | null, ids?: FormDataEntryValue | null): ServiceArea[] => {
   const parsedRows = rows(value);
-  const ordered = idList(ids, parsedRows.length);
+  const ordered = idList(ids, parsedRows.length, "service_areas");
   return parsedRows.map(([name], i) => ({ id: ordered[i], name })).filter((item) => item.name);
 };
 export const faqsFromForm = (value: FormDataEntryValue | null, ids?: FormDataEntryValue | null): ProfileFaq[] => {
   const parsedRows = rows(value);
-  const ordered = idList(ids, parsedRows.length);
+  const ordered = idList(ids, parsedRows.length, "faqs");
   return parsedRows.map(([question, answer], i) => ({ id: ordered[i], question, answer: answer ?? "" })).filter((item) => item.question && item.answer);
 };
 export const policiesFromForm = (value: FormDataEntryValue | null, ids?: FormDataEntryValue | null): ProfilePolicy[] => {
   const parsedRows = rows(value);
-  const ordered = idList(ids, parsedRows.length);
+  const ordered = idList(ids, parsedRows.length, "policies");
   return parsedRows.map(([name, description], i) => ({ id: ordered[i], name, description: description || undefined })).filter((item) => item.name);
 };
 export const staffFromForm = (value: FormDataEntryValue | null, ids?: FormDataEntryValue | null): StaffMember[] => {
   const parsedRows = rows(value);
-  const ordered = idList(ids, parsedRows.length);
+  const ordered = idList(ids, parsedRows.length, "staff_directory");
   return parsedRows.map(([name, role, email, phone], i) => ({ id: ordered[i], name, role: role || undefined, email: email || undefined, phone: phone || undefined })).filter((item) => item.name);
 };
 export const knowledgeSourcesFromForm = (value: FormDataEntryValue | null, ids?: FormDataEntryValue | null): KnowledgeSource[] => {
   const parsedRows = rows(value);
-  const ordered = idList(ids, parsedRows.length);
+  const ordered = idList(ids, parsedRows.length, "knowledge_sources");
   return parsedRows.map(([name, type, url, priority, status], i) => ({ id: ordered[i], name, type: type || undefined, url: url || undefined, priority: priority || undefined, status: status || undefined })).filter((item) => item.name);
 };
 

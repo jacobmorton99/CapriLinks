@@ -18,6 +18,7 @@ import {
   hoursFromForm,
   knowledgeSourcesFromForm,
   policiesFromForm,
+  ProfileIdSidecarError,
   serializeBusinessIdentity,
   serviceAreasFromForm,
   servicesFromForm,
@@ -136,24 +137,44 @@ export async function profileEditorAction(
     address: String(formData.get("address") ?? "").trim()
   });
 
+  // Parse every repeater field (and its _ids sidecar) BEFORE calling the
+  // save RPC. A malformed sidecar throws ProfileIdSidecarError — caught
+  // below to reject the whole save with the existing draft left untouched,
+  // rather than saving content while silently losing or misattributing the
+  // identity provenance records (Phase 2b) depend on. An omitted sidecar
+  // (undefined) is not an error and never reaches this catch.
+  let hours, services, serviceAreas, faqs, policies, staffDirectory, knowledgeSources;
+  try {
+    hours = hoursFromForm(formData.get("hours"), formData.get("hours_ids"));
+    services = servicesFromForm(formData.get("services"), formData.get("services_ids"));
+    serviceAreas = serviceAreasFromForm(formData.get("service_areas"), formData.get("service_areas_ids"));
+    faqs = faqsFromForm(formData.get("faqs"), formData.get("faqs_ids"));
+    policies = policiesFromForm(formData.get("policies"), formData.get("policies_ids"));
+    staffDirectory = staffFromForm(formData.get("staff_directory"), formData.get("staff_directory_ids"));
+    knowledgeSources = knowledgeSourcesFromForm(formData.get("knowledge_sources"), formData.get("knowledge_sources_ids"));
+  } catch (error) {
+    if (error instanceof ProfileIdSidecarError) return { message: error.message, error: true };
+    throw error;
+  }
+
   const { error: saveError } = await supabase.rpc("save_business_ai_profile_draft", {
     revision_id: revisionId,
     primary_goal: String(formData.get("primary_goal") ?? ""),
     greeting: String(formData.get("greeting") ?? ""),
     business_information: businessInformation,
-    hours: hoursFromForm(formData.get("hours"), formData.get("hours_ids")),
-    services: servicesFromForm(formData.get("services"), formData.get("services_ids")),
-    service_areas: serviceAreasFromForm(formData.get("service_areas"), formData.get("service_areas_ids")),
-    faqs: faqsFromForm(formData.get("faqs"), formData.get("faqs_ids")),
-    policies: policiesFromForm(formData.get("policies"), formData.get("policies_ids")),
-    staff_directory: staffFromForm(formData.get("staff_directory"), formData.get("staff_directory_ids")),
+    hours,
+    services,
+    service_areas: serviceAreas,
+    faqs,
+    policies,
+    staff_directory: staffDirectory,
     communication_rules: lines(formData, "communication_rules"),
     escalation_rules: lines(formData, "escalation_rules"),
     lead_qualification_rules: lines(formData, "lead_qualification_rules"),
     workflow_rules: lines(formData, "workflow_rules"),
     scheduling_rules: lines(formData, "scheduling_rules"),
     crm_rules: lines(formData, "crm_rules"),
-    knowledge_sources: knowledgeSourcesFromForm(formData.get("knowledge_sources"), formData.get("knowledge_sources_ids")),
+    knowledge_sources: knowledgeSources,
     change_summary: String(formData.get("change_summary") ?? "")
   });
   if (saveError) return { message: saveError.message, error: true };

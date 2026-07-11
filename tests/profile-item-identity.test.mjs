@@ -17,7 +17,8 @@ import {
   faqsFromForm,
   policiesFromForm,
   staffFromForm,
-  knowledgeSourcesFromForm
+  knowledgeSourcesFromForm,
+  ProfileIdSidecarError
 } from "../lib/profile-schema.ts";
 
 const root = process.cwd();
@@ -86,57 +87,52 @@ test("*FromForm functions degrade to no ids (not a throw) when the sidecar field
 });
 
 // ─── SIDECAR HARDENING: THE SIDECAR IS UNTRUSTED REQUEST DATA ───────────────────
-// Any malformed sidecar discards the WHOLE sidecar (every row in that field
-// ends up with id: undefined) rather than partially zipping by position — a
-// partial zip on mismatched data could silently transfer one fact's identity
-// onto a different fact. The row content itself is still saved either way;
-// only identity is dropped for that one save.
+// Once *supplied*, a malformed sidecar throws ProfileIdSidecarError rather
+// than silently zipping (or discarding) it — see idList()'s comment. This
+// is the contract change made before Phase 2b: now that provenance records
+// can key off these ids, silently saving content while losing/misattributing
+// identity is no longer acceptable; the whole save must fail instead.
+// Omitting the sidecar entirely remains valid and never throws (covered above).
 
-test("invalid JSON discards the whole sidecar", () => {
-  const result = servicesFromForm("Drain cleaning | Fast", "not valid json");
-  assert.equal(result[0].id, undefined);
-  assert.equal(result[0].name, "Drain cleaning");
+test("invalid JSON throws ProfileIdSidecarError naming the field", () => {
+  assert.throws(() => servicesFromForm("Drain cleaning | Fast", "not valid json"), ProfileIdSidecarError);
+  assert.throws(() => servicesFromForm("Drain cleaning | Fast", "not valid json"), /"services"/);
 });
 
-test("a JSON value that isn't an array discards the whole sidecar", () => {
-  const result = servicesFromForm("Drain cleaning | Fast", JSON.stringify({ not: "an array" }));
-  assert.equal(result[0].id, undefined);
+test("a JSON value that isn't an array throws", () => {
+  assert.throws(() => servicesFromForm("Drain cleaning | Fast", JSON.stringify({ not: "an array" })), ProfileIdSidecarError);
 });
 
-test("a sidecar shorter than the row count (missing positions) discards the whole sidecar", () => {
+test("a sidecar shorter than the row count (missing positions) throws", () => {
   const text = "Drain cleaning | Fast\nWater heater | Reliable";
-  const result = servicesFromForm(text, JSON.stringify([UUID_1]));
-  assert.deepEqual(result.map(r => r.id), [undefined, undefined]);
+  assert.throws(() => servicesFromForm(text, JSON.stringify([UUID_1])), ProfileIdSidecarError);
 });
 
-test("a sidecar longer than the row count (extra ids) discards the whole sidecar", () => {
+test("a sidecar longer than the row count (extra ids) throws", () => {
   const text = "Drain cleaning | Fast";
-  const result = servicesFromForm(text, JSON.stringify([UUID_1, UUID_2]));
-  assert.equal(result[0].id, undefined);
+  assert.throws(() => servicesFromForm(text, JSON.stringify([UUID_1, UUID_2])), ProfileIdSidecarError);
 });
 
-test("a non-string, non-null entry (number, boolean, object) discards the whole sidecar", () => {
+test("a non-string, non-null entry (number, boolean, object) throws", () => {
   const text = "Drain cleaning | Fast\nWater heater | Reliable";
-  assert.equal(servicesFromForm(text, JSON.stringify([42, UUID_2]))[0].id, undefined);
-  assert.equal(servicesFromForm(text, JSON.stringify([true, UUID_2]))[0].id, undefined);
-  assert.equal(servicesFromForm(text, JSON.stringify([{ id: UUID_1 }, UUID_2]))[0].id, undefined);
+  assert.throws(() => servicesFromForm(text, JSON.stringify([42, UUID_2])), ProfileIdSidecarError);
+  assert.throws(() => servicesFromForm(text, JSON.stringify([true, UUID_2])), ProfileIdSidecarError);
+  assert.throws(() => servicesFromForm(text, JSON.stringify([{ id: UUID_1 }, UUID_2])), ProfileIdSidecarError);
 });
 
-test("a malformed (non-UUID-shaped) string entry discards the whole sidecar", () => {
+test("a malformed (non-UUID-shaped) string entry throws", () => {
   const text = "Drain cleaning | Fast\nWater heater | Reliable";
-  const result = servicesFromForm(text, JSON.stringify(["svc-1", UUID_2]));
-  assert.deepEqual(result.map(r => r.id), [undefined, undefined]);
+  assert.throws(() => servicesFromForm(text, JSON.stringify(["svc-1", UUID_2])), ProfileIdSidecarError);
 });
 
-test("a duplicate non-null UUID within the same field discards the whole sidecar", () => {
+test("a duplicate non-null UUID within the same field throws", () => {
   const text = "Drain cleaning | Fast\nWater heater | Reliable";
-  const result = servicesFromForm(text, JSON.stringify([UUID_1, UUID_1]));
-  assert.deepEqual(result.map(r => r.id), [undefined, undefined]);
+  assert.throws(() => servicesFromForm(text, JSON.stringify([UUID_1, UUID_1])), ProfileIdSidecarError);
 });
 
-test("a sidecar posted for an empty row collection: an empty array is valid, a non-empty array is a length mismatch and is discarded", () => {
+test("a sidecar posted for an empty row collection: an empty array is valid, a non-empty array is a length mismatch and throws", () => {
   assert.deepEqual(servicesFromForm("", JSON.stringify([])), []);
-  assert.deepEqual(servicesFromForm("", JSON.stringify([UUID_1])), []);
+  assert.throws(() => servicesFromForm("", JSON.stringify([UUID_1])), ProfileIdSidecarError);
 });
 
 test("hoursFromForm, faqsFromForm, policiesFromForm, staffFromForm, knowledgeSourcesFromForm all accept, zip, and validate the sidecar the same way", () => {
@@ -146,7 +142,7 @@ test("hoursFromForm, faqsFromForm, policiesFromForm, staffFromForm, knowledgeSou
   assert.equal(staffFromForm("Jane | Owner", JSON.stringify([UUID_1]))[0].id, UUID_1);
   assert.equal(knowledgeSourcesFromForm("Website | Website | https://x.com", JSON.stringify([UUID_1]))[0].id, UUID_1);
   // and each rejects a malformed id the same way
-  assert.equal(hoursFromForm("Monday | 9-5", JSON.stringify(["not-a-uuid"]))[0].id, undefined);
+  assert.throws(() => hoursFromForm("Monday | 9-5", JSON.stringify(["not-a-uuid"])), ProfileIdSidecarError);
 });
 
 test("the ids sidecar stays aligned with content even when a row is excluded by the content filter (blank day/value dropped before ids are indexed)", () => {
@@ -206,6 +202,29 @@ test("app/actions/profile.ts forwards each repeater's _ids form field into its *
   assert.match(src, /policiesFromForm\(formData\.get\("policies"\), formData\.get\("policies_ids"\)\)/);
   assert.match(src, /staffFromForm\(formData\.get\("staff_directory"\), formData\.get\("staff_directory_ids"\)\)/);
   assert.match(src, /knowledgeSourcesFromForm\(formData\.get\("knowledge_sources"\), formData\.get\("knowledge_sources_ids"\)\)/);
+});
+
+test("app/actions/profile.ts catches ProfileIdSidecarError and returns an error state BEFORE calling save_business_ai_profile_draft — a malformed sidecar must abort the whole save, not partially save content while losing identity", async () => {
+  const src = await readSource("app", "actions", "profile.ts");
+  assert.match(src, /import\s*\{[^}]*ProfileIdSidecarError[^}]*\}\s*from\s*"@\/lib\/profile-schema"/s);
+
+  // The *FromForm calls must be inside a try block, and the catch must
+  // check for ProfileIdSidecarError and return an error state (rather than
+  // proceeding). Matched independently rather than as one nested-brace
+  // regex, since a naive `{...}` capture stops at the first inner brace
+  // (e.g. the `{ message, error }` object literal) and not the block's own.
+  assert.match(src, /try\s*\{\s*hours\s*=\s*hoursFromForm/, "expected a try block starting with the *FromForm calls");
+  assert.match(src, /catch\s*\(error\)\s*\{\s*if\s*\(error instanceof ProfileIdSidecarError\)/, "expected a catch checking for ProfileIdSidecarError");
+  assert.match(src, /if\s*\(error instanceof ProfileIdSidecarError\) return \{ message: error\.message, error: true \};/, "on a sidecar error the action must return an error state, not proceed");
+  assert.match(src, /if\s*\(error instanceof ProfileIdSidecarError\) return \{[^}]*\};\s*throw error;/, "any other error must still propagate, not be swallowed");
+
+  const tryBlockIndex = src.search(/try\s*\{\s*hours\s*=\s*hoursFromForm/);
+  // profileEditorAction's own save_business_ai_profile_draft call — not
+  // saveLaunchConfirmationsAction's earlier one, which is a separate
+  // action and irrelevant to this ordering check.
+  const rpcCallIndex = src.indexOf('supabase.rpc("save_business_ai_profile_draft"', tryBlockIndex);
+  assert.ok(tryBlockIndex >= 0 && rpcCallIndex >= 0 && tryBlockIndex < rpcCallIndex,
+    "the try/catch around *FromForm must run BEFORE the save RPC call, so a rejected save never touches the database");
 });
 
 test("app/actions/onboarding.ts's single-argument serviceAreasFromForm call is untouched — legacy callers don't need to know about ids", async () => {
