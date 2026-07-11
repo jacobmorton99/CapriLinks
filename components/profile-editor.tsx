@@ -12,14 +12,23 @@ import type { ProfileRevisionView } from "@/lib/profile";
 
 // ─── Row types ────────────────────────────────────────────────────────────────
 
-type HourRow = { day: string; value: string };
-type ServiceRow = { name: string; deliveryType: string; description: string };
-type AreaRow = { name: string };
-type FaqRow = { question: string; answer: string };
-type PolicyRow = { policyType: string; policyCustom: string; description: string };
-type StaffRow = { name: string; roleCategory: string; roleCustom: string; email: string; phone: string; notificationScope: string; isPrimary: boolean };
-type KnowledgeRow = { name: string; sourceType: string; url: string };
+// `id` is optional and additive — see the Phase 2 identity spike in the
+// AI-Guided Profile Setup plan. Rows created through this editor (add
+// buttons, quick-add) get a fresh id; rows hydrated from a pre-existing
+// revision keep whatever id (or lack of one) they already had. Legacy items
+// are never retroactively assigned one.
+type HourRow = { id?: string; day: string; value: string };
+type ServiceRow = { id?: string; name: string; deliveryType: string; description: string };
+type AreaRow = { id?: string; name: string };
+type FaqRow = { id?: string; question: string; answer: string };
+type PolicyRow = { id?: string; policyType: string; policyCustom: string; description: string };
+type StaffRow = { id?: string; name: string; roleCategory: string; roleCustom: string; email: string; phone: string; notificationScope: string; isPrimary: boolean };
+type KnowledgeRow = { id?: string; name: string; sourceType: string; url: string };
 type SetupPackage = "standard" | "pro" | "pro_plus";
+
+function newRowId() {
+  return crypto.randomUUID();
+}
 
 // ─── Option lists ─────────────────────────────────────────────────────────────
 
@@ -185,38 +194,50 @@ function setupBriefSections(setupPackage: SetupPackage): Array<readonly [string,
 }
 
 // ─── Serializers ──────────────────────────────────────────────────────────────
+// Each `build` function decides both the pipe-delimited line for a row AND
+// whether it's included at all (returning null/"" excludes it) — the exact
+// same predicate the id sidecar array must follow, so `toRowsWith` derives
+// both the row text and the id list from one filter pass instead of two
+// independently-maintained filters that could drift apart.
 
-const toHours    = (rows: HourRow[])    => rows.filter(r => r.day && r.value).map(r => `${r.day} | ${r.value}`).join("\n");
-const toAreas    = (rows: AreaRow[])    => rows.filter(r => r.name).map(r => r.name).join("\n");
-const toFaqs     = (rows: FaqRow[])     => rows.filter(r => r.question && r.answer).map(r => `${r.question} | ${r.answer}`).join("\n");
+type IdRow = { id?: string };
 
-const toServices = (rows: ServiceRow[]) => rows
-  .filter(r => r.name)
-  .map(r => {
-    const prefix = r.deliveryType ? `${r.deliveryType}${DELIVERY_SEP}` : "";
-    const desc = `${prefix}${r.description}`.trim();
-    return [r.name, desc].filter(Boolean).join(" | ");
-  })
-  .join("\n");
+function toRowsWith<T extends IdRow>(rows: T[], build: (row: T) => string | null | undefined | false) {
+  const included: { id?: string; line: string }[] = [];
+  for (const row of rows) {
+    const line = build(row);
+    if (line) included.push({ id: row.id, line });
+  }
+  return {
+    text: included.map(r => r.line).join("\n"),
+    ids: JSON.stringify(included.map(r => r.id ?? null)),
+  };
+}
 
-const toPolicies = (rows: PolicyRow[]) => rows
-  .map(r => ({ name: r.policyType === "Other" ? (r.policyCustom.trim() || "Other") : r.policyType, desc: r.description }))
-  .filter(r => r.name)
-  .map(r => [r.name, r.desc].filter(Boolean).join(" | "))
-  .join("\n");
+const buildHour    = (r: HourRow) => (r.day && r.value) ? `${r.day} | ${r.value}` : null;
+const buildArea     = (r: AreaRow) => r.name || null;
+const buildFaq       = (r: FaqRow) => (r.question && r.answer) ? `${r.question} | ${r.answer}` : null;
 
-const toStaff = (rows: StaffRow[]) => rows
-  .filter(r => r.name)
-  .map(r => {
-    const role = encodeStaffRole(r.roleCategory, r.roleCustom, r.notificationScope, r.isPrimary);
-    return [r.name, role, r.email, r.phone].filter(Boolean).join(" | ");
-  })
-  .join("\n");
+const buildService = (r: ServiceRow) => {
+  if (!r.name) return null;
+  const prefix = r.deliveryType ? `${r.deliveryType}${DELIVERY_SEP}` : "";
+  const desc = `${prefix}${r.description}`.trim();
+  return [r.name, desc].filter(Boolean).join(" | ");
+};
 
-const toSources = (rows: KnowledgeRow[]) => rows
-  .filter(r => r.name)
-  .map(r => [r.name, r.sourceType, r.url].filter(Boolean).join(" | "))
-  .join("\n");
+const buildPolicy = (r: PolicyRow) => {
+  const name = r.policyType === "Other" ? (r.policyCustom.trim() || "Other") : r.policyType;
+  if (!name) return null;
+  return [name, r.description].filter(Boolean).join(" | ");
+};
+
+const buildStaffMember = (r: StaffRow) => {
+  if (!r.name) return null;
+  const role = encodeStaffRole(r.roleCategory, r.roleCustom, r.notificationScope, r.isPrimary);
+  return [r.name, role, r.email, r.phone].filter(Boolean).join(" | ");
+};
+
+const buildSource = (r: KnowledgeRow) => r.name ? [r.name, r.sourceType, r.url].filter(Boolean).join(" | ") : null;
 
 // ─── Hidden field + style constants ──────────────────────────────────────────
 
@@ -251,7 +272,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
   // ─── Repeater states ────────────────────────────────────────────────────────
 
   const [hours, setHours] = useState<HourRow[]>(() =>
-    revision.hours.length ? revision.hours.map(h => ({ day: h.day, value: h.value })) : [{ day: "", value: "" }]
+    revision.hours.length ? revision.hours.map(h => ({ id: h.id, day: h.day, value: h.value })) : [{ id: newRowId(), day: "", value: "" }]
   );
 
   const [services, setServices] = useState<ServiceRow[]>(() =>
@@ -262,20 +283,21 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           const candidate = sepIdx >= 0 ? desc.substring(0, sepIdx) : "";
           const knownDelivery = (SERVICE_DELIVERY_OPTIONS as readonly string[]).includes(candidate);
           return {
+            id: s.id,
             name: s.name,
             deliveryType: knownDelivery ? candidate : "",
             description: knownDelivery ? desc.substring(sepIdx + DELIVERY_SEP.length) : desc,
           };
         })
-      : [{ name: "", deliveryType: "", description: "" }]
+      : [{ id: newRowId(), name: "", deliveryType: "", description: "" }]
   );
 
   const [areas, setAreas] = useState<AreaRow[]>(() =>
-    revision.serviceAreas.length ? revision.serviceAreas.map(a => ({ name: a.name })) : [{ name: "" }]
+    revision.serviceAreas.length ? revision.serviceAreas.map(a => ({ id: a.id, name: a.name })) : [{ id: newRowId(), name: "" }]
   );
 
   const [faqs, setFaqs] = useState<FaqRow[]>(() =>
-    revision.faqs.length ? revision.faqs.map(f => ({ question: f.question, answer: f.answer })) : [{ question: "", answer: "" }]
+    revision.faqs.length ? revision.faqs.map(f => ({ id: f.id, question: f.question, answer: f.answer })) : [{ id: newRowId(), question: "", answer: "" }]
   );
 
   const [policies, setPolicies] = useState<PolicyRow[]>(() =>
@@ -284,6 +306,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           const name = p.name;
           const isKnown = (POLICY_TYPE_OPTIONS as readonly string[]).includes(name);
           return {
+            id: p.id,
             policyType: isKnown ? name : "Other",
             policyCustom: isKnown ? "" : name,
             description: p.description ?? "",
@@ -296,7 +319,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
     revision.staffDirectory.length
       ? revision.staffDirectory.map(s => {
           const { roleCategory, roleCustom, notificationScope, isPrimary } = decodeStaffRole(s.role ?? "");
-          return { name: s.name, roleCategory, roleCustom, email: s.email ?? "", phone: s.phone ?? "", notificationScope, isPrimary };
+          return { id: s.id, name: s.name, roleCategory, roleCustom, email: s.email ?? "", phone: s.phone ?? "", notificationScope, isPrimary };
         })
       : []
   );
@@ -306,7 +329,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
       ? revision.knowledgeSources.map(s => {
           const rawType = s.type ?? "";
           const matched = (SOURCE_TYPE_OPTIONS as readonly string[]).find(o => o.toLowerCase() === rawType.toLowerCase());
-          return { name: s.name, sourceType: matched ?? (rawType ? "Other" : ""), url: s.url ?? "" };
+          return { id: s.id, name: s.name, sourceType: matched ?? (rawType ? "Other" : ""), url: s.url ?? "" };
         })
       : []
   );
@@ -406,6 +429,14 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
     ...escalNotes.split("\n").map(s => s.trim()).filter(Boolean),
   ].filter(Boolean).join("\n");
 
+  const hoursOut    = toRowsWith(hours, buildHour);
+  const servicesOut = toRowsWith(services, buildService);
+  const areasOut    = toRowsWith(areas, buildArea);
+  const faqsOut     = toRowsWith(faqs, buildFaq);
+  const policiesOut = toRowsWith(policies, buildPolicy);
+  const staffOut    = toRowsWith(staff, buildStaffMember);
+  const sourcesOut  = toRowsWith(sources, buildSource);
+
   // ─── Action bar ──────────────────────────────────────────────────────────────
 
   function ActionBar() {
@@ -429,13 +460,20 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
 
       {/* Hidden serialized fields */}
       <HF name="address"             value={combinedAddress} />
-      <HF name="hours"               value={toHours(hours)} />
-      <HF name="services"            value={toServices(services)} />
-      <HF name="service_areas"       value={toAreas(areas)} />
-      <HF name="faqs"                value={toFaqs(faqs)} />
-      <HF name="policies"            value={toPolicies(policies)} />
-      <HF name="staff_directory"     value={toStaff(staff)} />
-      <HF name="knowledge_sources"   value={toSources(sources)} />
+      <HF name="hours"               value={hoursOut.text} />
+      <HF name="hours_ids"           value={hoursOut.ids} />
+      <HF name="services"            value={servicesOut.text} />
+      <HF name="services_ids"        value={servicesOut.ids} />
+      <HF name="service_areas"       value={areasOut.text} />
+      <HF name="service_areas_ids"   value={areasOut.ids} />
+      <HF name="faqs"                value={faqsOut.text} />
+      <HF name="faqs_ids"            value={faqsOut.ids} />
+      <HF name="policies"            value={policiesOut.text} />
+      <HF name="policies_ids"        value={policiesOut.ids} />
+      <HF name="staff_directory"     value={staffOut.text} />
+      <HF name="staff_directory_ids" value={staffOut.ids} />
+      <HF name="knowledge_sources"   value={sourcesOut.text} />
+      <HF name="knowledge_sources_ids" value={sourcesOut.ids} />
       <HF name="primary_goal"        value={serializedPrimaryGoal} />
       <HF name="communication_rules" value={serializedCommRules} />
       <HF name="escalation_rules"    value={serializedEscalRules} />
@@ -567,13 +605,13 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           </CardHeader>
           <CardContent className="space-y-3">
             {hours.map((row, i) => (
-              <div key={i} className="flex gap-2 items-center">
+              <div key={row.id ?? i} className="flex gap-2 items-center">
                 <Input value={row.day} onChange={e => setHours(prev => prev.map((h, j) => j === i ? { ...h, day: e.target.value } : h))} placeholder="Day or range (e.g., Monday–Friday)" className="flex-1" />
                 <Input value={row.value} onChange={e => setHours(prev => prev.map((h, j) => j === i ? { ...h, value: e.target.value } : h))} placeholder="Hours (e.g., 8:00 AM – 6:00 PM)" className="flex-1" />
                 <RemoveBtn onClick={() => setHours(prev => prev.filter((_, j) => j !== i))} />
               </div>
             ))}
-            <AddBtn onClick={() => setHours(prev => [...prev, { day: "", value: "" }])} label="Add hours" />
+            <AddBtn onClick={() => setHours(prev => [...prev, { id: newRowId(), day: "", value: "" }])} label="Add hours" />
           </CardContent>
         </Card>
 
@@ -597,7 +635,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           </CardHeader>
           <CardContent className="space-y-3">
             {services.map((row, i) => (
-              <div key={i} className="space-y-2 rounded-md border bg-slate-50/70 p-3">
+              <div key={row.id ?? i} className="space-y-2 rounded-md border bg-slate-50/70 p-3">
                 <div className="flex gap-2 items-start">
                   <Input
                     value={row.name}
@@ -623,7 +661,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
               </div>
             ))}
             <div className="flex flex-wrap gap-2">
-              <AddBtn onClick={() => setServices(prev => [...prev, { name: "", deliveryType: "", description: "" }])} label="Add service" />
+              <AddBtn onClick={() => setServices(prev => [...prev, { id: newRowId(), name: "", deliveryType: "", description: "" }])} label="Add service" />
               <button
                 type="button"
                 onClick={() => setShowServicePicker(v => !v)}
@@ -648,7 +686,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                               key={item}
                               type="button"
                               onClick={() => {
-                                if (!added) setServices(prev => [...prev, { name: item, deliveryType: "", description: "" }]);
+                                if (!added) setServices(prev => [...prev, { id: newRowId(), name: item, deliveryType: "", description: "" }]);
                               }}
                               className={`rounded border px-2.5 py-1 text-xs transition-colors ${
                                 added
@@ -676,12 +714,12 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           </CardHeader>
           <CardContent className="space-y-3">
             {areas.map((row, i) => (
-              <div key={i} className="flex gap-2 items-center">
+              <div key={row.id ?? i} className="flex gap-2 items-center">
                 <Input value={row.name} onChange={e => setAreas(prev => prev.map((a, j) => j === i ? { name: e.target.value } : a))} placeholder="e.g., Downtown Atlanta, Buckhead" className="flex-1" />
                 <RemoveBtn onClick={() => setAreas(prev => prev.filter((_, j) => j !== i))} />
               </div>
             ))}
-            <AddBtn onClick={() => setAreas(prev => [...prev, { name: "" }])} label="Add area" />
+            <AddBtn onClick={() => setAreas(prev => [...prev, { id: newRowId(), name: "" }])} label="Add area" />
           </CardContent>
         </Card>
       </ProfileSection>
@@ -695,7 +733,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           </CardHeader>
           <CardContent className="space-y-4">
             {faqs.map((row, i) => (
-              <div key={i} className="rounded-md border bg-slate-50/70 p-3 space-y-2">
+              <div key={row.id ?? i} className="rounded-md border bg-slate-50/70 p-3 space-y-2">
                 <div className="flex gap-2 items-start">
                   <div className="flex-1 space-y-2">
                     <Input value={row.question} onChange={e => setFaqs(prev => prev.map((f, j) => j === i ? { ...f, question: e.target.value } : f))} placeholder="Customer question (e.g., Do you offer same-day service?)" />
@@ -705,7 +743,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 </div>
               </div>
             ))}
-            <AddBtn onClick={() => setFaqs(prev => [...prev, { question: "", answer: "" }])} label="Add question & answer" />
+            <AddBtn onClick={() => setFaqs(prev => [...prev, { id: newRowId(), question: "", answer: "" }])} label="Add question & answer" />
           </CardContent>
         </Card>
 
@@ -716,7 +754,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           </CardHeader>
           <CardContent className="space-y-3">
             {policies.map((row, i) => (
-              <div key={i} className="flex gap-2 items-start">
+              <div key={row.id ?? i} className="flex gap-2 items-start">
                 <div className="flex-[0_0_35%] space-y-1.5">
                   <select
                     value={row.policyType}
@@ -745,7 +783,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <RemoveBtn onClick={() => setPolicies(prev => prev.filter((_, j) => j !== i))} />
               </div>
             ))}
-            <AddBtn onClick={() => setPolicies(prev => [...prev, { policyType: "Cancellation", policyCustom: "", description: POLICY_SUGGESTIONS["Cancellation"] }])} label="Add policy" />
+            <AddBtn onClick={() => setPolicies(prev => [...prev, { id: newRowId(), policyType: "Cancellation", policyCustom: "", description: POLICY_SUGGESTIONS["Cancellation"] }])} label="Add policy" />
           </CardContent>
         </Card>
       </ProfileSection>
@@ -814,7 +852,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           </CardHeader>
           <CardContent className="space-y-3">
             {staff.map((row, i) => (
-              <div key={i} className="space-y-2 rounded-md border p-3">
+              <div key={row.id ?? i} className="space-y-2 rounded-md border p-3">
                 {/* Main fields */}
                 <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                   <Input value={row.name} onChange={e => setStaff(prev => prev.map((s, j) => j === i ? { ...s, name: e.target.value } : s))} placeholder="Name" />
@@ -864,7 +902,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 </div>
               </div>
             ))}
-            <AddBtn onClick={() => setStaff(prev => [...prev, { name: "", roleCategory: "", roleCustom: "", email: "", phone: "", notificationScope: "All notifications", isPrimary: false }])} label="Add team member" />
+            <AddBtn onClick={() => setStaff(prev => [...prev, { id: newRowId(), name: "", roleCategory: "", roleCustom: "", email: "", phone: "", notificationScope: "All notifications", isPrimary: false }])} label="Add team member" />
           </CardContent>
         </Card>
       </ProfileSection>
@@ -940,7 +978,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
               </CardHeader>
               <CardContent className="space-y-3">
                 {sources.map((row, i) => (
-                  <div key={i} className="flex gap-2 items-center">
+                  <div key={row.id ?? i} className="flex gap-2 items-center">
                     <Input value={row.name} onChange={e => setSources(prev => prev.map((s, j) => j === i ? { ...s, name: e.target.value } : s))} placeholder="Label (e.g., Our website)" className="flex-[0_0_28%]" />
                     <select
                       value={row.sourceType}
@@ -954,7 +992,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                     <RemoveBtn onClick={() => setSources(prev => prev.filter((_, j) => j !== i))} />
                   </div>
                 ))}
-                <AddBtn onClick={() => setSources(prev => [...prev, { name: "", sourceType: "", url: "" }])} label="Add resource" />
+                <AddBtn onClick={() => setSources(prev => [...prev, { id: newRowId(), name: "", sourceType: "", url: "" }])} label="Add resource" />
               </CardContent>
             </Card>
             )}
