@@ -17,6 +17,7 @@ import {
   MessageSquareText,
   Settings,
   UsersRound,
+  UserRoundCog,
   X
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ import type { WorkspaceOption } from "@/lib/workspace";
 // Routes that require an active/past_due subscription.
 const PRODUCT_ROUTES = new Set([
   "/dashboard",
+  "/my-ai-workers",
   "/leads",
   "/tasks",
   "/communication-hub",
@@ -40,6 +42,7 @@ const PRODUCT_ROUTES = new Set([
 
 const ALL_NAV_ITEMS = [
   { href: "/dashboard",           label: "Overview",         icon: LayoutDashboard },
+  { href: "/my-ai-workers",       label: "My AI Workers",    icon: UserRoundCog },
   { href: "/leads",               label: "Leads",            icon: UsersRound },
   { href: "/tasks",               label: "Tasks",            icon: ListTodo, packages: ["pro_plus"] },
   { href: "/communication-hub",   label: "Messages",         icon: MessageSquareText },
@@ -52,7 +55,7 @@ const ALL_NAV_ITEMS = [
 ];
 
 const NAV_GROUPS = [
-  { label: null as string | null, hrefs: ["/dashboard", "/leads", "/tasks"] },
+  { label: null as string | null, hrefs: ["/dashboard", "/my-ai-workers", "/leads", "/tasks"] },
   { label: "Customer Work",       hrefs: ["/communication-hub", "/ai-front-desk"] },
   { label: "Managed Setup",       hrefs: ["/business-ai-profile", "/activation"] },
   { label: "Account",             hrefs: ["/notifications", "/settings", "/billing"] }

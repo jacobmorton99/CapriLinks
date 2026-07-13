@@ -10,6 +10,7 @@ export type AdminCapability =
   | "reliability_manage"
   | "communication_manage"
   | "ai_front_desk_manage"
+  | "role_lab_manage"
   | "platform_health_view"
   | "customer_health_view"
   | "analytics_view";
@@ -24,6 +25,7 @@ export const adminCapabilityRoles: Record<AdminCapability, readonly PlatformRole
   reliability_manage: ["platform_admin", "operations", "support"],
   communication_manage: ["platform_admin", "operations", "support"],
   ai_front_desk_manage: ["platform_admin", "operations", "support"],
+  role_lab_manage: ["platform_admin", "operations", "support"],
   platform_health_view: ["platform_admin", "operations", "support", "analyst"],
   customer_health_view: ["platform_admin", "operations", "support", "analyst"],
   analytics_view: ["platform_admin", "operations", "analyst"]
@@ -38,6 +40,8 @@ const adminRouteCapabilities: Array<[prefix: string, capability: AdminCapability
   ["/admin/reliability-reviews", "reliability_manage"],
   ["/admin/communications", "communication_manage"],
   ["/admin/ai-front-desk", "ai_front_desk_manage"],
+  ["/admin/workers", "role_lab_manage"],
+  ["/admin/role-lab", "role_lab_manage"],
   ["/admin/platform-health", "platform_health_view"],
   ["/admin/customer-health", "customer_health_view"],
   ["/admin/analytics", "analytics_view"],
@@ -56,6 +60,8 @@ export const adminNavigation = [
   { href: "/admin/reliability-reviews", label: "Reliability", capability: "reliability_manage" as const },
   { href: "/admin/communications", label: "Communications", capability: "communication_manage" as const },
   { href: "/admin/ai-front-desk", label: "AI Front Desk", capability: "ai_front_desk_manage" as const },
+  { href: "/admin/workers", label: "AI Workers", capability: "role_lab_manage" as const },
+  { href: "/admin/role-lab", label: "Role Lab", capability: "role_lab_manage" as const },
   { href: "/admin/platform-health", label: "Platform Health", capability: "platform_health_view" as const },
   { href: "/admin/customer-health", label: "Customer Health", capability: "customer_health_view" as const },
   { href: "/admin/analytics", label: "Analytics", capability: "analytics_view" as const }

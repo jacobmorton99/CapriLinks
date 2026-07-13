@@ -170,7 +170,7 @@ export const pricingPlans: ProductPlan[] = [
       "Team notification and managed activation"
     ],
     callerRole: "Call Intake Specialist",
-    workerRoles: ["Call Intake Specialist", "Customer Response Specialist", "Lead Coordinator"],
+    workerRoles: getWorkerDefinitionsForPackage("standard").map((worker) => worker.publicTitle),
     selfServe: true,
     recommendationTag: "Focused missed-call coverage",
     recommendationWhy:
@@ -198,12 +198,7 @@ export const pricingPlans: ProductPlan[] = [
       "Routing and human handoff support"
     ],
     callerRole: "AI Receptionist",
-    workerRoles: [
-      "AI Receptionist",
-      "Customer Service Representative",
-      "Lead Specialist",
-      "Dispatcher"
-    ],
+    workerRoles: getWorkerDefinitionsForPackage("pro").map((worker) => worker.publicTitle),
     selfServe: true,
     recommendationTag: "Live conversation handling",
     recommendationWhy:
@@ -232,12 +227,7 @@ export const pricingPlans: ProductPlan[] = [
       "Scoped workflows and custom-integration review"
     ],
     callerRole: "AI Receptionist",
-    workerRoles: [
-      "Scheduling Coordinator",
-      "Follow-Up Specialist",
-      "CRM Specialist",
-      "Operations Coordinator"
-    ],
+    workerRoles: getWorkerDefinitionsForPackage("pro_plus").map((worker) => worker.publicTitle),
     // Pro+ involves multi-location/custom routing scoping, so it's contact-gated
     // before payment — not self-serve checkout. This does not change how it's
     // reviewed after payment: the same managed review/activation pipeline
@@ -252,3 +242,4 @@ export const pricingPlans: ProductPlan[] = [
 export function getPricingPlan(slug: PlanSlug) {
   return pricingPlans.find((plan) => plan.slug === slug)!;
 }
+import { getWorkerDefinitionsForPackage } from "@/lib/workers/registry";
