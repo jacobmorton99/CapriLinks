@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 620" role="img" aria-labelledby="title">
+  <title id="title">CapriLinks — Connections that elevate</title>
+  <defs>
+    <linearGradient id="gold" x1="20" y1="16" x2="145" y2="168" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff1bd"/><stop offset=".22" stop-color="#e9bd65"/>
+      <stop offset=".5" stop-color="#a87328"/><stop offset=".72" stop-color="#f0cf82"/><stop offset="1" stop-color="#ba8132"/>
+    </linearGradient>
+    <linearGradient id="rule" x1="0" x2="1"><stop stop-color="#d8b15d" stop-opacity="0"/><stop offset=".5" stop-color="#efd18d"/><stop offset="1" stop-color="#d8b15d" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g transform="translate(152 20) scale(1.6)" fill="none" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M123 27H82C49 27 29 48 29 76s20 48 53 48h39" stroke="url(#gold)" stroke-width="18"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="#060606" stroke-width="28"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="url(#gold)" stroke-width="18"/>
+  </g>
+  <text x="280" y="390" text-anchor="middle" fill="#f5f5f1" font-family="Arial,Helvetica,sans-serif" font-size="48" font-weight="300" letter-spacing="17">CAPRI<tspan fill="#d8b15d">LINKS</tspan></text>
+  <rect x="64" y="430" width="432" height="1" fill="url(#rule)"/>
+  <text x="280" y="482" text-anchor="middle" fill="#d8b15d" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="600" letter-spacing="9">CONNECTIONS THAT ELEVATE</text>
+</svg>

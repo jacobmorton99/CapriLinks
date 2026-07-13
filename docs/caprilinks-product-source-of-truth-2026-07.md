@@ -10,7 +10,7 @@ This document converts the July 2026 product, voice, naming, routing, onboarding
 - **Implemented in the current worktree:** code or data exists in the local repository state as of July 13, 2026. This does not mean it is merged upstream, deployed, migrated to hosted Supabase, provisioned with a provider, or proven with real traffic.
 - **External or deferred gate:** product intent is known, but deployment, provider approval, legal review, production data, or additional implementation is still required.
 
-This is a repository snapshot, not a production certification. The final combined local worktree passed 1,098 application tests, 337 pgTAP assertions across 14 database suites, TypeScript, ESLint, a production build covering 89 application routes, and four Chromium end-to-end journeys. Database lint still reports the four documented pre-existing function errors and four warnings, and a clean database reset remains blocked by the pre-existing billing-foundation enum transaction. These local results do not prove hosted migrations, deployed provider configuration, live financial safety, legal approval, or real call/message traffic.
+This is a repository snapshot, not a production certification. The final combined local worktree passed 1,102 application tests, 337 pgTAP assertions across 14 database suites, TypeScript, ESLint, a production build covering 89 application routes, and four Chromium end-to-end journeys. Database lint still reports the four documented pre-existing function errors and four warnings, and a clean database reset remains blocked by the pre-existing billing-foundation enum transaction. These local results do not prove hosted migrations, deployed provider configuration, live financial safety, legal approval, or real call/message traffic.
 
 ## 2. Conflict-resolution precedence
 
@@ -249,18 +249,20 @@ HubSpot, Apollo, OpenAI or Claude, n8n, scheduling tools, and later Clay are can
 
 ## 13. Brand and public experience
 
+The visual implementation rules, official logo assignments, page hierarchy, tokens, responsive behavior, and visual QA requirements are locked in [CapriLinks Design Source of Truth - July 2026](./caprilinks-design-source-of-truth-2026-07.md). Product truth in this document remains authoritative for claims, package boundaries, entitlements, and operational readiness.
+
 The public direction is premium and restrained: black or near-black surfaces, cream text, limited gold accent, structured cards, large confident typography, generous spacing, minimal gradients, and business-focused copy. The main positioning is “AI Workers built around how your business runs.” Claims must remain bounded by package, entitlement, scoping, and verified capability.
 
 The current worktree adapts the standalone prototype into the existing Next.js site rather than copying it wholesale. It adds a responsive homepage, real route targets, centralized catalog pricing, approved job titles, reduced-motion handling, semantic navigation improvements, and a keyboard-operable Worker-system tab experience that reinforces one voice per caller.
 
-The current `BrandLogo` component can accept a replacement asset, but `public/images/caprilinks-logo-mark.png` remains temporary raster artwork with baked-in softness/shadow. The reference board is not a final vector and must not be traced into a permanent logo. A professionally refined source vector remains an external brand deliverable.
+The supplied July 2026 CapriLinks identity board is now the official design direction. Deterministic SVG assets and the shared `CapriLinksLogo` component implement its primary, horizontal, compact, icon, and monochrome assignments. The former `public/images/caprilinks-logo-mark.png` is deprecated and must not be used by active application surfaces.
 
 ## 14. Implementation ledger as of July 13, 2026
 
 | Area | Current-worktree state | Production or external gate |
 |---|---|---|
 | Central package catalog and public package pages | Implemented in current worktree; Standard/Pro/Pro+ copy, roles, prices, Pro+ “From,” and CTA gates are centralized, and the final local application/build/E2E suite is green. | Merge/deploy review remains; runtime still follows database entitlements. |
-| Homepage and public shell | Implemented in current worktree with approved roles, responsive layout, real links, accessible tabs/navigation, bounded claims, and a successful production build/browser journey pass. | A dedicated accessibility review and final logo vector remain external gates. |
+| Homepage and public shell | Implemented in current worktree from the locked July 2026 reference layout, with official logo assignments, responsive structure, real links, accessible tabs/navigation, and bounded claims. | Deployment review and dedicated external accessibility review remain gates. |
 | Standard/Pro voice prompt boundary | Implemented in current worktree in the Vapi compiler, with one voice, no action tools, removal-only overrides, and a mandatory answer/message/lead/notification baseline that fails compilation if stripped. | Pilot flag, Vapi number, endpoint provisioning, credentials, hosted migration, and live payload verification remain open. |
 | Fail-closed Vapi routing | Implemented in current worktree for explicit negatives and unknown failures before positive endpoint/tenant/location/entitlement/profile resolution; fallback is post-boundary only. | Validate the exact provider payload, signature, timing, failure telemetry, and hosted RPC with real signed traffic. |
 | Standard missed-call transport | Existing Twilio signed webhook, missed-call persistence, notification, and optional consent-gated SMS queue. | Caller intake is not conversational and no durable lead is created. |
@@ -293,7 +295,7 @@ The following must remain explicit until completed:
 - Teach Your AI draft/import confirmation and provenance UX, including a dedicated operator path to preview an approved candidate revision without changing the active runtime revision;
 - operational Pro+ entitlements, per-location scope, sandbox, approval gates, and scoped integrations;
 - provider account/isolation work and per-client A2P registration;
-- final production vector logo;
+- delivery of professionally mastered source artwork if required for print or trademark production beyond the application SVG set;
 - separate compliance programs for high-risk markets;
 - legal/contract, recording-consent, privacy, retention, incident, and assurance work; and
 - any internal sales stack or outreach automation.

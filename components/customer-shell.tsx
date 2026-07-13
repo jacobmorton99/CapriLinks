@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
   Bell,
   Building2,
@@ -12,13 +13,15 @@ import {
   ListTodo,
   LogOut,
   MapPin,
+  Menu,
   MessageSquareText,
   Settings,
-  UsersRound
+  UsersRound,
+  X
 } from "lucide-react";
 
 import { selectWorkspaceAction } from "@/app/actions/workspace";
-import { BrandMark } from "@/components/brand-logo";
+import { CapriLinksLogo } from "@/components/caprilinks-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -66,6 +69,7 @@ export function CustomerShell({
   access: CustomerAccess;
   unreviewedCount?: number;
 }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const { current, workspaces } = workspace;
   const packageSlug = planSlugFromCode(current.planCode);
@@ -88,6 +92,7 @@ export function CustomerShell({
     return (
       <Link
         href={item.href}
+        onClick={() => setMobileOpen(false)}
         className={cn(
           "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-[#7d7469] transition-colors hover:bg-white/[0.06] hover:text-[#d8d0c2]",
           active && "bg-white/[0.09] text-[#f4efe7]"
@@ -120,8 +125,8 @@ export function CustomerShell({
       <Link
         href={item.href}
         className={cn(
-          "flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-[#7d7469]",
-          active && "bg-[#0a0907] text-[#f4efe7]"
+          "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]",
+          active && "bg-[#d8b15d]/10 text-[#efd18d]"
         )}
       >
         <Icon className="h-4 w-4" aria-hidden />
@@ -139,12 +144,10 @@ export function CustomerShell({
     <div className="portal-bg min-h-screen">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#c7a15d]/10 bg-[#050505] text-[#f4efe7] lg:flex lg:flex-col">
         <div className="border-b border-[#c7a15d]/10 p-5">
-          <div className="flex items-center gap-3">
-            <BrandMark size="sm" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
-              <p className="text-xs text-[#5d554b]">{packageName}</p>
-            </div>
+          <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+          <div className="mt-5 min-w-0 border-t border-[#232323] pt-4">
+            <p className="truncate text-sm font-semibold text-[#f5f5f1]">{current.organizationName}</p>
+            <p className="mt-1 text-xs text-[#716d66]">{packageName}</p>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-2">
@@ -221,40 +224,57 @@ export function CustomerShell({
 
       <div className="lg:pl-64">
         <div className="hidden h-px bg-gradient-to-r from-[#c7a15d]/50 via-[#c7a15d]/20 to-transparent lg:block" aria-hidden />
-        <header className="sticky top-0 z-20 border-b border-[#c7a15d]/10 bg-[#050505]/95 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-[#232323] bg-[#060606]/95 backdrop-blur lg:hidden">
           <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <BrandMark size="sm" className="h-8 w-6" />
+              <CapriLinksLogo variant="minimal" tone="gold" size="sm" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
                 <p className="truncate text-xs text-[#5d554b]">{current.locationName}</p>
               </div>
             </div>
-            <Badge variant="outline" className="border-[#c7a15d]/20 text-[10px] text-[#7d7469]">{current.role}</Badge>
+            <button
+              type="button"
+              onClick={() => setMobileOpen((open) => !open)}
+              className="grid h-10 w-10 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1] hover:border-[#d8b15d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]"
+              aria-label={mobileOpen ? "Close portal navigation" : "Open portal navigation"}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X className="h-4 w-4" aria-hidden /> : <Menu className="h-4 w-4" aria-hidden />}
+            </button>
           </div>
-          {workspaces.length > 1 && (
-            <form action={selectWorkspaceAction} className="flex gap-2 border-t border-[#c7a15d]/10 px-3 py-2">
-              <select
-                name="location_id"
-                defaultValue={current.locationId}
-                aria-label="Workspace location"
-                className="h-9 min-w-0 flex-1 rounded-md border border-[#c7a15d]/15 bg-[#0a0907] px-2 text-sm text-[#f4efe7]"
-              >
-                {workspaces.map((option) => (
-                  <option key={option.locationId} value={option.locationId}>
-                    {option.organizationName} - {option.locationName}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" size="sm" className="border border-[#c7a15d]/15 bg-[#0a0907] text-[#f4efe7] hover:bg-[#c7a15d]/10">Switch</Button>
-            </form>
-          )}
-          <nav className="flex flex-wrap gap-1 border-t border-[#c7a15d]/10 px-3 py-2">
-            {navItems.map((item) => (
-              <MobileNavLink key={item.href} item={item} />
-            ))}
-          </nav>
         </header>
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <button type="button" className="absolute inset-0 bg-black/70" onClick={() => setMobileOpen(false)} aria-label="Close portal navigation" />
+            <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#090909] shadow-2xl shadow-black">
+              <div className="flex items-center justify-between border-b border-[#232323] p-4">
+                <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+                <button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1]" aria-label="Close portal navigation"><X className="h-4 w-4" aria-hidden /></button>
+              </div>
+              <div className="border-b border-[#232323] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold">{current.organizationName}</p><p className="mt-1 truncate text-xs text-[#716d66]">{current.locationName} · {packageName}</p></div>
+                  <Badge variant="outline" className="border-[#35312c] text-[10px] text-[#a29f98]">{current.role}</Badge>
+                </div>
+                {workspaces.length > 1 ? (
+                  <form action={selectWorkspaceAction} className="mt-4 flex gap-2">
+                    <select name="location_id" defaultValue={current.locationId} aria-label="Workspace location" className="h-10 min-w-0 flex-1 rounded-lg border border-[#35312c] bg-[#0d0d0d] px-2 text-sm text-[#f5f5f1]">
+                      {workspaces.map((option) => <option key={option.locationId} value={option.locationId}>{option.organizationName} - {option.locationName}</option>)}
+                    </select>
+                    <Button type="submit" size="sm" variant="outline" className="h-10">Switch</Button>
+                  </form>
+                ) : null}
+              </div>
+              <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Customer portal">
+                {navItems.map((item) => <MobileNavLink key={item.href} item={item} />)}
+              </nav>
+              <form action="/auth/logout" method="post" className="border-t border-[#232323] p-4">
+                <Button type="submit" variant="outline" className="w-full"><LogOut className="h-4 w-4" aria-hidden />Sign out</Button>
+              </form>
+            </aside>
+          </div>
+        ) : null}
         <main className="portal-content">{children}</main>
       </div>
     </div>

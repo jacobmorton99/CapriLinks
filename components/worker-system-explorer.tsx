@@ -1,113 +1,114 @@
 "use client";
 
 import { useRef, useState } from "react";
-import {
-  ArrowDown,
-  ArrowRight,
-  BellRing,
-  BookOpenCheck,
-  Headphones,
-  PhoneForwarded,
-  Route,
-  UserRoundCheck
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const experiences = [
+const systems = [
   {
-    id: "standard",
-    tab: "After a missed call",
-    label: "Standard",
-    title: "A missed call becomes a clear callback request.",
-    description:
-      "The caller reaches one Call Intake Specialist, who acknowledges the missed call and collects only the essentials your team needs to respond.",
-    stages: [
-      {
-        icon: PhoneForwarded,
-        kicker: "Your public number",
-        title: "Your team gets the first chance to answer",
-        body: "Your existing business number stays public. Conditional or no-answer routing sends only missed calls to a hidden CapriLinks destination."
-      },
-      {
-        icon: Headphones,
-        kicker: "Caller-facing role",
-        title: "Call Intake Specialist",
-        body: "Collects name, callback number, reason, service or location, basic urgency, and optional callback timing."
-      },
-      {
-        icon: BellRing,
-        kicker: "Behind the conversation",
-        title: "Lead Coordinator",
-        body: "Creates organized context and notifies the team. Detailed answers, quotes, diagnosis, and scheduling stay with your people."
-      }
+    id: "communication",
+    tab: "Communication",
+    context: "Customer communication",
+    kicker: "One connected system",
+    title: "Customer demand enters. Workers move it toward action.",
+    inputs: [
+      ["Calls", "Answered, missed, or after-hours"],
+      ["Messages", "Questions, replies, and requests"],
+      ["Customer needs", "Service, support, or sales"]
+    ],
+    outputs: [
+      ["Conversations", "Handled with context"],
+      ["Leads", "Captured and assigned"],
+      ["Next actions", "Clear for the team"]
     ]
   },
   {
-    id: "pro",
-    tab: "Live conversation",
-    label: "Pro",
-    title: "An AI Receptionist handles the live first conversation.",
-    description:
-      "One caller-facing voice works from approved business information, gathers deeper service context, and moves the caller toward the right human-owned next step.",
-    stages: [
-      {
-        icon: BookOpenCheck,
-        kicker: "Approved source of truth",
-        title: "Teach Your AI",
-        body: "Reviewed hours, services, policies, locations, and rules shape what the AI Receptionist may say."
-      },
-      {
-        icon: Headphones,
-        kicker: "Caller-facing role",
-        title: "AI Receptionist",
-        body: "Handles approved questions and service intake, then captures urgency, fit, and the information needed for routing."
-      },
-      {
-        icon: Route,
-        kicker: "Behind the conversation",
-        title: "Lead Specialist + Dispatcher",
-        body: "Organize the opportunity and route it toward an approved next step or human handoff when the configured path is available."
-      }
+    id: "growth",
+    tab: "Growth",
+    context: "Lead handling and growth",
+    kicker: "From interest to ownership",
+    title: "Workers turn customer interest into visible, qualified opportunities.",
+    inputs: [
+      ["New inquiries", "Phone, message, or voice"],
+      ["Service requests", "Need, location, and urgency"],
+      ["Sales questions", "Fit, scope, and timing"]
+    ],
+    outputs: [
+      ["Qualified leads", "Useful context attached"],
+      ["Clear ownership", "Assigned to the right person"],
+      ["Follow-up", "The next move stays visible"]
     ]
   },
   {
-    id: "pro-plus",
-    tab: "After the conversation",
-    label: "Pro+",
-    title: "Approved follow-through keeps work from stalling.",
-    description:
-      "Pro+ is scoped around the business process. It can extend approved work into reminders, scheduling support, CRM support, tasks, updates, and coordinated handoffs.",
-    stages: [
-      {
-        icon: UserRoundCheck,
-        kicker: "Human-owned rules",
-        title: "Approval before commitment",
-        body: "People define where the system may act, where it must ask, and when it must stop or hand off."
-      },
-      {
-        icon: BellRing,
-        kicker: "Approved roles",
-        title: "Follow-Up + Scheduling Coordinators",
-        body: "Support agreed reminders, follow-up, and scheduling steps without silently expanding the package scope."
-      },
-      {
-        icon: Route,
-        kicker: "Connected operations",
-        title: "CRM Specialist + Operations Coordinator",
-        body: "Support agreed updates, tasks, and handoffs. Custom integrations are reviewed and scoped before activation."
-      }
+    id: "operations",
+    tab: "Operations",
+    context: "Connected business operations",
+    kicker: "Communication becomes action",
+    title: "Workers carry qualified work into the systems and processes behind it.",
+    inputs: [
+      ["Qualified requests", "Ready for the next step"],
+      ["Customer commitments", "Dates, preferences, and details"],
+      ["Internal rules", "Location and workflow logic"]
+    ],
+    outputs: [
+      ["Scheduling support", "Move toward booked time"],
+      ["CRM support", "Keep records connected"],
+      ["Workflow actions", "Trigger repeatable next steps"]
     ]
   }
 ] as const;
 
+const coreItems = [
+  ["Business AI Profile", "Hours, services, policies, staff, locations, and rules"],
+  ["AI Workers", "Specialized roles working from the same source of truth"],
+  ["Plan controls", "Only approved capabilities act for the business"]
+] as const;
+
+function MapColumn({
+  title,
+  items,
+  core = false
+}: {
+  title: string;
+  items: readonly (readonly [string, string])[];
+  core?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "min-h-0 rounded-[1.15rem] border border-[#232323] bg-[#101010] p-3 sm:p-4 md:min-h-[15rem]",
+        core && "border-[#493c25] bg-gradient-to-b from-[#17130d] to-[#100e0b]"
+      )}
+    >
+      <span className="mb-3 block text-[0.48rem] font-semibold uppercase tracking-[0.17em] text-[#7f776a]">
+        {title}
+      </span>
+      <div className="grid gap-2">
+        {items.map(([label, description]) => (
+          <div
+            key={label}
+            className={cn(
+              "rounded-xl border border-[#232323] bg-[#131313] p-2.5",
+              core && "border-[#40351f] bg-[#d8b15d]/[0.035]"
+            )}
+          >
+            <b className="block text-[0.68rem] font-semibold text-[#f5f5f1]">{label}</b>
+            <small className="mt-1 block text-[0.56rem] leading-[1.35] text-[#a29f98]">{description}</small>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function WorkerSystemExplorer() {
   const [activeIndex, setActiveIndex] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const active = experiences[activeIndex];
+  const active = systems[activeIndex];
 
   function selectAndFocus(index: number) {
-    const next = (index + experiences.length) % experiences.length;
+    const next = (index + systems.length) % systems.length;
     setActiveIndex(next);
     tabRefs.current[next]?.focus();
   }
@@ -124,111 +125,87 @@ export function WorkerSystemExplorer() {
       selectAndFocus(0);
     } else if (event.key === "End") {
       event.preventDefault();
-      selectAndFocus(experiences.length - 1);
+      selectAndFocus(systems.length - 1);
     }
   }
 
   return (
-    <div className="overflow-hidden border border-[#c7a15d]/25 bg-[#0a0a09] shadow-[0_40px_120px_rgba(0,0,0,0.45)]">
-      <div className="flex flex-col gap-4 border-b border-[#c7a15d]/20 px-4 py-4 sm:px-6">
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#d8b46f]">
-            CapriLinks Worker system
-          </p>
-          <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.15em] text-[#a99f91]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-            One voice per caller
-          </span>
+    <aside className="overflow-hidden rounded-[2rem] border border-[#35312c] bg-gradient-to-b from-[#101010] to-[#090909] shadow-[0_30px_80px_rgba(0,0,0,0.46)]">
+      <div className="flex min-h-[3.75rem] items-center justify-between gap-4 border-b border-[#232323] px-4 text-[0.56rem] font-semibold uppercase tracking-[0.14em] text-[#8d8372] sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#d8b15d] shadow-[0_0_0_5px_rgba(216,177,93,0.08)]" aria-hidden />
+          <span>CapriLinks Worker system</span>
         </div>
-        <div
-          role="tablist"
-          aria-label="CapriLinks package experiences"
-          className="grid gap-1 bg-white/[0.035] p-1 sm:grid-cols-3"
-        >
-          {experiences.map((experience, index) => {
-            const selected = index === activeIndex;
-            return (
-              <button
-                key={experience.id}
-                ref={(node) => {
-                  tabRefs.current[index] = node;
-                }}
-                id={`worker-tab-${experience.id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`worker-panel-${experience.id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActiveIndex(index)}
-                onKeyDown={(event) => handleKeyDown(event, index)}
-                className={cn(
-                  "min-h-11 px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8c87a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#090908] motion-reduce:transition-none sm:text-center",
-                  selected
-                    ? "bg-[#d8b46f] text-[#080705]"
-                    : "text-[#bdb3a5] hover:bg-white/[0.055] hover:text-white"
-                )}
-              >
-                {experience.tab}
-              </button>
-            );
-          })}
-        </div>
+        <span className="hidden text-right sm:block">{active.context}</span>
+      </div>
+
+      <div role="tablist" aria-label="CapriLinks Worker System" className="grid grid-cols-3 border-b border-[#232323] bg-[#0c0c0c]">
+        {systems.map((system, index) => {
+          const selected = index === activeIndex;
+          return (
+            <button
+              key={system.id}
+              ref={(node) => {
+                tabRefs.current[index] = node;
+              }}
+              id={`system-tab-${system.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`system-panel-${system.id}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActiveIndex(index)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
+              className={cn(
+                "min-h-11 border-r border-[#232323] px-2 text-[0.62rem] font-semibold text-[#77736c] transition-colors last:border-r-0 hover:text-[#f5f5f1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#efd18d] motion-reduce:transition-none sm:min-h-12 sm:text-[0.68rem]",
+                selected && "bg-[#15120e] text-[#ead5a0]"
+              )}
+            >
+              {system.tab}
+            </button>
+          );
+        })}
       </div>
 
       <div
-        id={`worker-panel-${active.id}`}
+        id={`system-panel-${active.id}`}
         role="tabpanel"
-        aria-labelledby={`worker-tab-${active.id}`}
+        aria-labelledby={`system-tab-${active.id}`}
         tabIndex={0}
-        className="p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#e8c87a] sm:p-6"
+        className="grid gap-4 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#efd18d] sm:p-5 lg:p-6"
       >
-        <div className="grid gap-6 lg:grid-cols-[0.78fr_1.22fr] lg:items-start">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">
-              {active.label} experience
-            </p>
-            <h2 className="mt-3 font-serif text-2xl font-semibold leading-tight text-[#f4efe7] sm:text-3xl">
-              {active.title}
-            </h2>
-            <p className="mt-4 text-sm leading-6 text-[#b8afa2]">{active.description}</p>
-            <div className="mt-6 border-l border-[#c7a15d]/35 pl-4">
-              <p className="text-xs font-semibold text-[#eee8dd]">Business AI Profile</p>
-              <p className="mt-1 text-xs leading-5 text-[#91877a]">
-                The reviewed source of truth behind every approved answer, intake rule, and handoff.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-2">
-            {active.stages.map(({ icon: Icon, kicker, title, body }, index) => (
-              <div key={title}>
-                <article className="grid gap-3 border border-white/10 bg-white/[0.035] p-4 sm:grid-cols-[auto_1fr]">
-                  <span className="flex h-10 w-10 items-center justify-center border border-[#c7a15d]/35 bg-[#c7a15d]/10 text-[#d8b46f]">
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
-                  <div>
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#a98b58]">
-                      {kicker}
-                    </p>
-                    <h3 className="mt-1 text-sm font-semibold text-[#f4efe7]">{title}</h3>
-                    <p className="mt-1.5 text-xs leading-5 text-[#a99f91]">{body}</p>
-                  </div>
-                </article>
-                {index < active.stages.length - 1 ? (
-                  <div className="flex h-5 items-center justify-center text-[#8b7042]" aria-hidden>
-                    <ArrowDown className="h-4 w-4" />
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </div>
+        <div className="rounded-[1.3rem] border border-[#232323] bg-gradient-to-b from-[#15120e] to-[#0e0d0b] p-4 sm:p-5">
+          <span className="mb-2.5 block text-[0.5rem] font-semibold uppercase tracking-[0.16em] text-[#968b78]">{active.kicker}</span>
+          <h2 className="max-w-2xl text-[1.55rem] font-medium leading-[1.04] tracking-[-0.045em] text-[#f5f5f1] sm:text-[1.9rem]">
+            {active.title}
+          </h2>
         </div>
 
-        <p className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-[11px] leading-5 text-[#9c9285]">
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#c7a15d]" aria-hidden />
-          Package access and approved setup determine which capabilities may run; a label never grants runtime access.
-        </p>
+        <div className="grid items-center gap-2 md:grid-cols-[0.75fr_2.5rem_1.1fr_2.5rem_0.82fr]">
+          <MapColumn title="What enters" items={active.inputs} />
+          <span className="mx-auto grid h-9 w-9 rotate-90 place-items-center rounded-full border border-[#d8b15d]/25 bg-[#d8b15d]/[0.035] text-[#d8b15d] md:rotate-0" aria-hidden>
+            <ArrowRight className="h-4 w-4" />
+          </span>
+          <MapColumn title="What powers it" items={coreItems} core />
+          <span className="mx-auto grid h-9 w-9 rotate-90 place-items-center rounded-full border border-[#d8b15d]/25 bg-[#d8b15d]/[0.035] text-[#d8b15d] md:rotate-0" aria-hidden>
+            <ArrowRight className="h-4 w-4" />
+          </span>
+          <MapColumn title="What moves forward" items={active.outputs} />
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-3">
+          {[
+            ["Customer", "Gets a clear next step"],
+            ["Team", "Receives context and ownership"],
+            ["Business", "Moves with less manual coordination"]
+          ].map(([label, result]) => (
+            <div key={label} className="rounded-[0.95rem] border border-[#232323] bg-[#101010] p-3">
+              <span className="mb-1.5 block text-[0.48rem] font-semibold uppercase tracking-[0.14em] text-[#797166]">{label}</span>
+              <b className="block text-[0.68rem] leading-[1.4] text-[#f5f5f1]">{result}</b>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </aside>
   );
 }

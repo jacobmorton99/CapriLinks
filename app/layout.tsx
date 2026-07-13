@@ -8,6 +8,11 @@ export const metadata: Metadata = {
   },
   description:
     "Approved AI roles for missed-call intake, live reception, lead coordination, and scoped operational follow-through.",
+  icons: {
+    icon: "/brand/caprilinks-app-icon.svg",
+    shortcut: "/brand/caprilinks-app-icon.svg",
+    apple: "/brand/caprilinks-app-icon.svg"
+  },
   applicationName: "CapriLinks",
   openGraph: {
     type: "website",

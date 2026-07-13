@@ -124,7 +124,7 @@ export function AuthCard({
           <Link href="/" className="flex items-center gap-3">
             <BrandLogo size="md" textClassName="text-base" />
           </Link>
-          <h1 className="mt-8 max-w-xl font-serif text-4xl font-semibold leading-tight tracking-[-0.02em] text-[#f4efe7]">
+          <h1 className="mt-8 max-w-xl text-4xl font-medium uppercase leading-[0.94] tracking-[-0.055em] text-[#f5f5f1] sm:text-5xl">
             {hero.heading}
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-[#7d7469]">

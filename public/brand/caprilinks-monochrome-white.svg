@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 140" role="img" aria-labelledby="title">
+  <title id="title">CapriLinks monochrome white logo</title>
+  <g transform="translate(3 -15) scale(.82)" fill="none" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M123 27H82C49 27 29 48 29 76s20 48 53 48h39" stroke="#f5f5f1" stroke-width="18"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="#060606" stroke-width="28"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="#f5f5f1" stroke-width="18"/>
+  </g>
+  <text x="148" y="82" fill="#f5f5f1" font-family="Arial,Helvetica,sans-serif" font-size="42" font-weight="300" letter-spacing="14">CAPRILINKS</text>
+</svg>

@@ -16,8 +16,8 @@ export function PortalPageHeader({
             <span className="block h-2 w-0.5 rounded-full bg-[#d8b46f]" />
           </div>
           <div>
-            <h1 className="font-serif text-[1.9rem] font-semibold leading-tight tracking-normal text-[#100f0d]">{title}</h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#6b6257]">{description}</p>
+            <h1 className="text-[1.9rem] font-medium leading-tight tracking-[-0.035em] text-[#f5f5f1]">{title}</h1>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#a29f98]">{description}</p>
           </div>
         </div>
         {action && <div className="shrink-0 pt-0.5">{action}</div>}

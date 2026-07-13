@@ -1,16 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BellRing,
-  BookOpenCheck,
-  CheckCircle2,
-  Network,
-  PhoneCall,
-  Route,
-  ShieldCheck,
-  UsersRound
-} from "lucide-react";
+import { ArrowRight, Check, CircleCheck, MoveDown } from "lucide-react";
 
 import { PublicFooter, PublicNav } from "@/components/public-shell";
 import { WorkerSystemExplorer } from "@/components/worker-system-explorer";
@@ -22,270 +12,217 @@ export const metadata: Metadata = {
     "CapriLinks configures approved AI roles for missed-call intake, live reception, lead coordination, and scoped operational follow-through."
 };
 
-const solutionGroups = [
-  {
-    icon: PhoneCall,
-    eyebrow: "Customer access",
-    title: "Help callers reach the business.",
-    description:
-      "Start with dependable missed-call intake or add a live AI Receptionist when the business is ready.",
-    roles: ["Call Intake Specialist", "Customer Response Specialist"]
-  },
-  {
-    icon: UsersRound,
-    eyebrow: "Lead handling",
-    title: "Turn demand into usable context.",
-    description:
-      "Capture the information a real person needs, organize the opportunity, and make ownership visible.",
-    roles: ["Lead Coordinator", "Lead Specialist"]
-  },
-  {
-    icon: Route,
-    eyebrow: "Routing",
-    title: "Move the conversation toward a person.",
-    description:
-      "Approved intake and qualification can support routing and a human handoff when that path is configured and tested.",
-    roles: ["AI Receptionist", "Dispatcher"]
-  },
-  {
-    icon: Network,
-    eyebrow: "Pro+ follow-through",
-    title: "Continue only the work you approve.",
-    description:
-      "Scope reminders, scheduling support, CRM support, tasks, and handoffs around the operating process—not a generic automation promise.",
-    roles: ["Follow-Up Specialist", "Scheduling Coordinator", "CRM Specialist", "Operations Coordinator"]
-  }
-];
+const outcomes = [
+  ["01", "Customer access", "Every customer gets a clear next step."],
+  ["02", "Lead handling", "Useful context reaches the right person."],
+  ["03", "Follow-through", "Approved work keeps moving after the call."],
+  ["04", "Operations", "Ownership and handoffs stay visible."]
+] as const;
 
-const activationSteps = [
+const solutions = [
   {
     number: "01",
-    title: "Teach Your AI",
-    body: "Add the hours, services, policies, locations, people, and rules that become your reviewed Business AI Profile."
+    eyebrow: "Access",
+    title: "Be easier to reach.",
+    body: "Start with dependable missed-call intake or add a live AI Receptionist when your business is ready. CapriLinks keeps your existing public number and configures the call path behind it.",
+    detail: "Missed-call intake · Live reception · Voice-tested routing",
+    href: "/solutions/communication-hub"
   },
   {
     number: "02",
-    title: "Connect missed or live calls",
-    body: "Keep your existing number public. We configure a hidden destination and the routing method that fits your mobile, carrier, cloud-phone, or PBX environment."
+    eyebrow: "Growth",
+    title: "Turn conversations into usable context.",
+    body: "Approved intake can collect the information your team needs, organize the opportunity, and support a clear human handoff without making promises outside your rules.",
+    detail: "Lead capture · Qualification support · Human handoff",
+    href: "/solutions/ai-front-desk"
   },
   {
     number: "03",
-    title: "Hear the experience",
-    body: "Place a voice test before relying on the setup. No-answer, busy, unreachable, caller ID, voicemail, alerts, and rollback are verified as applicable."
+    eyebrow: "Follow-through",
+    title: "Keep the next step from disappearing.",
+    body: "Scoped AI Workers can support reminders, scheduling coordination, CRM updates, and follow-up around the process you approve.",
+    detail: "Reminders · Scheduling support · CRM support",
+    href: "/solutions/ai-business-operations"
   },
   {
     number: "04",
-    title: "Activate proven capabilities",
-    body: "Calls and team notifications can move forward independently. Outbound SMS remains a separate capability and may wait on carrier approval."
+    eyebrow: "Operations",
+    title: "Connect the work behind the conversation.",
+    body: "Pro+ is shaped around the operating process: defined responsibilities, controlled handoffs, and the human checkpoints your business requires.",
+    detail: "Scoped roles · Defined ownership · Managed activation",
+    href: "/solutions"
   }
-];
+] as const;
 
-function Price({ plan }: { plan: (typeof pricingPlans)[number] }) {
+const profilePrinciples = [
+  ["Grounded", "Services, hours, policies, locations, and approved source material."],
+  ["Controlled", "Clear rules for what AI Workers may say, collect, route, or escalate."],
+  ["Connected", "One reviewed profile can guide every approved role in the system."],
+  ["Available", "Your team can review the setup and request managed changes as the business evolves."]
+] as const;
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-5 flex flex-wrap items-baseline gap-x-2 text-[#f4efe7]">
-      {plan.monthlyPrefix ? (
-        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#c7a15d]">
-          {plan.monthlyPrefix}
-        </span>
-      ) : null}
-      <span className="font-serif text-3xl font-semibold">{plan.monthly}</span>
+    <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-[#d8b15d]">
+      {children}
     </p>
   );
 }
 
 export default function LandingPage() {
   return (
-    <div className="public-site min-h-screen overflow-x-clip bg-[#050505] text-[#f4efe7]">
+    <div className="public-site min-h-screen overflow-x-clip bg-[#060606] text-[#f5f5f1]">
       <PublicNav />
       <main id="main-content">
-        <section className="surface-grid relative isolate overflow-hidden border-b border-[#c7a15d]/15 bg-[#050505]">
-          <div
-            className="pointer-events-none absolute -right-48 -top-48 h-[34rem] w-[34rem] rounded-full bg-[#c7a15d]/10 blur-3xl"
-            aria-hidden
-          />
-          <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:px-8 lg:py-24">
-            <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-2 border border-[#c7a15d]/25 bg-[#c7a15d]/[0.06] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#d8b46f]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#d8b46f]" aria-hidden />
-                A connected workforce of approved AI roles
-              </p>
-              <h1 className="mt-7 font-serif text-5xl font-semibold uppercase leading-[0.95] tracking-[-0.04em] text-[#f4efe7] sm:text-6xl lg:text-7xl">
-                AI Workers built around
-                <span className="mt-2 block text-[#c7a15d]">how your business runs.</span>
-              </h1>
-              <p className="mt-7 max-w-xl text-base leading-8 text-[#cfc6b8] sm:text-lg">
-                CapriLinks configures AI roles for customer communication and approved follow-through—starting with missed-call intake, expanding into live reception, and keeping people in control of commitments.
-              </p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/packages"
-                  className="inline-flex min-h-12 items-center justify-center gap-3 border border-[#d8b46f] bg-[#d8b46f] px-6 text-xs font-bold uppercase tracking-[0.16em] text-[#080705] transition-colors hover:bg-[#efcf8a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4efe7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] motion-reduce:transition-none"
-                >
-                  Explore packages
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
-                <Link
-                  href="#worker-system"
-                  className="inline-flex min-h-12 items-center justify-center border border-[#6b5b42] px-6 text-xs font-bold uppercase tracking-[0.16em] text-[#f4efe7] transition-colors hover:border-[#c7a15d] hover:text-[#d8b46f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d8b46f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] motion-reduce:transition-none"
-                >
-                  See the system
-                </Link>
+        <section className="border-b border-[#232323]">
+          <div className="mx-auto grid max-w-[1560px] lg:min-h-[690px] lg:grid-cols-[0.86fr_1.14fr]">
+            <div className="flex flex-col justify-center border-b border-[#232323] px-4 py-20 sm:px-6 sm:py-24 lg:border-b-0 lg:border-r lg:px-9 lg:py-28 xl:px-14">
+              <div className="max-w-2xl">
+                <p className="inline-flex items-center gap-2 rounded-full border border-[#35312c] bg-[#0d0d0d] px-3 py-2 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-[#c9c7c1]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#d8b15d]" aria-hidden />
+                  A connected workforce of AI Workers
+                </p>
+                <h1 className="mt-8 text-[clamp(3.15rem,6.2vw,6.5rem)] font-medium uppercase leading-[0.84] tracking-[-0.075em]">
+                  AI Workers built around
+                  <span className="mt-2 block text-[#716d66]">how your business runs.</span>
+                </h1>
+                <p className="mt-8 max-w-xl text-sm leading-7 text-[#a29f98] sm:text-base sm:leading-8">
+                  CapriLinks configures customer communication and approved operational support around your business knowledge, rules, and people—so every role works from the same reviewed source of truth.
+                </p>
+                <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                  <Link href="/packages" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#d8b15d] px-6 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#111111] transition hover:bg-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060606]">
+                    Explore packages
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                  <Link href="#worker-system" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#35312c] px-6 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#f5f5f1] transition hover:border-[#d8b15d] hover:text-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
+                    See the system
+                  </Link>
+                </div>
               </div>
-              <p className="mt-6 max-w-lg text-xs leading-5 text-[#8f8578]">
-                Managed activation is required. Runtime access follows the approved package, location, and tested configuration—not the marketing label alone.
-              </p>
             </div>
-
-            <div id="worker-system" className="scroll-mt-36">
+            <div id="worker-system" className="scroll-mt-24 bg-[#090909] p-4 sm:p-6 lg:flex lg:items-center lg:p-9 xl:p-14">
               <WorkerSystemExplorer />
             </div>
           </div>
+
+          <div className="mx-auto grid max-w-[1560px] border-t border-[#232323] sm:grid-cols-2 xl:grid-cols-4">
+            {outcomes.map(([number, title, body], index) => (
+              <article key={number} className={`min-h-40 px-4 py-7 sm:px-6 lg:px-9 ${index ? "border-t border-[#232323] sm:border-l sm:border-t-0" : ""} ${index === 2 ? "sm:border-t xl:border-t-0" : ""}`}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 className="text-sm font-medium text-[#f5f5f1]">{title}</h2>
+                  <span className="text-[0.56rem] tracking-[0.18em] text-[#716d66]">{number}</span>
+                </div>
+                <p className="mt-8 max-w-xs text-xs leading-5 text-[#8d8982]">{body}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
-        <section id="solutions" className="bg-[#eee8dd] px-4 py-20 text-[#100f0d] sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#9b7435]">
-                  Start with the problem
-                </p>
-                <h2 className="mt-5 font-serif text-4xl font-semibold leading-tight tracking-[-0.03em] sm:text-5xl">
-                  Deploy the right roles at the right depth.
-                </h2>
-              </div>
-              <p className="max-w-2xl text-base leading-8 text-[#5d554b] lg:justify-self-end">
-                CapriLinks is a connected system, but each package has a firm boundary. Caller-facing roles speak with one consistent voice; coordination roles work behind the conversation.
+        <section id="solutions" className="mx-auto max-w-[1560px] border-x border-[#232323]">
+          <div className="grid border-b border-[#232323] lg:grid-cols-[0.38fr_0.62fr]">
+            <div className="px-4 py-16 sm:px-6 lg:border-r lg:border-[#232323] lg:px-9 lg:py-24 xl:px-14">
+              <SectionLabel>Built around the work</SectionLabel>
+              <h2 className="mt-6 max-w-lg text-4xl font-medium uppercase leading-[0.92] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
+                One system. Four business outcomes.
+              </h2>
+            </div>
+            <div className="flex items-end px-4 pb-16 sm:px-6 lg:px-9 lg:py-24 xl:px-14">
+              <p className="max-w-2xl text-sm leading-7 text-[#a29f98] sm:text-base sm:leading-8">
+                Begin with the communication capability you need today. Add connected roles only when their boundaries, ownership, and activation path are defined.
               </p>
             </div>
+          </div>
 
-            <div className="mt-12 grid gap-px border border-[#2a2925] bg-[#2a2925] md:grid-cols-2">
-              {solutionGroups.map(({ icon: Icon, eyebrow, title, description, roles }) => (
-                <article key={title} className="bg-[#f6f0e6] p-6 sm:p-8">
-                  <div className="flex items-center justify-between gap-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9b7435]">
-                      {eyebrow}
-                    </p>
-                    <Icon className="h-6 w-6 text-[#9b7435]" aria-hidden />
+          <div>
+            {solutions.map((solution) => (
+              <article key={solution.number} className="group grid border-b border-[#232323] transition-colors hover:bg-[#0a0a0a] md:grid-cols-[7.5rem_0.7fr_1fr] lg:grid-cols-[9rem_0.68fr_1fr]">
+                <div className="flex items-start justify-between border-b border-[#232323] px-4 py-8 md:block md:border-b-0 md:border-r sm:px-6 lg:px-9 lg:py-12">
+                  <span className="text-xs tracking-[0.2em] text-[#716d66]">{solution.number}</span>
+                  <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#d8b15d] md:mt-16">{solution.eyebrow}</p>
+                </div>
+                <div className="border-b border-[#232323] px-4 py-8 sm:px-6 md:border-b-0 md:border-r lg:px-9 lg:py-12 xl:px-14">
+                  <h3 className="max-w-md text-3xl font-medium leading-[0.95] tracking-[-0.045em] sm:text-4xl lg:text-5xl">{solution.title}</h3>
+                </div>
+                <div className="flex flex-col justify-between px-4 py-8 sm:px-6 lg:px-9 lg:py-12 xl:px-14">
+                  <p className="max-w-xl text-sm leading-7 text-[#a29f98]">{solution.body}</p>
+                  <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                    <p className="text-[0.58rem] uppercase leading-5 tracking-[0.16em] text-[#716d66]">{solution.detail}</p>
+                    <Link href={solution.href} className="inline-flex items-center gap-2 self-start text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#d8b15d] hover:text-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
+                      Explore <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden />
+                    </Link>
                   </div>
-                  <h3 className="mt-7 font-serif text-2xl font-semibold">{title}</h3>
-                  <p className="mt-3 max-w-xl text-sm leading-7 text-[#5d554b]">{description}</p>
-                  <ul className="mt-6 flex flex-wrap gap-2" aria-label="Approved roles">
-                    {roles.map((role) => (
-                      <li key={role} className="border border-[#b58d45]/35 bg-[#eee6da] px-3 py-2 text-xs font-semibold text-[#5d4930]">
-                        {role}
-                      </li>
-                    ))}
-                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="profile" className="border-b border-[#232323] bg-[#0d0d0d]">
+          <div className="mx-auto grid max-w-[1560px] lg:grid-cols-2">
+            <div className="border-b border-[#232323] px-4 py-20 sm:px-6 lg:border-b-0 lg:border-r lg:px-9 lg:py-28 xl:px-14">
+              <SectionLabel>Your Business AI Profile</SectionLabel>
+              <h2 className="mt-7 max-w-2xl text-4xl font-medium uppercase leading-[0.9] tracking-[-0.06em] sm:text-6xl xl:text-7xl">
+                The context every AI Worker works from.
+              </h2>
+              <p className="mt-8 max-w-xl text-sm leading-7 text-[#a29f98] sm:text-base sm:leading-8">
+                Teach Your AI captures the reviewed business knowledge and operating rules that shape approved customer conversations and handoffs.
+              </p>
+              <Link href="/how-it-works" className="mt-10 inline-flex items-center gap-3 rounded-full border border-[#d8b15d] px-6 py-3.5 text-[0.64rem] font-bold uppercase tracking-[0.14em] text-[#efd18d] hover:bg-[#d8b15d] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
+                See how activation works <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+            <div className="divide-y divide-[#232323]">
+              {profilePrinciples.map(([title, body], index) => (
+                <article key={title} className="grid min-h-40 grid-cols-[auto_1fr] gap-6 px-4 py-8 sm:px-6 lg:px-9 lg:py-10 xl:px-14">
+                  <span className="mt-1 text-[0.58rem] tracking-[0.18em] text-[#716d66]">0{index + 1}</span>
+                  <div>
+                    <h3 className="text-2xl font-medium tracking-[-0.035em] sm:text-3xl">{title}</h3>
+                    <p className="mt-4 max-w-lg text-sm leading-7 text-[#a29f98]">{body}</p>
+                  </div>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section id="profile" className="border-y border-[#c7a15d]/15 bg-[#080807] px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#c7a15d]">
-                One reviewed source of truth
+        <section id="plans" className="border-b border-[#232323]">
+          <div className="mx-auto max-w-[1560px] px-4 py-20 sm:px-6 lg:px-9 lg:py-28 xl:px-14">
+            <div className="grid gap-8 lg:grid-cols-2 lg:items-end">
+              <div>
+                <SectionLabel>Deployment depth</SectionLabel>
+                <h2 className="mt-6 max-w-3xl text-4xl font-medium uppercase leading-[0.9] tracking-[-0.06em] sm:text-6xl xl:text-7xl">
+                  Choose where the system begins.
+                </h2>
+              </div>
+              <p className="max-w-xl text-sm leading-7 text-[#a29f98] lg:justify-self-end">
+                Every package has a firm boundary. Managed setup, approval, and testing determine when each capability is ready to rely on.
               </p>
-              <h2 className="mt-5 max-w-xl font-serif text-4xl font-semibold leading-tight tracking-[-0.03em] text-[#f4efe7] sm:text-5xl">
-                Teach Your AI once. Keep every role inside the rules.
-              </h2>
-              <p className="mt-6 max-w-xl text-base leading-8 text-[#b8afa2]">
-                Your Business AI Profile holds approved services, hours, policies, locations, people, source priorities, and escalation rules. Changes are reviewed before they shape a live experience.
-              </p>
-              <Link
-                href="/how-it-works"
-                className="mt-8 inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.16em] text-[#d8b46f] underline decoration-[#c7a15d]/55 underline-offset-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d8b46f]"
-              >
-                How managed activation works
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
             </div>
 
-            <div className="border border-[#c7a15d]/20 bg-[#0d0c0a] p-5 sm:p-7">
-              <div className="flex items-center gap-3 border-b border-white/10 pb-5">
-                <span className="flex h-11 w-11 items-center justify-center border border-[#c7a15d]/30 bg-[#c7a15d]/10 text-[#d8b46f]">
-                  <BookOpenCheck className="h-5 w-5" aria-hidden />
-                </span>
-                <div>
-                  <h3 className="text-base font-semibold text-[#f4efe7]">Business AI Profile</h3>
-                  <p className="mt-1 text-xs text-[#92887b]">Reviewed knowledge, rules, and ownership</p>
-                </div>
-              </div>
-              <div className="grid gap-px bg-white/10 sm:grid-cols-2">
-                {[
-                  ["Business knowledge", "Hours, services, policies, locations, staff"],
-                  ["Communication rules", "What may be said, collected, or escalated"],
-                  ["Operational routing", "Who owns the next human action"],
-                  ["Human oversight", "Where the AI must ask, stop, or hand off"]
-                ].map(([title, body]) => (
-                  <div key={title} className="bg-[#0d0c0a] px-4 py-5">
-                    <p className="text-sm font-semibold text-[#eee8dd]">{title}</p>
-                    <p className="mt-2 text-xs leading-5 text-[#958b7e]">{body}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {[
-                  [PhoneCall, "AI calls", "Configured and voice-tested"],
-                  [BellRing, "Team notifications", "Configured and verified"],
-                  [ShieldCheck, "Outbound SMS", "Separate carrier approval"]
-                ].map(([Icon, label, status]) => {
-                  const StatusIcon = Icon as typeof PhoneCall;
-                  return (
-                    <div key={label as string} className="border border-white/10 bg-white/[0.025] p-3">
-                      <StatusIcon className="h-4 w-4 text-[#c7a15d]" aria-hidden />
-                      <p className="mt-3 text-xs font-semibold text-[#eee8dd]">{label as string}</p>
-                      <p className="mt-1 text-[10px] leading-4 text-[#8e8477]">{status as string}</p>
+            <div className="mt-14 grid border border-[#35312c] lg:grid-cols-3">
+              {pricingPlans.map((plan, index) => (
+                <article key={plan.slug} className={`flex min-h-[34rem] flex-col bg-[#0d0d0d] p-6 sm:p-8 ${index ? "border-t border-[#35312c] lg:border-l lg:border-t-0" : ""} ${plan.name === "Pro" ? "relative bg-[#111111] before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-[#d8b15d]" : ""}`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#d8b15d]">{plan.name}</p>
+                      <p className="mt-3 text-[0.62rem] uppercase tracking-[0.15em] text-[#716d66]">0{index + 1}</p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="deployment" className="bg-[#eee8dd] px-4 py-20 text-[#100f0d] sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#9b7435]">Deployment depth</p>
-              <h2 className="mt-5 font-serif text-4xl font-semibold leading-tight tracking-[-0.03em] sm:text-5xl">
-                Begin with the capability you need. Expand when the business is ready.
-              </h2>
-              <p className="mt-6 text-base leading-8 text-[#5d554b]">
-                The packages define what the system may do. Managed setup, approval, and testing determine when each capability is ready to rely on.
-              </p>
-            </div>
-
-            <div className="mt-12 grid gap-5 lg:grid-cols-3">
-              {pricingPlans.map((plan) => (
-                <article
-                  key={plan.slug}
-                  className="flex min-h-full flex-col border border-[#2a2925] bg-[#0b0a08] p-6 text-[#f4efe7] shadow-[0_24px_70px_rgba(16,15,13,0.12)]"
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">{plan.name}</p>
-                    {plan.name === "Pro" ? (
-                      <span className="border border-[#c7a15d]/35 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#d8b46f]">
-                        Live answering
-                      </span>
-                    ) : null}
+                    {plan.name === "Pro" ? <span className="rounded-full border border-[#d8b15d]/50 px-3 py-1 text-[0.52rem] font-semibold uppercase tracking-[0.14em] text-[#efd18d]">Live answering</span> : null}
                   </div>
-                  <Price plan={plan} />
-                  <p className="mt-5 text-sm leading-7 text-[#cfc6b8]">{plan.publicFraming}</p>
-                  <ul className="mt-6 flex-1 space-y-3 border-t border-white/10 pt-5">
+                  <p className="mt-10 flex flex-wrap items-baseline gap-2">
+                    {plan.monthlyPrefix ? <span className="text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-[#a29f98]">{plan.monthlyPrefix}</span> : null}
+                    <span className="text-4xl font-medium tracking-[-0.05em] sm:text-5xl">{plan.monthly}</span>
+                  </p>
+                  <p className="mt-6 min-h-20 text-sm leading-7 text-[#a29f98]">{plan.publicFraming}</p>
+                  <ul className="mt-7 flex-1 space-y-4 border-t border-[#232323] pt-7">
                     {plan.features.slice(0, 4).map((feature) => (
-                      <li key={feature} className="flex gap-3 text-xs leading-5 text-[#aaa093]">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#c7a15d]" aria-hidden />
+                      <li key={feature} className="flex gap-3 text-xs leading-5 text-[#c9c7c1]">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d8b15d]" aria-hidden />
                         {feature}
                       </li>
                     ))}
                   </ul>
-                  <Link
-                    href={plan.selfServe ? `/setup?plan=${plan.slug}` : "/contact"}
-                    className="mt-7 inline-flex min-h-11 items-center justify-between border-t border-[#c7a15d]/25 pt-5 text-xs font-bold uppercase tracking-[0.15em] text-[#d8b46f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d8b46f]"
-                  >
+                  <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : "/contact"} className={`mt-8 inline-flex min-h-12 items-center justify-between rounded-full px-5 text-[0.62rem] font-bold uppercase tracking-[0.14em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d] ${plan.name === "Pro" ? "bg-[#d8b15d] text-[#111111] hover:bg-[#efd18d]" : "border border-[#35312c] text-[#f5f5f1] hover:border-[#d8b15d] hover:text-[#efd18d]"}`}>
                     {plan.selfServe ? `Explore ${plan.name}` : "Scope Pro+"}
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
@@ -295,55 +232,30 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-[#090908] px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <div className="max-w-3xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#c7a15d]">Managed activation</p>
-              <h2 className="mt-5 font-serif text-4xl font-semibold leading-tight text-[#f4efe7] sm:text-5xl">
-                See the system take shape before it goes live.
-              </h2>
-              <p className="mt-6 text-base leading-8 text-[#b8afa2]">
-                Activation is evidence-based: teach the system, connect the right phone path, hear a real test, and confirm each capability separately.
-              </p>
-            </div>
-            <ol className="mt-12 grid gap-px border border-white/10 bg-white/10 md:grid-cols-2 lg:grid-cols-4">
-              {activationSteps.map((step) => (
-                <li key={step.number} className="bg-[#0c0b09] p-6">
-                  <span className="font-serif text-3xl font-semibold text-[#655336]">{step.number}</span>
-                  <h3 className="mt-8 text-base font-semibold text-[#f4efe7]">{step.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-[#a99f91]">{step.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="border-t border-[#c7a15d]/20 bg-[#050505] px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+        <section className="relative overflow-hidden bg-[#090909]">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_40%,rgba(216,177,93,0.1),transparent_35%)]" aria-hidden />
+          <div className="relative mx-auto grid max-w-[1560px] gap-12 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-[1fr_auto] lg:items-end lg:px-9 xl:px-14">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#c7a15d]">Build what the business needs next</p>
-              <h2 className="mt-5 max-w-4xl font-serif text-4xl font-semibold uppercase leading-[1.02] tracking-[-0.03em] text-[#f4efe7] sm:text-6xl">
-                Start focused. Expand with evidence.
+              <div className="flex items-center gap-3 text-[#d8b15d]">
+                <CircleCheck className="h-4 w-4" aria-hidden />
+                <SectionLabel>Build the right starting point</SectionLabel>
+              </div>
+              <h2 className="mt-8 max-w-6xl text-[clamp(3.5rem,8vw,8.5rem)] font-medium uppercase leading-[0.82] tracking-[-0.075em]">
+                Start focused.
+                <span className="block text-[#716d66]">Expand with evidence.</span>
               </h2>
-              <p className="mt-6 max-w-2xl text-base leading-8 text-[#b8afa2]">
-                Compare the package boundaries, then choose a managed activation path that fits the customer experience you actually need.
-              </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <Link
-                href="/get-started"
-                className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#d8b46f] px-6 text-xs font-bold uppercase tracking-[0.16em] text-[#080705] hover:bg-[#efcf8a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4efe7]"
-              >
-                Find your package
-                <ArrowRight className="h-4 w-4" aria-hidden />
+              <Link href="/packages" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#d8b15d] px-6 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#111111] hover:bg-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
+                Find your package <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
-              <Link
-                href="/contact"
-                className="inline-flex min-h-12 items-center justify-center border border-[#6b5b42] px-6 text-xs font-bold uppercase tracking-[0.16em] text-[#f4efe7] hover:border-[#c7a15d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d8b46f]"
-              >
+              <Link href="/contact" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#35312c] px-6 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#f5f5f1] hover:border-[#d8b15d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
                 Talk to CapriLinks
               </Link>
             </div>
+          </div>
+          <div className="mx-auto flex max-w-[1560px] items-center justify-center border-t border-[#232323] py-5 text-[#716d66]" aria-hidden>
+            <MoveDown className="h-4 w-4" />
           </div>
         </section>
       </main>

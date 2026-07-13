@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -15,14 +16,16 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  Menu,
   MessageSquareText,
   Receipt,
   Shield,
   UsersRound,
-  Zap
+  Zap,
+  X
 } from "lucide-react";
 
-import { BrandLogo } from "@/components/brand-logo";
+import { CapriLinksLogo } from "@/components/caprilinks-logo";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +61,7 @@ export function AdminShell({
   children: React.ReactNode;
   navigation: Array<{ href: string; label: string }>;
 }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
   if (pathname === "/admin/login") {
@@ -97,13 +101,9 @@ export function AdminShell({
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-[#c7a15d]/10 bg-[#050505] text-[#f4efe7] lg:flex lg:flex-col">
         {/* Header */}
         <div className="border-b border-[#c7a15d]/10 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div>
-                <BrandLogo size="sm" textClassName="text-sm" />
-                <p className="mt-0.5 text-xs text-[#5d554b]">Internal console</p>
-              </div>
-            </div>
+          <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#232323] pt-3">
+            <p className="text-xs text-[#716d66]">Internal console</p>
             <Badge className="shrink-0 border-[#c7a15d]/30 bg-[#c7a15d]/10 text-[10px] text-[#d8b46f]">
               Internal
             </Badge>
@@ -156,15 +156,40 @@ export function AdminShell({
       <div className="lg:pl-64">
         {/* Brand accent stripe — desktop only */}
         <div className="hidden h-px bg-gradient-to-r from-[#c7a15d]/40 via-[#c7a15d]/15 to-transparent lg:block" aria-hidden />
-        <header className="sticky top-0 z-20 border-b border-[#c7a15d]/10 bg-[#050505]/95 text-[#f4efe7] backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-[#232323] bg-[#060606]/95 text-[#f5f5f1] backdrop-blur lg:hidden">
           <div className="flex h-16 items-center justify-between px-4 sm:px-6">
-            <div>
-              <p className="text-sm font-semibold text-[#f4efe7]">Internal Admin Portal</p>
-              <p className="text-xs text-[#8d8377]">Organizations, activations, support, and analytics</p>
+            <div className="flex items-center gap-3">
+              <CapriLinksLogo variant="minimal" tone="gold" size="sm" />
+              <div>
+                <p className="text-sm font-semibold text-[#f5f5f1]">Internal Admin Portal</p>
+                <p className="text-xs text-[#716d66]">Restricted operations console</p>
+              </div>
             </div>
-            <Badge className="border-[#c7a15d]/30 bg-[#c7a15d]/10 text-[#d8b46f]">Restricted</Badge>
+            <button type="button" onClick={() => setMobileOpen((open) => !open)} className="grid h-10 w-10 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1] hover:border-[#d8b15d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]" aria-label={mobileOpen ? "Close admin navigation" : "Open admin navigation"} aria-expanded={mobileOpen}>
+              {mobileOpen ? <X className="h-4 w-4" aria-hidden /> : <Menu className="h-4 w-4" aria-hidden />}
+            </button>
           </div>
         </header>
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <button type="button" className="absolute inset-0 bg-black/70" onClick={() => setMobileOpen(false)} aria-label="Close admin navigation" />
+            <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#090909] shadow-2xl shadow-black">
+              <div className="flex items-center justify-between border-b border-[#232323] p-4">
+                <div><CapriLinksLogo variant="horizontal" tone="gold" size="sm" /><p className="mt-2 text-xs text-[#716d66]">Internal console</p></div>
+                <button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1]" aria-label="Close admin navigation"><X className="h-4 w-4" aria-hidden /></button>
+              </div>
+              <div className="border-b border-[#232323] p-4"><Badge className="border-[#d8b15d]/30 bg-[#d8b15d]/10 text-[#efd18d]">Restricted</Badge><p className="mt-3 text-xs leading-5 text-[#716d66]">Organizations, activations, support, reliability, and analytics.</p></div>
+              <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Admin portal">
+                {allNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
+                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]", active && "bg-[#d8b15d]/10 text-[#efd18d]")}><Icon className="h-4 w-4" aria-hidden />{item.label}</Link>;
+                })}
+              </nav>
+              <form action="/auth/logout" method="post" className="border-t border-[#232323] p-4"><button type="submit" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#35312c] text-sm text-[#a29f98] hover:border-[#d8b15d] hover:text-[#f5f5f1]"><LogOut className="h-4 w-4" aria-hidden />Sign out</button></form>
+            </aside>
+          </div>
+        ) : null}
         <main className="portal-content">{children}</main>
       </div>
     </div>
