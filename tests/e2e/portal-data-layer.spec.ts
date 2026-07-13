@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("customer portal read surfaces use persisted workspace data", async ({ page }) => {
   await page.goto("/login");
-  await page.getByPlaceholder("Work email").fill("owner@crestline.local");
-  await page.getByPlaceholder("Password").fill("LocalOwner123!");
-  await page.getByRole("button", { name: "Login" }).click();
-  await page.waitForURL(/business-ai-profile|get-started/);
+  await page.getByLabel("Email").fill("owner@crestline.local");
+  await page.getByLabel("Password").fill("LocalOwner123!");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/dashboard|business-ai-profile|get-started/);
 
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
@@ -17,12 +17,12 @@ test("customer portal read surfaces use persisted workspace data", async ({ page
   await expect(page.getByText("Maya Thompson")).toBeVisible();
 
   await page.goto("/tasks");
-  await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible();
-  await expect(page.getByText("Prepare consultation intake notes")).toBeVisible();
+  await expect(page).toHaveURL(/\/forbidden$/);
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No notifications" })).toBeVisible();
+  await expect(page.getByText("No notifications", { exact: true })).toBeVisible();
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();

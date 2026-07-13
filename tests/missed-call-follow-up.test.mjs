@@ -54,7 +54,8 @@ test("missed-call TwiML answers with the MVP static message, no Dial/IVR/Record"
   const twiml = match[1].replace(/\\"/g, "\"");
   assert.match(twiml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   assert.match(twiml, /<Response>.*<\/Response>$/);
-  assert.match(twiml, /<Say>Sorry we missed your call\. We'll send you a text shortly\. Thank you\.<\/Say>/);
+  assert.match(twiml, /<Say>Sorry we missed your call\. Your call has been received\. Thank you\.<\/Say>/);
+  assert.doesNotMatch(twiml, /we('|’)ll send|text|sms|message shortly/i);
   assert.match(twiml, /<Hangup\/>/);
   assert.doesNotMatch(twiml, /<Dial|<Gather|<Record|<Enqueue/);
 });

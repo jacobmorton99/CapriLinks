@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Search } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { CreateTaskForm } from "@/components/task-form";
 import { PageHeading } from "@/components/page-heading";
@@ -15,6 +16,8 @@ import { getTasksData, TASK_STATUSES } from "@/lib/portal/tasks";
 import { getLeadsData } from "@/lib/portal/leads";
 import { portalPageHref } from "@/lib/portal/pagination";
 import { cn } from "@/lib/utils";
+import { planSlugFromCode } from "@/lib/package-identity";
+import { getCurrentWorkspace } from "@/lib/workspace";
 
 const successMessages: Record<string, string> = {
   created: "Task created successfully.",
@@ -33,6 +36,9 @@ export default async function TasksPage({
 }: {
   searchParams: Promise<{ cursor?: string; pageSize?: string; q?: string; status?: string; create?: string; success?: string }>;
 }) {
+  const { current } = await getCurrentWorkspace();
+  if (planSlugFromCode(current.planCode) !== "pro_plus") redirect("/forbidden");
+
   const params = await searchParams;
   const [data, leadsData] = await Promise.all([
     getTasksData({
@@ -142,7 +148,7 @@ export default async function TasksPage({
           description={
             data.search || data.statusFilter
               ? "Try a different search or status filter."
-              : "Create your first task or they will appear here from connected workflows."
+              : "Create a manual task when your team needs one. Automated workflow tasks are available only through a separately scoped and approved Pro+ process."
           }
         />
       )}

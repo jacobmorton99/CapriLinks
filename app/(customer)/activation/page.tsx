@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock3,
-  Copy,
   PhoneCall,
   PhoneForwarded,
   Sparkles
@@ -14,14 +13,20 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CreateProfileForm } from "@/components/create-profile-form";
+import { CopyButton } from "@/components/copy-button";
 import { LaunchConfirmationsForm } from "@/components/launch-confirmations-form";
+import { PhoneEnvironmentForm } from "@/components/phone-environment-form";
 import { PortalPageHeader } from "@/components/portal-page-header";
 import { StandardJourneyNav } from "@/components/standard-journey-nav";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCustomerAccess } from "@/lib/access/customer-gate";
+import { getActivationCapabilityStatuses } from "@/lib/activation/capability-status.mjs";
+import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
+import { summarizeVerification } from "@/lib/phone-setup/catalog.mjs";
 import { friendlyRevisionStatus, getCurrentProfileView, type ProfileRevisionView } from "@/lib/profile";
+import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
@@ -30,7 +35,12 @@ type EndpointSummary = {
   status: string;
   normalized_address: string;
   provider_key: string;
+  channel: string;
+  capabilities: Database["public"]["Tables"]["communication_endpoints"]["Row"]["capabilities"];
 };
+
+type PhoneRoutingSetup = Database["public"]["Tables"]["phone_routing_setups"]["Row"];
+type PhoneRoutingVerification = Database["public"]["Tables"]["phone_routing_verifications"]["Row"];
 
 function textPresent(value: string | null | undefined) {
   return Boolean(value?.trim());
@@ -40,23 +50,37 @@ function hasRule(revision: ProfileRevisionView, phrase: string) {
   return revision.communicationRules.some((rule) => rule.toLowerCase().includes(phrase));
 }
 
-function profileReadinessFields(revision: ProfileRevisionView) {
-  return [
+function profileReadinessFields(revision: ProfileRevisionView, planCode: string | null) {
+  const planSlug = planSlugFromCode(planCode);
+  const fields = [
     {
       label: "Business identity",
       done: textPresent(revision.businessIdentity.businessName) && textPresent(revision.businessIdentity.phone)
     },
     { label: "Primary goal", done: textPresent(revision.primaryGoal) },
-    { label: "Greeting", done: textPresent(revision.greeting) },
     { label: "Business hours", done: revision.hours.length > 0 },
     { label: "Services offered", done: revision.services.length > 0 },
     { label: "Service area", done: revision.serviceAreas.length > 0 },
-    { label: "FAQs", done: revision.faqs.length > 0 },
-    { label: "Policies", done: revision.policies.length > 0 },
     { label: "Team contact", done: revision.staffDirectory.length > 0 },
     { label: "Communication rules", done: revision.communicationRules.length > 0 },
     { label: "Escalation & handoff rules", done: revision.escalationRules.length > 0 }
   ];
+  if (planSlug === "pro" || planSlug === "pro_plus") {
+    fields.push(
+      { label: "AI Receptionist greeting", done: textPresent(revision.greeting) },
+      { label: "Approved questions", done: revision.faqs.length > 0 },
+      { label: "Approved policies", done: revision.policies.length > 0 },
+      { label: "Qualification rules", done: revision.leadQualificationRules.length > 0 }
+    );
+  }
+  if (planSlug === "pro_plus") {
+    fields.push(
+      { label: "Scoped follow-through rules", done: revision.workflowRules.length > 0 },
+      { label: "Scheduling-support rules", done: revision.schedulingRules.length > 0 },
+      { label: "CRM-support rules", done: revision.crmRules.length > 0 }
+    );
+  }
+  return fields;
 }
 
 function profileReadinessMessage(revision: ProfileRevisionView, allFieldsDone: boolean) {
@@ -77,12 +101,15 @@ function profileReadinessMessage(revision: ProfileRevisionView, allFieldsDone: b
   return "Complete the remaining sections on your Business AI Profile so our team can review and approve it.";
 }
 
-function launchConfirmationItems(revision: ProfileRevisionView) {
+function launchConfirmationItems(revision: ProfileRevisionView, planCode: string | null) {
+  const isStandard = planSlugFromCode(planCode) === "standard";
   return [
     {
-      label: "Missed-call capture authorized",
-      detail: "You've confirmed CapriLinks should capture missed-call opportunities and trigger alerts.",
-      done: hasRule(revision, "missed-call follow-up confirmed")
+      label: isStandard ? "Missed-call route authorized" : "Answering route authorized",
+      detail: isStandard
+        ? "You've authorized the reviewed route after your team does not answer."
+        : "You've authorized the reviewed live-answering or overflow route for this location.",
+      done: hasRule(revision, "reviewed phone routing authorized") || hasRule(revision, "missed-call follow-up confirmed")
     },
     {
       label: "Phone number authorization",
@@ -102,14 +129,27 @@ function activationStatus(input: {
   activationRecordStatus?: string | null;
   revisionStatus: ProfileRevisionView["status"];
   profileApproved: boolean;
-  endpoint?: EndpointSummary | null;
-  testActivityCount: number;
+  phoneRoutingStatus?: string | null;
+  phoneDestinationReady: boolean;
+  verificationReady: boolean;
 }) {
-  if (input.activationRecordStatus === "live") {
+  if (
+    input.activationRecordStatus === "live" &&
+    input.phoneRoutingStatus === "verified" &&
+    input.phoneDestinationReady &&
+    input.verificationReady
+  ) {
     return {
       label: "Active",
-      next: "Your Standard system is active. Keep improving your Business AI Profile to sharpen replies and routing.",
+      next: "Your system is active. Keep improving your Business AI Profile to sharpen approved replies and routing.",
       progress: 100
+    };
+  }
+  if (input.activationRecordStatus === "live") {
+    return {
+      label: "Routing Review Required",
+      next: "The activation record is live, but the current phone route no longer has complete verified evidence. Contact CapriLinks support before relying on it.",
+      progress: 85
     };
   }
   if (input.accessLevel === "pending_payment" || input.accessLevel === "no_subscription") {
@@ -140,24 +180,45 @@ function activationStatus(input: {
       progress: 20
     };
   }
-  if (!input.endpoint) {
+  if (!input.phoneRoutingStatus) {
     return {
-      label: "Setup in Progress",
-      next: "Our team is assigning your system number for missed-call forwarding.",
+      label: "Phone Environment Needed",
+      next: "Select the phone environment so CapriLinks can prepare the correct routing path.",
+      progress: 45
+    };
+  }
+  if (input.phoneRoutingStatus === "needs_discovery") {
+    return {
+      label: "Provider Review",
+      next: "CapriLinks is reviewing the provider and preparing versioned routing instructions.",
       progress: 55
     };
   }
-  if (input.endpoint.status !== "active") {
+  if (["instructions_ready", "customer_configuring", "verification_required"].includes(input.phoneRoutingStatus)) {
     return {
-      label: "Connection Pending",
-      next: "Your assigned number is ready, but our team still needs to finish endpoint setup.",
+      label: "Routing Verification Pending",
+      next: "Follow the reviewed instructions, then complete the applicable voice and rollback checks.",
+      progress: 70
+    };
+  }
+  if (input.phoneRoutingStatus === "blocked") {
+    return {
+      label: "Routing Needs Attention",
+      next: "A verification check failed. CapriLinks will resolve the route before activation.",
       progress: 65
     };
   }
-  if (input.testActivityCount === 0) {
+  if (input.phoneRoutingStatus === "rolled_back") {
     return {
-      label: "Test Call Pending",
-      next: "Forward missed calls to your assigned number, then place a test call so we can verify capture.",
+      label: "Routing Rolled Back",
+      next: "The prior phone path was restored. A new setup and test are required before activation.",
+      progress: 55
+    };
+  }
+  if (input.phoneRoutingStatus !== "verified" || !input.verificationReady) {
+    return {
+      label: "Verification Pending",
+      next: "Phone routing is not complete until the required evidence checks pass.",
       progress: 78
     };
   }
@@ -248,7 +309,7 @@ function ActivationWorkflowStep({
   );
 }
 
-function PaymentNotice({ accessLevel }: { accessLevel: string }) {
+function PaymentNotice({ accessLevel, planLabel }: { accessLevel: string; planLabel: string }) {
   if (accessLevel === "pending_activation") {
     return (
       <Card className="border-amber-200 bg-amber-50">
@@ -256,7 +317,7 @@ function PaymentNotice({ accessLevel }: { accessLevel: string }) {
           <div>
             <p className="font-semibold">Subscription activation pending</p>
             <p className="mt-1 text-amber-800">
-              Payment is confirmed. Our team is finishing the account setup before Standard goes live.
+              Payment is confirmed. Our team is finishing the account setup before {planLabel} goes live.
             </p>
           </div>
           <Button asChild variant="outline" className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100">
@@ -274,7 +335,7 @@ function PaymentNotice({ accessLevel }: { accessLevel: string }) {
           <div>
             <p className="font-semibold">Payment needed to unlock setup</p>
             <p className="mt-1 text-amber-800">
-              Complete billing first, then return here to finish Standard activation.
+              Complete billing first, then return here to finish {planLabel} activation.
             </p>
           </div>
           <Button asChild variant="outline" className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100">
@@ -288,52 +349,69 @@ function PaymentNotice({ accessLevel }: { accessLevel: string }) {
   return null;
 }
 
-async function getEndpointData(locationId: string) {
+async function getActivationConnectionData(locationId: string) {
   const supabase = await createClient();
-  const [{ data: location, error: locationError }, { data: endpoints, error: endpointError }] = await Promise.all([
+  const [
+    { data: location, error: locationError },
+    { data: endpoints, error: endpointError },
+    { data: phoneRoutingSetup, error: phoneRoutingError }
+  ] = await Promise.all([
     supabase.from("locations").select("timezone").eq("id", locationId).maybeSingle(),
     supabase
       .from("communication_endpoints")
-      .select("id,status,normalized_address,provider_key")
+      .select("id,status,normalized_address,provider_key,channel,capabilities")
+      .eq("location_id", locationId),
+    supabase
+      .from("phone_routing_setups")
+      .select("*")
       .eq("location_id", locationId)
-      .order("status", { ascending: true })
-      .limit(5)
+      .maybeSingle()
   ]);
   if (locationError) throw locationError;
   if (endpointError) throw endpointError;
+  if (phoneRoutingError) throw phoneRoutingError;
 
-  const endpoint = (endpoints ?? []).find((item) => item.status === "active") ?? endpoints?.[0] ?? null;
-  const testActivity = endpoint
+  const phoneEndpoints = (endpoints ?? []).filter((item) => item.channel === "phone");
+  const phoneEndpoint = phoneRoutingSetup?.destination_endpoint_id
+    ? phoneEndpoints.find(
+        (item) => item.id === phoneRoutingSetup.destination_endpoint_id && item.status === "active"
+      ) ?? null
+    : null;
+  const smsEndpoints = (endpoints ?? []).filter((item) => item.channel === "sms");
+  const smsEndpoint = smsEndpoints.find((item) => item.status === "active") ?? smsEndpoints[0] ?? null;
+  const verificationResult = phoneRoutingSetup
     ? await supabase
-        .from("conversations")
-        .select("id", { count: "exact", head: true })
-        .eq("location_id", locationId)
-        .eq("communication_endpoint_id", endpoint.id)
-    : { count: 0, error: null };
-  if (testActivity.error) throw testActivity.error;
+        .from("phone_routing_verifications")
+        .select("*")
+        .eq("phone_routing_setup_id", phoneRoutingSetup.id)
+    : { data: [], error: null };
+  if (verificationResult.error) throw verificationResult.error;
 
   return {
     timezone: location?.timezone ?? null,
-    endpoint: endpoint as EndpointSummary | null,
-    testActivityCount: testActivity.count ?? 0
+    phoneEndpoint: phoneEndpoint as EndpointSummary | null,
+    smsEndpoint: smsEndpoint as EndpointSummary | null,
+    phoneRoutingSetup: phoneRoutingSetup as PhoneRoutingSetup | null,
+    verifications: (verificationResult.data ?? []) as PhoneRoutingVerification[]
   };
 }
 
 export default async function ActivationPage() {
   const { current } = await getCurrentWorkspace();
-  const [access, profileView, endpointData] = await Promise.all([
-    getCustomerAccess(current.organizationId),
+  const [access, profileView, connectionData] = await Promise.all([
+    getCustomerAccess(current.organizationId, current.locationId),
     getCurrentProfileView(),
-    getEndpointData(current.locationId)
+    getActivationConnectionData(current.locationId)
   ]);
+  const currentPackageLabel = packageNameFromPlanCode(current.planCode);
   const { profile, revision, activation, editable, completeness } = profileView;
-  const paymentNotice = <PaymentNotice accessLevel={access.level} />;
+  const paymentNotice = <PaymentNotice accessLevel={access.level} planLabel={currentPackageLabel} />;
 
   if (!profile || !revision) {
     return (
       <>
         <PortalPageHeader
-          title="Standard Activation"
+          title={`${currentPackageLabel} Activation`}
           description="Start with the essentials. We handle the system setup after payment."
         />
         <div className="page-shell-body">
@@ -341,14 +419,14 @@ export default async function ActivationPage() {
           <StandardJourneyNav active="activation" />
           <Card className="overflow-hidden">
             <div className="border-b border-[#c7a15d]/20 bg-[#0b0a08] px-6 py-7 text-[#f4efe7]">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Plan: Standard</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Plan: {currentPackageLabel}</p>
               <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Complete your Business AI Profile first.</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
                 Payment unlocks setup. Activation is a launch checklist that tracks your profile, phone connection, test call, and go-live status.
               </p>
             </div>
             <CardHeader>
-              <CardTitle>Create your Standard setup</CardTitle>
+              <CardTitle>Create your managed setup</CardTitle>
               <CardDescription>
                 Start with the business name. Then you&apos;ll build out your Business AI Profile and track launch progress here.
               </CardDescription>
@@ -366,13 +444,21 @@ export default async function ActivationPage() {
     );
   }
 
-  const readiness = profileReadinessFields(revision);
+  const readiness = profileReadinessFields(revision, current.planCode);
   const readinessAllDone = readiness.every((item) => item.done);
   const profileApproved = Boolean(activation);
-  const confirmations = launchConfirmationItems(revision);
+  const confirmations = launchConfirmationItems(revision, current.planCode);
   const confirmationsDone = confirmations.every((item) => item.done);
-  const forwardingConnected = endpointData.endpoint?.status === "active";
-  const testCallDone = endpointData.testActivityCount > 0;
+  const verificationSummary = summarizeVerification(connectionData.verifications);
+  const phoneDestinationReady = Boolean(connectionData.phoneEndpoint);
+  const forwardingConnected = connectionData.phoneRoutingSetup?.status === "verified" && phoneDestinationReady;
+  const testCallDone = verificationSummary.ready;
+  const capabilityStatuses = getActivationCapabilityStatuses({
+    phoneSetupStatus: connectionData.phoneRoutingSetup?.status ?? null,
+    phoneDestinationReady,
+    verifications: connectionData.verifications,
+    smsCapabilities: (connectionData.smsEndpoint?.capabilities as Record<string, unknown> | null) ?? null
+  });
   const live = activation?.status === "live";
   const canEditConfirmations = editable && revision.status === "draft";
 
@@ -381,14 +467,15 @@ export default async function ActivationPage() {
     activationRecordStatus: activation?.status,
     revisionStatus: revision.status,
     profileApproved,
-    endpoint: endpointData.endpoint,
-    testActivityCount: endpointData.testActivityCount
+    phoneRoutingStatus: connectionData.phoneRoutingSetup?.status,
+    phoneDestinationReady,
+    verificationReady: verificationSummary.ready
   });
 
   return (
     <>
       <PortalPageHeader
-        title="Standard Activation"
+        title={`${currentPackageLabel} Activation`}
         description="Your launch checklist: profile readiness, phone connection, a test call, verification, and go-live."
       />
 
@@ -399,14 +486,14 @@ export default async function ActivationPage() {
           <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#d8b46f]/10" aria-hidden />
           <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_0.72fr] lg:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Plan: Standard</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Plan: {currentPackageLabel}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <h2 className="font-serif text-4xl font-semibold leading-tight">Activation status</h2>
                 <StatusBadge value={status.label} />
               </div>
               <p className="mt-4 max-w-2xl text-sm leading-6 text-[#cfc6b8]">{status.next}</p>
               <p className="mt-3 max-w-2xl text-xs leading-5 text-[#9f968a]">
-                Your Standard subscription and setup fee cover activation, infrastructure, monitoring, support, and the core missed-call capture system.
+                Your package covers only its approved capabilities. Managed activation confirms what is configured, tested, and ready for this location.
               </p>
             </div>
             <div>
@@ -423,11 +510,11 @@ export default async function ActivationPage() {
                   <p className="mt-1 text-[#8f8578]">Profile</p>
                 </div>
                 <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
-                  <p className="font-semibold text-white">{endpointData.endpoint ? "Ready" : "Pending"}</p>
+                  <p className="font-semibold text-white">{connectionData.phoneEndpoint ? "Provisioned" : "Pending"}</p>
                   <p className="mt-1 text-[#8f8578]">Number</p>
                 </div>
                 <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
-                  <p className="font-semibold text-white">{testCallDone ? "Seen" : "Needed"}</p>
+                  <p className="font-semibold text-white">{testCallDone ? "Verified" : "Needed"}</p>
                   <p className="mt-1 text-[#8f8578]">Test call</p>
                 </div>
               </div>
@@ -435,10 +522,43 @@ export default async function ActivationPage() {
           </div>
         </section>
 
+        <section aria-labelledby="capability-status-heading" className="rounded-xl border border-[#d7cbbb] bg-[#f8f2e8] p-5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9b7435]">Capability status</p>
+              <h2 id="capability-status-heading" className="mt-2 font-serif text-2xl font-semibold text-[#100f0d]">
+                One account, separate readiness states.
+              </h2>
+            </div>
+            <p className="max-w-xl text-xs leading-5 text-[#6b6257]">
+              Outbound SMS carrier approval is a dependency for texting only. It does not block verified AI calls, lead capture, or team notifications.
+            </p>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["AI calls", capabilityStatuses.aiCalls, "Phone route and voice checks"],
+              ["Team notifications", capabilityStatuses.teamNotifications, "Delivery evidence"],
+              ["Lead capture", capabilityStatuses.leadCapture, "Structured record evidence"],
+              ["Outbound SMS", capabilityStatuses.outboundSms, "Separate A2P/carrier gate"]
+            ].map(([label, capability, detail]) => {
+              const value = capability as { state: string; label: string };
+              return (
+                <div key={label as string} className="rounded-lg border border-[#d7cbbb] bg-white/75 p-4">
+                  <p className="text-xs font-semibold text-[#100f0d]">{label as string}</p>
+                  <p className={`mt-2 text-sm font-semibold ${value.state === "ready" ? "text-emerald-700" : value.state === "action_required" ? "text-red-700" : "text-[#9b7435]"}`}>
+                    {value.label}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-4 text-[#6b6257]">{detail as string}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         <section className="space-y-4">
           <ActivationWorkflowStep
             number="01"
-            title="Business AI Profile readiness"
+            title="Teach Your AI — Business AI Profile"
             detail="Your profile must be complete and approved before we can activate your system."
             state={profileApproved ? "ready" : revision.status === "in_review" ? "waiting" : "active"}
             defaultOpen={!profileApproved}
@@ -486,98 +606,137 @@ export default async function ActivationPage() {
 
           <ActivationWorkflowStep
             number="02"
-            title="Phone & forwarding connection"
-            detail="Route unanswered business calls into the CapriLinks Standard system."
+            title="Phone environment & routing"
+            detail="Keep your existing number public and route the right calls to a hidden CapriLinks destination."
             state={forwardingConnected && confirmationsDone ? "ready" : profileApproved ? "active" : "waiting"}
             defaultOpen={profileApproved && (!forwardingConnected || !confirmationsDone)}
           >
-            <div className="grid gap-4 xl:grid-cols-[0.85fr_1.15fr]">
-              <div className="space-y-4">
-                <div className="rounded-xl border border-[#d7cbbb] bg-[#f8f2e8] p-4">
-                  <div className="flex items-start gap-3">
-                    <PhoneForwarded className="mt-1 h-5 w-5 text-[#b58d45]" aria-hidden />
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9b7435]">Assigned system number</p>
-                      {endpointData.endpoint ? (
-                        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="font-mono text-2xl font-semibold tracking-normal text-[#100f0d]">
-                            {endpointData.endpoint.normalized_address}
-                          </p>
-                          <Button asChild variant="outline" size="sm">
-                            <a href={`tel:${endpointData.endpoint.normalized_address}`}>
-                              <Copy className="h-4 w-4" aria-hidden />
-                              Use number
-                            </a>
-                          </Button>
-                        </div>
-                      ) : (
-                        <p className="mt-3 text-sm leading-6 text-[#6b6257]">
-                          Your assigned number will appear here after our team provisions it.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                    <div className="flex gap-3">
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
-                      <p className="text-xs leading-5 text-amber-800">
-                        Do not use a universal star-code unless your carrier or phone system confirms it. Forwarding instructions vary by provider.
-                      </p>
-                    </div>
-                  </div>
+            <div className="space-y-5">
+              <div className="grid gap-3 rounded-xl border border-[#b58d45]/35 bg-[#f4ead8] p-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">1 · Public</p>
+                  <p className="mt-1 text-sm font-semibold text-[#100f0d]">Your existing business number</p>
+                  <p className="mt-1 text-xs leading-5 text-[#6b6257]">Customers keep calling the number they already know.</p>
                 </div>
-
-                {canEditConfirmations ? (
-                  <LaunchConfirmationsForm revision={revision} />
-                ) : (
-                  <div className="space-y-2">
-                    {confirmations.map((item) => (
-                      <ChecklistRow key={item.label} {...item} owner="Customer" />
-                    ))}
-                  </div>
-                )}
+                <ArrowRight className="hidden h-4 w-4 text-[#9b7435] sm:block" aria-hidden />
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">2 · Routing rule</p>
+                  <p className="mt-1 text-sm font-semibold text-[#100f0d]">Conditional or no-answer path</p>
+                  <p className="mt-1 text-xs leading-5 text-[#6b6257]">Your team gets the first chance to answer where the package requires it.</p>
+                </div>
+                <ArrowRight className="hidden h-4 w-4 text-[#9b7435] sm:block" aria-hidden />
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">3 · Hidden</p>
+                  <p className="mt-1 text-sm font-semibold text-[#100f0d]">CapriLinks destination</p>
+                  <p className="mt-1 text-xs leading-5 text-[#6b6257]">Used for routing and testing, not as the number you advertise.</p>
+                </div>
               </div>
 
-              <div className="space-y-3">
-                {[
-                  {
-                    label: "Copy your assigned system number",
-                    detail: "This is the number your missed calls should forward to.",
-                    done: Boolean(endpointData.endpoint),
-                    owner: "Our team"
-                  },
-                  {
-                    label: "Enable missed-call forwarding",
-                    detail: "Use your phone system or carrier settings. Forwarding methods vary, so use the verified instructions from your provider.",
-                    done: forwardingConnected,
-                    owner: "Customer"
-                  }
-                ].map((item) => (
-                  <ChecklistRow key={item.label} {...item} />
-                ))}
+              <div className="rounded-xl border border-[#d7cbbb] bg-white/65 p-4">
+                <PhoneEnvironmentForm
+                  environmentType={connectionData.phoneRoutingSetup?.environment_type}
+                  providerSlug={connectionData.phoneRoutingSetup?.provider_slug}
+                  providerName={connectionData.phoneRoutingSetup?.provider_name}
+                  customerNotes={connectionData.phoneRoutingSetup?.customer_notes}
+                  disabled={!editable || live}
+                />
+                {live ? (
+                  <p className="mt-3 text-xs leading-5 text-[#6b6257]">
+                    Phone routing is locked after go-live. Contact CapriLinks support to review a carrier or routing change without bypassing launch evidence.
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid gap-4 xl:grid-cols-[0.85fr_1.15fr]">
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-[#d7cbbb] bg-[#f8f2e8] p-4">
+                    <div className="flex items-start gap-3">
+                      <PhoneForwarded className="mt-1 h-5 w-5 text-[#b58d45]" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9b7435]">Hidden CapriLinks destination</p>
+                        {connectionData.phoneEndpoint ? (
+                          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="break-all font-mono text-xl font-semibold tracking-normal text-[#100f0d] sm:text-2xl">
+                              {connectionData.phoneEndpoint.normalized_address}
+                            </p>
+                            <CopyButton value={connectionData.phoneEndpoint.normalized_address} />
+                          </div>
+                        ) : (
+                          <p className="mt-3 text-sm leading-6 text-[#6b6257]">
+                            CapriLinks will provision the destination after reviewing this location&apos;s package and phone environment.
+                          </p>
+                        )}
+                        {connectionData.phoneRoutingSetup?.instruction_version ? (
+                          <p className="mt-3 text-xs leading-5 text-[#6b6257]">
+                            Instruction version: <span className="font-semibold text-[#100f0d]">{connectionData.phoneRoutingSetup.instruction_version}</span>
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                      <div className="flex gap-3">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
+                        <p className="text-xs leading-5 text-amber-800">
+                          Do not use a universal star code. Carrier features, portal labels, and PBX rules vary; use the version reviewed for this exact setup and keep the rollback path available.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {canEditConfirmations ? (
+                    <LaunchConfirmationsForm revision={revision} planCode={current.planCode} />
+                  ) : (
+                    <div className="space-y-2">
+                      {confirmations.map((item) => (
+                        <ChecklistRow key={item.label} {...item} owner="Customer" />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <ChecklistRow
+                    label="Phone environment selected"
+                    detail="Customer identifies the line or phone-system environment and provider where known."
+                    done={Boolean(connectionData.phoneRoutingSetup)}
+                    owner="Customer"
+                  />
+                  <ChecklistRow
+                    label="Destination and instructions prepared"
+                    detail="CapriLinks provisions the hidden destination and versions the provider-specific instruction snapshot."
+                    done={Boolean(connectionData.phoneEndpoint && connectionData.phoneRoutingSetup?.instruction_version)}
+                    owner="CapriLinks"
+                  />
+                  <ChecklistRow
+                    label="Routing evidence verified"
+                    detail="CapriLinks records the applicable call, caller-ID, voicemail, notification, lead, disclosure, and rollback results."
+                    done={forwardingConnected && testCallDone}
+                    owner="Shared"
+                  />
+                </div>
               </div>
             </div>
           </ActivationWorkflowStep>
 
           <ActivationWorkflowStep
             number="03"
-            title="Test call"
-            detail="Place a test call so our team can verify missed-call capture before activation."
-            state={testCallDone ? "ready" : forwardingConnected ? "active" : "waiting"}
-            defaultOpen={forwardingConnected && !testCallDone}
+            title="Voice test & evidence"
+            detail="Run the applicable call scenarios and record real evidence before activation."
+            state={testCallDone ? "ready" : connectionData.phoneRoutingSetup?.instruction_version ? "active" : "waiting"}
+            defaultOpen={Boolean(connectionData.phoneRoutingSetup?.instruction_version && !testCallDone)}
           >
             <div className="grid gap-3 md:grid-cols-2">
               <ChecklistRow
-                label="Place a test call"
-                detail="Call your business line, let it go unanswered, and confirm the missed call routes to the assigned number."
+                label="Place the no-answer test call"
+                detail="Call the public business line, let the configured path trigger, and assess the actual caller experience."
                 done={testCallDone}
                 owner="Customer"
               />
               <ChecklistRow
-                label="Test activity confirmed"
-                detail="Our team verifies the test call reached the system before activation review."
+                label="Required evidence recorded"
+                detail="CapriLinks verifies no answer, caller ID, voicemail, notification, lead creation, and rollback; busy and unreachable are tested when applicable."
                 done={testCallDone}
-                owner="Our team"
+                owner="CapriLinks"
               />
             </div>
           </ActivationWorkflowStep>
@@ -585,7 +744,7 @@ export default async function ActivationPage() {
           <ActivationWorkflowStep
             number="04"
             title="Internal verification"
-            detail="The final checks our team uses before Standard is marked live."
+            detail={`The final evidence checks CapriLinks uses before ${currentPackageLabel} is marked live.`}
             state={live ? "ready" : profileApproved && forwardingConnected && testCallDone ? "active" : "waiting"}
             defaultOpen={profileApproved && forwardingConnected && testCallDone && !live}
           >
@@ -593,8 +752,8 @@ export default async function ActivationPage() {
               {[
                 ["Payment confirmed", access.level !== "pending_payment" && access.level !== "no_subscription"],
                 ["Business AI Profile approved", profileApproved],
-                ["Missed-call forwarding connected", forwardingConnected],
-                ["Test call activity received", testCallDone],
+                ["Phone routing verified", forwardingConnected],
+                ["Required test evidence passed", testCallDone],
                 ["Launch confirmations accepted", confirmationsDone]
               ].map(([label, done]) => (
                 <ChecklistRow key={String(label)} label={String(label)} detail={done ? "Ready for activation review." : "Pending before activation."} done={Boolean(done)} owner="Review" />
@@ -605,7 +764,7 @@ export default async function ActivationPage() {
           <ActivationWorkflowStep
             number="05"
             title="Go-live status"
-            detail={live ? "Your Standard system is active." : "What's left before your system goes live."}
+            detail={live ? `Your ${currentPackageLabel} system is active.` : "What's left before your system goes live."}
             state={live ? "ready" : "waiting"}
             defaultOpen={live}
           >
@@ -613,9 +772,9 @@ export default async function ActivationPage() {
               <div className="flex items-start gap-3">
                 <ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
                 <div>
-                  <p className="font-semibold text-[#100f0d]">Your Standard system is active.</p>
+                  <p className="font-semibold text-[#100f0d]">Your {currentPackageLabel} system is active.</p>
                   <p className="mt-1 text-sm leading-6 text-[#6b6257]">
-                    Keep improving your Business AI Profile to sharpen replies, missed-text handling, and lead routing.
+                    Keep teaching your Business AI Profile to sharpen approved replies, intake, and routing.
                   </p>
                   <Button asChild variant="outline" className="mt-3">
                     <Link href="/business-ai-profile">
@@ -629,8 +788,8 @@ export default async function ActivationPage() {
               <div className="space-y-2">
                 {[
                   ["Business AI Profile approved", profileApproved],
-                  ["Missed-call forwarding connected", forwardingConnected],
-                  ["Test call completed", testCallDone]
+                  ["Phone routing verified", forwardingConnected],
+                  ["Required voice evidence completed", testCallDone]
                 ]
                   .filter(([, done]) => !done)
                   .map(([label]) => (

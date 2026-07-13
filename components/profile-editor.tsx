@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { planSlugFromCode } from "@/lib/package-identity";
 import type { ProfileRevisionView } from "@/lib/profile";
 
 // ─── Row types ────────────────────────────────────────────────────────────────
@@ -35,8 +36,8 @@ function newRowId() {
 const PRIMARY_GOAL_OPTIONS = [
   "Capture more leads",
   "Answer common customer questions",
-  "Help with appointment requests",
-  "Handle urgent or emergency requests",
+  "Capture appointment requests for team follow-up",
+  "Capture urgent requests for team follow-up",
   "Improve customer follow-up",
   "General customer communication support",
   "Mixed / custom",
@@ -45,7 +46,7 @@ const PRIMARY_GOAL_OPTIONS = [
 const COMM_RULE_OPTIONS = [
   "Always confirm the customer's phone number before ending the conversation",
   "Never quote specific prices; offer to have someone call back with a quote",
-  "If asked about wait times, give a general range and offer a callback",
+  "If timing is not approved, say it needs confirmation and offer a callback",
   "Keep replies brief, professional, and easy to understand",
   "If a customer seems frustrated, acknowledge it and offer to connect them with the team",
 ] as const;
@@ -102,15 +103,18 @@ const POLICY_TYPE_OPTIONS = [
   "Insurance", "Refund", "Privacy", "Other",
 ] as const;
 
-const POLICY_SUGGESTIONS: Record<string, string> = {
-  "Cancellation": "24-hour notice required for cancellations. Late cancellations or no-shows may be subject to a fee.",
-  "Payment": "Payment is due upon completion of service. We accept cash, check, and major credit cards.",
-  "Deposit": "A deposit is required to schedule service. The amount will be applied toward your final balance.",
-  "Warranty": "Our work is guaranteed for 30 days after completion. Contact us if you experience any issues.",
-  "Emergency": "Emergency service is available 24/7. After-hours requests may incur an additional fee.",
-  "Insurance": "We are fully licensed and insured. Proof of insurance is available upon request.",
-  "Refund": "Refund requests are reviewed on a case-by-case basis. Contact us within 7 days of service.",
-  "Privacy": "Customer information is kept confidential and is never shared with third parties without consent.",
+// Prompts only: CapriLinks must never prefill a business policy as fact.
+// Customers enter their own approved wording and the profile review remains
+// authoritative before the information can be used at runtime.
+const POLICY_PROMPTS: Record<string, string> = {
+  "Cancellation": "Describe the required notice and any approved fee, if applicable.",
+  "Payment": "List accepted payment methods and when payment is due.",
+  "Deposit": "State whether a deposit is required and how it is applied.",
+  "Warranty": "Enter only your business-approved warranty terms, if any.",
+  "Emergency": "Describe verified emergency availability and any approved fee policy.",
+  "Insurance": "Enter only verified licensing or insurance information.",
+  "Refund": "Describe your approved refund request process and timing.",
+  "Privacy": "Describe your approved handling policy or link to the policy.",
   "Other": "",
 };
 
@@ -162,10 +166,7 @@ function decodeStaffRole(role: string): { roleCategory: string; roleCustom: stri
 }
 
 function normalizeSetupPackage(planCode: string | null | undefined): SetupPackage {
-  const value = (planCode ?? "").toLowerCase();
-  if (value.includes("pro_plus") || value.includes("pro+") || value.includes("ai_business_operations")) return "pro_plus";
-  if (value.includes("pro")) return "pro";
-  return "standard";
+  return planSlugFromCode(planCode) ?? "standard";
 }
 
 function setupPackageLabel(setupPackage: SetupPackage) {
@@ -179,13 +180,13 @@ function setupBriefSections(setupPackage: SetupPackage): Array<readonly [string,
     ["Business Basics", "Name, website, phone, location, and the main outcome you want."],
     ["Hours & Availability", "When customers can reach you and what happens after hours."],
     ["Services & Coverage", "What you offer and where your team works."],
-    ["Questions & Policies", "The answers and rules customers need most often."],
     ["Customer Requests", "The types of requests to capture, route, and follow up."],
     ["Team Alerts", "Who needs to know when something important happens."]
   ];
 
   if (setupPackage !== "standard") {
-    base.push(["Follow-Up Rules", "Lead qualification, scheduling, and next-step preferences."]);
+    base.push(["Questions & Policies", "Approved answers and business rules for the AI Receptionist."]);
+    base.push(["Qualification & Handoff", "Lead qualification, urgency, and handoff preferences."]);
   }
   if (setupPackage === "pro_plus") {
     base.push(["Advanced Operations", "Workflow, lead tracking, and business-resource setup."]);
@@ -258,6 +259,9 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
   const setupPackage = normalizeSetupPackage(planCode);
   const includesPro = setupPackage === "pro" || setupPackage === "pro_plus";
   const includesProPlus = setupPackage === "pro_plus";
+  const primaryGoalOptions = setupPackage === "standard"
+    ? PRIMARY_GOAL_OPTIONS.filter((option) => !["Answer common customer questions", "Capture appointment requests for team follow-up"].includes(option))
+    : PRIMARY_GOAL_OPTIONS;
 
   const [advancedOpen, setAdvancedOpen] = useState(
     includesPro && (
@@ -361,11 +365,11 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
 
   const [primaryGoalCategory, setPrimaryGoalCategory] = useState<string>(() => {
     const firstLine = revision.primaryGoal.split("\n")[0].trim();
-    return (PRIMARY_GOAL_OPTIONS as readonly string[]).includes(firstLine) ? firstLine : "Mixed / custom";
+    return (primaryGoalOptions as readonly string[]).includes(firstLine) ? firstLine : "Mixed / custom";
   });
   const [primaryGoalNotes, setPrimaryGoalNotes] = useState<string>(() => {
     const [first, ...rest] = revision.primaryGoal.split("\n");
-    if ((PRIMARY_GOAL_OPTIONS as readonly string[]).includes(first.trim())) return rest.join("\n").trim();
+    if ((primaryGoalOptions as readonly string[]).includes(first.trim())) return rest.join("\n").trim();
     return revision.primaryGoal;
   });
 
@@ -485,15 +489,20 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           <HF name="crm_rules" value={revision.crmRules.join("\n")} />
         </>
       )}
-      {includesPro && !includesProPlus && (
-        <HF name="crm_rules" value={revision.crmRules.join("\n")} />
+      {setupPackage === "pro" && (
+        <>
+          <HF name="workflow_rules" value={revision.workflowRules.join("\n")} />
+          <HF name="scheduling_rules" value={revision.schedulingRules.join("\n")} />
+          <HF name="crm_rules" value={revision.crmRules.join("\n")} />
+          {!advancedOpen && <HF name="lead_qualification_rules" value={revision.leadQualificationRules.join("\n")} />}
+        </>
       )}
-      {includesPro && !advancedOpen && (
+      {includesProPlus && !advancedOpen && (
         <>
           <HF name="lead_qualification_rules" value={revision.leadQualificationRules.join("\n")} />
           <HF name="workflow_rules" value={revision.workflowRules.join("\n")} />
           <HF name="scheduling_rules" value={revision.schedulingRules.join("\n")} />
-          {includesProPlus && <HF name="crm_rules" value={revision.crmRules.join("\n")} />}
+          <HF name="crm_rules" value={revision.crmRules.join("\n")} />
         </>
       )}
 
@@ -566,7 +575,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
             <label className="space-y-1.5 text-sm font-medium">
               <span>Primary goal</span>
               <select value={primaryGoalCategory} onChange={e => setPrimaryGoalCategory(e.target.value)} className={SELECT}>
-                {PRIMARY_GOAL_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                {primaryGoalOptions.map(o => <option key={o} value={o}>{o}</option>)}
               </select>
             </label>
             <label className="space-y-1.5 text-sm font-medium">
@@ -575,7 +584,9 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 value={primaryGoalNotes}
                 onChange={e => setPrimaryGoalNotes(e.target.value)}
                 placeholder={primaryGoalCategory === "Mixed / custom"
-                  ? "e.g., Capture leads from missed calls, answer common questions, and alert our team when a customer needs same-day help."
+                  ? (setupPackage === "standard"
+                    ? "e.g., Capture callback details after missed calls and alert our team when a request is urgent."
+                    : "e.g., Handle approved questions, capture service needs, and route urgent callers to our team.")
                   : "e.g., Specifically for missed calls outside business hours. Alert our team right away for urgent requests."}
                 rows={2}
                 className={TEXTAREA}
@@ -587,11 +598,26 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">How should customers be greeted? <RequiredMark /></CardTitle>
-            <CardDescription>This sets the opening tone for every customer message or call. Keep it friendly and on-brand.</CardDescription>
+            <CardTitle className="text-sm font-semibold">
+              {setupPackage === "standard" ? "Opening tone notes (optional)" : <>How should callers be greeted? <RequiredMark /></>}
+            </CardTitle>
+            <CardDescription>
+              {setupPackage === "standard"
+                ? "Standard uses a safety-normalized missed-call opening. Add brand-tone notes here for review; this text is not used verbatim at runtime."
+                : "This reviewed greeting sets the opening tone for the live AI Receptionist."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <textarea name="greeting" defaultValue={revision.greeting} placeholder="e.g., Hi! Thanks for reaching out to Sunrise Plumbing. I'm here to help with questions, service requests, or getting you connected with our team." rows={2} className={TEXTAREA} required />
+            <textarea
+              name="greeting"
+              defaultValue={revision.greeting}
+              placeholder={setupPackage === "standard"
+                ? "e.g., Thanks for calling Sunrise Plumbing. I can take a few details so the team can call you back."
+                : "e.g., Thanks for calling Sunrise Plumbing. I can help with approved questions and your service request."}
+              rows={2}
+              className={TEXTAREA}
+              required={setupPackage !== "standard"}
+            />
           </CardContent>
         </Card>
       </ProfileSection>
@@ -725,6 +751,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
       </ProfileSection>
 
       {/* ─── D: Customer Q&A ──────────────────────────────────────────── */}
+      {includesPro ? (
       <ProfileSection letter="D" label="Customer Questions & Policies" description="Common answers and business rules customers should know before booking, calling, or waiting for follow-up.">
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -736,8 +763,8 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
               <div key={row.id ?? i} className="rounded-md border bg-slate-50/70 p-3 space-y-2">
                 <div className="flex gap-2 items-start">
                   <div className="flex-1 space-y-2">
-                    <Input value={row.question} onChange={e => setFaqs(prev => prev.map((f, j) => j === i ? { ...f, question: e.target.value } : f))} placeholder="Customer question (e.g., Do you offer same-day service?)" />
-                    <textarea value={row.answer} onChange={e => setFaqs(prev => prev.map((f, j) => j === i ? { ...f, answer: e.target.value } : f))} placeholder="Your answer (e.g., Yes — for emergencies we offer same-day service when availability allows. Call us to check.)" rows={2} className={TEXTAREA} />
+                    <Input value={row.question} onChange={e => setFaqs(prev => prev.map((f, j) => j === i ? { ...f, question: e.target.value } : f))} placeholder="Customer question (e.g., Which services do you offer?)" />
+                    <textarea value={row.answer} onChange={e => setFaqs(prev => prev.map((f, j) => j === i ? { ...f, answer: e.target.value } : f))} placeholder="Enter only your business-approved answer. Leave it blank if the team should follow up instead." rows={2} className={TEXTAREA} />
                   </div>
                   <RemoveBtn onClick={() => setFaqs(prev => prev.filter((_, j) => j !== i))} className="mt-1" />
                 </div>
@@ -764,7 +791,6 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                         ...p,
                         policyType: type,
                         policyCustom: "",
-                        description: p.description.trim() ? p.description : (POLICY_SUGGESTIONS[type] ?? ""),
                       } : p));
                     }}
                     className={SELECT}
@@ -779,14 +805,21 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                     />
                   )}
                 </div>
-                <Input value={row.description} onChange={e => setPolicies(prev => prev.map((p, j) => j === i ? { ...p, description: e.target.value } : p))} placeholder="Details (e.g., 24-hour notice required)" className="flex-1" />
+                <Input value={row.description} onChange={e => setPolicies(prev => prev.map((p, j) => j === i ? { ...p, description: e.target.value } : p))} placeholder={POLICY_PROMPTS[row.policyType] ?? "Enter the business-approved policy wording."} className="flex-1" />
                 <RemoveBtn onClick={() => setPolicies(prev => prev.filter((_, j) => j !== i))} />
               </div>
             ))}
-            <AddBtn onClick={() => setPolicies(prev => [...prev, { id: newRowId(), policyType: "Cancellation", policyCustom: "", description: POLICY_SUGGESTIONS["Cancellation"] }])} label="Add policy" />
+            <AddBtn onClick={() => setPolicies(prev => [...prev, { id: newRowId(), policyType: "Cancellation", policyCustom: "", description: "" }])} label="Add policy" />
           </CardContent>
         </Card>
       </ProfileSection>
+      ) : (
+        <LockedPackageSection
+          title="Approved Questions & Policies"
+          badge="Pro and Pro+"
+          description="Standard is limited to callback essentials after a missed call. It does not answer detailed questions, quote, diagnose, or schedule; any existing reference content is preserved for review or a future package change."
+        />
+      )}
 
       {/* ─── E: Conversation Handling ─────────────────────────────────── */}
       <ProfileSection letter="E" label="Customer Handling" description="Tell us how customer requests should be acknowledged, followed up, and handed to the team.">
@@ -915,13 +948,13 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
             <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#b58d45]/40 bg-[#0b0a08] text-xs font-bold text-[#d8b46f]">G</span>
             <div>
               <div className="flex flex-wrap items-baseline gap-2">
-                <h2 className="font-serif text-xl font-semibold text-[#100f0d]">{includesProPlus ? "Advanced Operations" : "Follow-Up Rules"}</h2>
+                <h2 className="font-serif text-xl font-semibold text-[#100f0d]">{includesProPlus ? "Advanced Operations" : "Qualification & Handoff"}</h2>
                 <Badge variant="outline" className="border-[#b58d45]/30 bg-[#f8f2e8] text-xs font-medium text-[#9b7435]">{includesProPlus ? "Pro+" : "Pro"}</Badge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-[#6b6257]">
                 {includesProPlus
-                  ? "Workflow, lead tracking, and business resource rules for more complex operations."
-                  : "Lead qualification, follow-up timing, and scheduling preferences for busier teams."}
+                  ? "Scoped workflow, scheduling-support, CRM-support, and resource rules for a reviewed operating process."
+                  : "Lead qualification, urgency, and handoff preferences for the AI Receptionist."}
               </p>
             </div>
           </div>
@@ -941,6 +974,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <textarea name="lead_qualification_rules" defaultValue={revision.leadQualificationRules.join("\n")} placeholder={"Customer mentions a specific service type or urgent need\nCustomer is contacting us for the first time\nCustomer asks for a quote or mentions a job over $500"} rows={4} className={TEXTAREA} />
               </CardContent>
             </Card>
+            {includesProPlus && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-semibold">What should happen after a customer reaches out?</CardTitle>
@@ -950,6 +984,8 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <textarea name="workflow_rules" defaultValue={revision.workflowRules.join("\n")} placeholder={"Create a follow-up task for every new lead within 24 hours\nSend a confirmation message after a service request is submitted\nNotify the manager for any after-hours urgent contacts"} rows={4} className={TEXTAREA} />
               </CardContent>
             </Card>
+            )}
+            {includesProPlus && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-semibold">Scheduling & booking preferences</CardTitle>
@@ -959,6 +995,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <textarea name="scheduling_rules" defaultValue={revision.schedulingRules.join("\n")} placeholder={"Always confirm the service address before booking\nDo not confirm appointment times — offer a callback window instead\nFor new customers, collect name, phone, and service type first"} rows={4} className={TEXTAREA} />
               </CardContent>
             </Card>
+            )}
             {includesProPlus && (
             <Card>
               <CardHeader>
@@ -1001,9 +1038,9 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
       </section>
       ) : (
         <LockedPackageSection
-          title="Follow-Up Rules"
+          title="Qualification & Handoff"
           badge="Pro and Pro+"
-          description="Lead qualification, scheduling preferences, multi-contact routing, and workflow rules are collected only when your package includes deeper follow-up support."
+          description="Standard collects callback essentials and basic urgency only. Deeper qualification and handoff preferences begin with Pro; scheduling, CRM, and workflow support remain Pro+ scope."
         />
       )}
       {includesPro && !includesProPlus && (

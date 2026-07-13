@@ -8,20 +8,37 @@ function getClient(): Stripe | null {
   return new Stripe(key);
 }
 
-// Maps plan names (as stored in billing_plans.name) to Stripe Price IDs.
-// Names are normalized: lower-cased, spaces removed, "+" → "plus".
-function priceIdForPlanName(planName: string): string | null {
-  const normalized = planName.toLowerCase().replace(/\s+/g, "").replace(/\+/g, "plus");
+// Stable internal plan codes—not legacy database display names—select the
+// recurring and one-time Stripe Prices. A non-zero setup fee without its own
+// one-time Price fails back to manual billing instead of silently undercharging.
+function priceIdsForPlan(planCode: string, activationFeeCents: number) {
   const map: Record<string, string | undefined> = {
-    standard: process.env.STRIPE_PRICE_STANDARD,
-    pro:      process.env.STRIPE_PRICE_PRO,
-    proplus:  process.env.STRIPE_PRICE_PRO_PLUS
+    communication_hub_monthly: process.env.STRIPE_PRICE_STANDARD,
+    ai_front_desk_monthly: process.env.STRIPE_PRICE_PRO,
+    ai_business_operations_monthly: process.env.STRIPE_PRICE_PRO_PLUS
   };
-  return map[normalized] ?? null;
+  const setupMap: Record<string, string | undefined> = {
+    communication_hub_monthly: process.env.STRIPE_PRICE_STANDARD_SETUP,
+    ai_front_desk_monthly: process.env.STRIPE_PRICE_PRO_SETUP,
+    ai_business_operations_monthly: process.env.STRIPE_PRICE_PRO_PLUS_SETUP
+  };
+  const recurringPriceId = map[planCode] ?? null;
+  const setupPriceId = setupMap[planCode] ?? null;
+  if (!recurringPriceId || (activationFeeCents > 0 && !setupPriceId)) return null;
+  return { recurringPriceId, setupPriceId: activationFeeCents > 0 ? setupPriceId : null };
+}
+
+export function isStripeCheckoutCatalogConfigured() {
+  return Boolean(
+    getClient()
+    && priceIdsForPlan("communication_hub_monthly", 0)
+    && priceIdsForPlan("ai_front_desk_monthly", 29_900)
+  );
 }
 
 export interface CheckoutSessionParams {
-  planName:       string;
+  planCode:       string;
+  activationFeeCents: number;
   subscriptionId: string;
   organizationId: string;
   successUrl:     string;
@@ -37,10 +54,10 @@ export async function createStripeCheckoutSession(
   params: CheckoutSessionParams
 ): Promise<string | null> {
   const stripe = getClient();
-  if (!stripe) return null;
+  if (!stripe || !isStripeCheckoutCatalogConfigured()) return null;
 
-  const priceId = priceIdForPlanName(params.planName);
-  if (!priceId) return null;
+  const priceIds = priceIdsForPlan(params.planCode, params.activationFeeCents);
+  if (!priceIds) return null;
 
   const sessionMeta: Stripe.MetadataParam = {
     subscription_id: params.subscriptionId,
@@ -49,7 +66,10 @@ export async function createStripeCheckoutSession(
 
   const session = await stripe.checkout.sessions.create({
     mode:          "subscription",
-    line_items:    [{ price: priceId, quantity: 1 }],
+    line_items:    [
+      { price: priceIds.recurringPriceId, quantity: 1 },
+      ...(priceIds.setupPriceId ? [{ price: priceIds.setupPriceId, quantity: 1 }] : [])
+    ],
     success_url:   params.successUrl,
     cancel_url:    params.cancelUrl,
     customer_email: params.customerEmail,

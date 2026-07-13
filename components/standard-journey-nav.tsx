@@ -7,17 +7,17 @@ const STEPS = [
   {
     key: "profile",
     href: "/business-ai-profile",
-    title: "Business AI Profile",
+    title: "Teach Your AI",
     command: "Train signal",
-    detail: "Business knowledge, tone, FAQs, services, coverage, and routing logic.",
+    detail: "Build and review the Business AI Profile: knowledge, tone, services, coverage, and rules.",
     icon: BrainCircuit
   },
   {
     key: "activation",
     href: "/activation",
-    title: "Standard Activation",
+    title: "Managed Activation",
     command: "Launch system",
-    detail: "Essentials, missed-call forwarding, test call, verification, and go-live.",
+    detail: "Phone environment, routing, voice evidence, capability status, and go-live.",
     icon: PhoneForwarded
   }
 ] as const;
@@ -25,7 +25,7 @@ const STEPS = [
 export function StandardJourneyNav({ active }: { active: "profile" | "activation" }) {
   return (
     <nav
-      aria-label="Standard launch navigation"
+      aria-label="Managed activation navigation"
       className="relative overflow-hidden rounded-xl border border-[#c7a15d]/25 bg-[#050505] text-[#f4efe7] shadow-[0_26px_90px_rgba(16,15,13,0.22)]"
     >
       <div className="pointer-events-none absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(216,180,111,0.13)_1px,transparent_1px),linear-gradient(90deg,rgba(216,180,111,0.10)_1px,transparent_1px)] [background-size:26px_26px]" aria-hidden />
@@ -40,11 +40,11 @@ export function StandardJourneyNav({ active }: { active: "profile" | "activation
             </span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d8b46f]">CapriLinks AI</p>
-              <h2 className="mt-1 text-base font-semibold text-white">Standard launch sequence</h2>
+              <h2 className="mt-1 text-base font-semibold text-white">Managed launch sequence</h2>
             </div>
           </div>
           <p className="mt-4 max-w-md text-sm leading-6 text-[#9f968a]">
-            Move through the system in two clean modes: train the AI context, then connect the missed-call workflow.
+            Teach the approved business context, then connect and verify the phone experience for this location.
           </p>
         </div>
 

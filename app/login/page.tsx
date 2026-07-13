@@ -2,20 +2,17 @@ import { AuthCard } from "@/components/auth-card";
 import { ComingSoon } from "@/components/coming-soon";
 import { safeAuthNextPath } from "@/lib/auth/safe-next-path";
 
-// Gated until Twilio ISV reclassification and first client subaccount
-// provisioning are resolved — see docs/hosted-sms-operational-runbook.md
-// ("Multi-Tenant A2P Registration Model"). The real login flow below is
-// fully built and tested; this only controls whether it's reachable
-// publicly. Flip BACC_PUBLIC_SIGNUP_ENABLED=true (e.g. in .env.local) to
-// exercise it locally without changing this file.
-const PUBLIC_SIGNUP_ENABLED = process.env.BACC_PUBLIC_SIGNUP_ENABLED === "true";
+// Existing-customer access is deliberately independent from public signup
+// and outbound-SMS/A2P readiness. Set this false only as an explicit portal
+// access control; it defaults on so a carrier delay cannot lock out customers.
+const CUSTOMER_LOGIN_ENABLED = process.env.BACC_CUSTOMER_LOGIN_ENABLED !== "false";
 
 export default async function LoginPage({
   searchParams
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
-  if (!PUBLIC_SIGNUP_ENABLED) {
+  if (!CUSTOMER_LOGIN_ENABLED) {
     return (
       <ComingSoon
         title="Customer login is coming soon."

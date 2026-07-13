@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { planSlugFromCode } from "@/lib/package-identity";
 import { mapRevision } from "@/lib/profile";
 import { getCurrentWorkspace } from "@/lib/workspace";
 import {
@@ -69,16 +70,16 @@ export async function saveLaunchConfirmationsAction(
   }
 
   const mapped = mapRevision(revision as unknown as Record<string, unknown>);
-  const missedCallFollowUp = formData.get("missed_call_follow_up") === "on";
+  const phoneRoutingAuthorized = formData.get("phone_routing_authorized") === "on";
   const phoneAuthorization = formData.get("phone_authorization") === "on";
   const complianceAccepted = formData.get("compliance_accepted") === "on";
 
-  if (!missedCallFollowUp || !phoneAuthorization || !complianceAccepted) {
-    return { message: "Please confirm missed-call follow-up, phone authorization, and compliance before saving.", error: true };
+  if (!phoneRoutingAuthorized || !phoneAuthorization || !complianceAccepted) {
+    return { message: "Please confirm the reviewed phone route, phone authorization, and compliance before saving.", error: true };
   }
 
   const communicationRules = appendUnique(mapped.communicationRules, [
-    "Standard: missed-call follow-up confirmed",
+    "Managed setup: reviewed phone routing authorized",
     "Customer confirmed they own or are authorized to use the business phone number",
     "Customer accepted consent and communication compliance responsibility"
   ]);
@@ -101,14 +102,14 @@ export async function saveLaunchConfirmationsAction(
     scheduling_rules: mapped.schedulingRules,
     crm_rules: mapped.crmRules,
     knowledge_sources: mapped.knowledgeSources,
-    change_summary: "Confirmed Standard activation launch requirements."
+    change_summary: "Confirmed managed activation launch requirements."
   });
   if (saveError) return { message: saveError.message, error: true };
 
   revalidatePath("/activation");
   revalidatePath("/dashboard");
   revalidatePath("/business-ai-profile");
-  return { message: "Launch confirmations saved. Next, connect missed-call forwarding and place a test call.", error: false };
+  return { message: "Launch confirmations saved. Next, complete the reviewed phone-routing and verification steps.", error: false };
 }
 
 export async function profileEditorAction(
@@ -122,12 +123,16 @@ export async function profileEditorAction(
 
   const { data: revision, error: revisionError } = await supabase
     .from("business_ai_profile_revisions")
-    .select("organization_id,location_id,status")
+    .select("*")
     .eq("id", revisionId)
     .single();
   if (revisionError || !revision || revision.organization_id !== current.organizationId || revision.location_id !== current.locationId) {
     return { message: "Profile revision is not available in this workspace.", error: true };
   }
+  const existingRevision = mapRevision(revision as unknown as Record<string, unknown>);
+  const packageSlug = planSlugFromCode(current.planCode) ?? "standard";
+  const includesPro = packageSlug === "pro" || packageSlug === "pro_plus";
+  const includesProPlus = packageSlug === "pro_plus";
 
   const businessInformation = serializeBusinessIdentity({
     businessName: String(formData.get("business_name") ?? "").trim(),
@@ -165,16 +170,20 @@ export async function profileEditorAction(
     hours,
     services,
     service_areas: serviceAreas,
-    faqs,
-    policies,
+    // Hidden inputs are not an authorization boundary. Preserve locked
+    // higher-tier data on downgrade, but never accept forged edits to it.
+    faqs: includesPro ? faqs : existingRevision.faqs,
+    policies: includesPro ? policies : existingRevision.policies,
     staff_directory: staffDirectory,
     communication_rules: lines(formData, "communication_rules"),
     escalation_rules: lines(formData, "escalation_rules"),
-    lead_qualification_rules: lines(formData, "lead_qualification_rules"),
-    workflow_rules: lines(formData, "workflow_rules"),
-    scheduling_rules: lines(formData, "scheduling_rules"),
-    crm_rules: lines(formData, "crm_rules"),
-    knowledge_sources: knowledgeSources,
+    lead_qualification_rules: includesPro
+      ? lines(formData, "lead_qualification_rules")
+      : existingRevision.leadQualificationRules,
+    workflow_rules: includesProPlus ? lines(formData, "workflow_rules") : existingRevision.workflowRules,
+    scheduling_rules: includesProPlus ? lines(formData, "scheduling_rules") : existingRevision.schedulingRules,
+    crm_rules: includesProPlus ? lines(formData, "crm_rules") : existingRevision.crmRules,
+    knowledge_sources: includesProPlus ? knowledgeSources : existingRevision.knowledgeSources,
     change_summary: String(formData.get("change_summary") ?? "")
   });
   if (saveError) return { message: saveError.message, error: true };

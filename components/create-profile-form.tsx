@@ -17,6 +17,6 @@ export function CreateProfileForm({ defaultBusinessName }: { defaultBusinessName
       <Input name="business_name" defaultValue={defaultBusinessName} required />
     </label>
     <ActionNotice message={state.message} error={state.error} />
-    <Button type="submit" disabled={pending}>{pending ? "Starting..." : "Start Standard Activation"}</Button>
+    <Button type="submit" disabled={pending}>{pending ? "Starting..." : "Start managed activation"}</Button>
   </form>;
 }

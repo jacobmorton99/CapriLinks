@@ -3,16 +3,17 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { mapRevision } from "@/lib/profile";
-import { getEffectiveVoiceCapabilities } from "@/lib/ai-voice/capabilities.mjs";
+import {
+  getEffectiveVoiceCapabilities,
+  MANDATORY_INTAKE_VOICE_CAPABILITIES
+} from "@/lib/ai-voice/capabilities.mjs";
 import { compileVapiAssistantConfig, computeAssistantConfigFingerprint } from "@/lib/ai-voice/config-compiler.mjs";
 import type { MasterTemplateConfig } from "@/lib/ai-voice/config-compiler.d.mts";
 
-// The safe default when tenant/entitlement/profile resolution fails or is
-// missing (endpoint not found, not entitled, no approved profile, DB
-// timeout). Never a spoken error, never an immediate transfer with no
-// context — a minimal message-taking assistant preserves the lead. See the
-// 2026-07-10 architecture review, section 7, for why this was chosen over
-// the alternatives.
+// Safe degradation for transient/internal failures after routing and
+// authorization have succeeded. Routing, entitlement, and required-config
+// failures must return "unavailable" instead; answering those calls with a
+// generic live assistant would bypass the pilot boundary.
 const FALLBACK_ASSISTANT_CONFIG = {
   name: "CapriLinks Voice — Fallback",
   firstMessage: "Hi, thanks for calling. We're having a brief technical issue on our end — can I get your name and the best number to reach you, so someone can call you back shortly?",
@@ -59,15 +60,17 @@ export type AssistantRequestParams = {
 
 export type AssistantRequestOutcome =
   | { kind: "assistant"; body: { assistant: Record<string, unknown> } }
+  | { kind: "unavailable"; reason: string }
   | { kind: "fallback"; reason: string };
 
 // Handles one Vapi assistant-request: resolves tenant + entitlement (via the
 // resolve_voice_assistant_request RPC, mirroring ingest_missed_call's
 // tenant-resolution shape), fetches/compiles the transient assistant config,
-// and always resolves to *something* — the fallback assistant on any
-// failure, never a thrown error, since this sits directly on Vapi's 7.5s
-// budget and a webhook 500 is worse than a degraded-but-safe answer.
+// and always returns a typed outcome. Authorization/routing/configuration
+// failures fail closed; only transient/internal failures may use the minimal
+// fallback assistant. Nothing is thrown across the webhook boundary.
 export async function handleVapiAssistantRequest(params: AssistantRequestParams): Promise<AssistantRequestOutcome> {
+  let protectedBoundaryResolved = false;
   try {
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("resolve_voice_assistant_request", {
@@ -80,7 +83,7 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
       payload_digest: params.payloadDigest,
       sanitized_payload: params.sanitizedPayload as unknown as Json
     });
-    if (error) return { kind: "fallback", reason: `rpc_error:${error.message}` };
+    if (error) return { kind: "unavailable", reason: `rpc_error:${error.message}` };
 
     const resolution = data as {
       resolved: boolean;
@@ -94,15 +97,22 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
       subscription_status?: string | null;
       subscription_entitlements?: Record<string, unknown>;
     };
-    if (!resolution.resolved) return { kind: "fallback", reason: resolution.reason ?? "unresolved" };
-    if (!resolution.approved_revision_id) return { kind: "fallback", reason: "no_approved_profile" };
+    if (!resolution.resolved) return { kind: "unavailable", reason: resolution.reason ?? "unresolved" };
+    if (!resolution.organization_id || !resolution.location_id) return { kind: "unavailable", reason: "missing_tenant_context" };
+    if (!resolution.approved_revision_id) return { kind: "unavailable", reason: "no_approved_profile" };
+    if (!resolution.subscription_plan_code) return { kind: "unavailable", reason: "missing_plan_code" };
+    const planCode = resolution.subscription_plan_code;
 
     const effectiveCapabilities = getEffectiveVoiceCapabilities({
-      planCode: resolution.subscription_plan_code,
+      planCode,
       subscriptionStatus: resolution.subscription_status,
       entitlements: resolution.subscription_entitlements
     });
-    if (!effectiveCapabilities.length) return { kind: "fallback", reason: "no_voice_capabilities" };
+    if (!effectiveCapabilities.length) return { kind: "unavailable", reason: "no_voice_capabilities" };
+    if (!MANDATORY_INTAKE_VOICE_CAPABILITIES.every((capability) => effectiveCapabilities.includes(capability))) {
+      return { kind: "unavailable", reason: "mandatory_intake_capability_missing" };
+    }
+    protectedBoundaryResolved = true;
 
     const { data: revisionRow, error: revisionError } = await admin
       .from("business_ai_profile_revisions")
@@ -128,7 +138,7 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
     const masterTemplate = getMasterTemplateConfig();
     const fingerprint = computeAssistantConfigFingerprint({
       profileRevisionId: resolution.approved_revision_id,
-      planCode: resolution.subscription_plan_code,
+      planCode,
       subscriptionStatus: resolution.subscription_status,
       effectiveCapabilities,
       transferDestination,
@@ -145,7 +155,11 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
     if (cached && cached.fingerprint === fingerprint) {
       compiledConfig = cached.compiled_config as Record<string, unknown>;
     } else {
-      compiledConfig = compileVapiAssistantConfig({ revision, effectiveCapabilities, transferDestination, masterTemplate });
+      try {
+        compiledConfig = compileVapiAssistantConfig({ revision, planCode, effectiveCapabilities, transferDestination, masterTemplate });
+      } catch {
+        return { kind: "unavailable", reason: "assistant_config_invalid" };
+      }
       await admin
         .from("voice_assistant_configs")
         .upsert(
@@ -169,7 +183,8 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
 
     return { kind: "assistant", body: { assistant: compiledConfig } };
   } catch (error) {
-    return { kind: "fallback", reason: error instanceof Error ? error.message : "unknown_error" };
+    const reason = error instanceof Error ? error.message : "unknown_error";
+    return protectedBoundaryResolved ? { kind: "fallback", reason } : { kind: "unavailable", reason };
   }
 }
 

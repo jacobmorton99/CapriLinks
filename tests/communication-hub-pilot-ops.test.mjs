@@ -161,15 +161,18 @@ test("communication readiness overview uses the service-role admin client (suppo
   assert.doesNotMatch(src, /from "@\/lib\/supabase\/server"/);
 });
 
-test("entitlement is computed from service status AND subscription status (trialing/active), not service status alone", async () => {
+test("entitlement follows the bounded past-due billing grace contract", async () => {
   const src = await readSource("lib", "admin", "communication-provisioning-queries.ts");
-  assert.match(src, /serviceActive && \(subscriptionStatus === "trialing" \|\| subscriptionStatus === "active"\)/);
+  assert.match(src, /grace_period_ends_at/);
+  assert.match(src, /serviceActive && graceActive && \["trialing", "active", "past_due"\]\.includes/);
 });
 
-test("getProvisioningCandidates only returns entitled locations with no endpoint yet", async () => {
+test("getProvisioningCandidates includes non-runtime setup rows without treating them as active", async () => {
   const src = await readSource("lib", "admin", "communication-provisioning-queries.ts");
   const fn = extractFunction(src, "getProvisioningCandidates");
-  assert.match(fn, /item\.entitlementActive && !item\.endpoint/);
+  assert.match(src, /service\.status === "setup"/);
+  assert.match(fn, /item\.entitlementActive \|\| item\.setupEligible/);
+  assert.match(fn, /!item\.endpoint/);
 });
 
 test("admin location/conversation detail queries are scoped by explicit id parameters, not a workspace", async () => {

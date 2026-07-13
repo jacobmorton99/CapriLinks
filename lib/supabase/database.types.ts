@@ -1590,6 +1590,65 @@ export type Database = {
           },
         ]
       }
+      customer_onboarding_setups: {
+        Row: {
+          business_ai_profile_id: string
+          completed_at: string
+          location_id: string
+          organization_id: string
+          profile_revision_id: string
+          selected_package: string
+          user_id: string
+        }
+        Insert: {
+          business_ai_profile_id: string
+          completed_at?: string
+          location_id: string
+          organization_id: string
+          profile_revision_id: string
+          selected_package: string
+          user_id: string
+        }
+        Update: {
+          business_ai_profile_id?: string
+          completed_at?: string
+          location_id?: string
+          organization_id?: string
+          profile_revision_id?: string
+          selected_package?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_onboarding_setups_business_ai_profile_id_fkey"
+            columns: ["business_ai_profile_id"]
+            isOneToOne: true
+            referencedRelation: "business_ai_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_onboarding_setups_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: true
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_onboarding_setups_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_onboarding_setups_profile_revision_id_fkey"
+            columns: ["profile_revision_id"]
+            isOneToOne: true
+            referencedRelation: "business_ai_profile_revisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_attempts: {
         Row: {
           attempt_number: number
@@ -2451,6 +2510,7 @@ export type Database = {
           profile_health_score: number | null
           profile_revision_id: string
           status: Database["public"]["Enums"]["activation_status"]
+          target_subscription_id: string | null
           updated_at: string
         }
         Insert: {
@@ -2468,6 +2528,7 @@ export type Database = {
           profile_health_score?: number | null
           profile_revision_id: string
           status?: Database["public"]["Enums"]["activation_status"]
+          target_subscription_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -2485,6 +2546,7 @@ export type Database = {
           profile_health_score?: number | null
           profile_revision_id?: string
           status?: Database["public"]["Enums"]["activation_status"]
+          target_subscription_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2567,6 +2629,13 @@ export type Database = {
               "organization_id",
               "location_id",
             ]
+          },
+          {
+            foreignKeyName: "managed_activations_target_subscription_id_fkey"
+            columns: ["target_subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3236,6 +3305,151 @@ export type Database = {
           website_url?: string | null
         }
         Relationships: []
+      }
+      phone_routing_setups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_notes: string | null
+          destination_endpoint_id: string | null
+          environment_type: string
+          forwarding_method: string
+          id: string
+          instruction_snapshot: Json
+          instruction_source_url: string | null
+          instruction_version: string | null
+          location_id: string
+          organization_id: string
+          provider_name: string | null
+          provider_slug: string | null
+          rollback_instructions: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_notes?: string | null
+          destination_endpoint_id?: string | null
+          environment_type: string
+          forwarding_method?: string
+          id?: string
+          instruction_snapshot?: Json
+          instruction_source_url?: string | null
+          instruction_version?: string | null
+          location_id: string
+          organization_id: string
+          provider_name?: string | null
+          provider_slug?: string | null
+          rollback_instructions?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_notes?: string | null
+          destination_endpoint_id?: string | null
+          environment_type?: string
+          forwarding_method?: string
+          id?: string
+          instruction_snapshot?: Json
+          instruction_source_url?: string | null
+          instruction_version?: string | null
+          location_id?: string
+          organization_id?: string
+          provider_name?: string | null
+          provider_slug?: string | null
+          rollback_instructions?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_routing_setups_endpoint_tenant_fk"
+            columns: ["destination_endpoint_id", "organization_id", "location_id"]
+            isOneToOne: false
+            referencedRelation: "communication_endpoints"
+            referencedColumns: ["id", "organization_id", "location_id"]
+          },
+          {
+            foreignKeyName: "phone_routing_setups_location_tenant_fk"
+            columns: ["location_id", "organization_id"]
+            isOneToOne: true
+            referencedRelation: "locations"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "phone_routing_setups_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_routing_verifications: {
+        Row: {
+          created_at: string
+          evidence: Json
+          id: string
+          location_id: string
+          notes: string | null
+          organization_id: string
+          phone_routing_setup_id: string
+          scenario: string
+          status: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          evidence?: Json
+          id?: string
+          location_id: string
+          notes?: string | null
+          organization_id: string
+          phone_routing_setup_id: string
+          scenario: string
+          status?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          evidence?: Json
+          id?: string
+          location_id?: string
+          notes?: string | null
+          organization_id?: string
+          phone_routing_setup_id?: string
+          scenario?: string
+          status?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_routing_verifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_routing_verifications_setup_tenant_fk"
+            columns: ["phone_routing_setup_id", "organization_id", "location_id"]
+            isOneToOne: false
+            referencedRelation: "phone_routing_setups"
+            referencedColumns: ["id", "organization_id", "location_id"]
+          },
+        ]
       }
       profile_fact_evidence: {
         Row: {
@@ -4271,6 +4485,7 @@ export type Database = {
           profile_health_score: number | null
           profile_revision_id: string
           status: Database["public"]["Enums"]["activation_status"]
+          target_subscription_id: string | null
           updated_at: string
         }
         SetofOptions: {
@@ -4502,6 +4717,52 @@ export type Database = {
           to: "communication_outbox"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      complete_customer_onboarding_setup: {
+        Args: {
+          p_after_hours: string
+          p_business_category: string
+          p_business_name: string
+          p_business_phone: string
+          p_lead_handling: string
+          p_primary_focus: string
+          p_selected_package: string
+          p_service_area: string
+          p_timezone: string
+          p_tone: string
+        }
+        Returns: Json
+      }
+      configure_phone_routing_instructions: {
+        Args: {
+          phone_routing_setup_id: string
+          selected_destination_endpoint_id: string | null
+          selected_forwarding_method: string
+          selected_instruction_snapshot: Json
+          selected_instruction_source_url: string | null
+          selected_instruction_version: string
+          selected_rollback_instructions: string | null
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          customer_notes: string | null
+          destination_endpoint_id: string | null
+          environment_type: string
+          forwarding_method: string
+          id: string
+          instruction_snapshot: Json
+          instruction_source_url: string | null
+          instruction_version: string | null
+          location_id: string
+          organization_id: string
+          provider_name: string | null
+          provider_slug: string | null
+          rollback_instructions: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
         }
       }
       create_business_ai_profile_draft: {
@@ -5141,6 +5402,33 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      prepare_business_ai_profile_activation: {
+        Args: { profile_id: string }
+        Returns: {
+          active_profile_revision_id: string | null
+          business_ai_profile_id: string
+          checklist: Json
+          confidence_score: number | null
+          created_at: string
+          go_live_at: string | null
+          id: string
+          location_id: string
+          notes: string | null
+          organization_id: string
+          owner_user_id: string | null
+          profile_health_score: number | null
+          profile_revision_id: string
+          status: Database["public"]["Enums"]["activation_status"]
+          target_subscription_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "managed_activations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       record_alert_event: {
         Args: {
           p_alert_key: string
@@ -5204,6 +5492,29 @@ export type Database = {
           revision_id: string
           source: Database["public"]["Enums"]["profile_fact_source"]
           verification_state: Database["public"]["Enums"]["profile_fact_verification_state"]
+        }
+      }
+      record_phone_routing_verification: {
+        Args: {
+          phone_routing_setup_id: string
+          verification_evidence?: Json
+          verification_notes?: string | null
+          verification_scenario: string
+          verification_status: string
+        }
+        Returns: {
+          created_at: string
+          evidence: Json
+          id: string
+          location_id: string
+          notes: string | null
+          organization_id: string
+          phone_routing_setup_id: string
+          scenario: string
+          status: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
         }
       }
       reject_business_ai_profile_revision: {
@@ -5279,6 +5590,31 @@ export type Database = {
         Args: { p_alert_id: string }
         Returns: undefined
       }
+      resolve_location_package_identity: {
+        Args: {
+          target_location_id: string
+          target_organization_id: string
+        }
+        Returns: {
+          plan_code: string
+          scope: Database["public"]["Enums"]["subscription_scope"]
+          status: Database["public"]["Enums"]["subscription_status"]
+          subscription_id: string
+        }[]
+      }
+      resolve_location_subscription: {
+        Args: {
+          required_entitlement: Database["public"]["Enums"]["activated_service_type"] | null
+          target_location_id: string
+          target_organization_id: string
+        }
+        Returns: {
+          plan_code: string
+          scope: Database["public"]["Enums"]["subscription_scope"]
+          status: Database["public"]["Enums"]["subscription_status"]
+          subscription_id: string
+        }[]
+      }
       suspend_subscription: {
         Args: { p_subscription_id: string }
         Returns: Json
@@ -5348,6 +5684,35 @@ export type Database = {
           to: "business_ai_profile_revisions"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      save_phone_routing_setup_selection: {
+        Args: {
+          notes?: string | null
+          selected_environment_type: string
+          selected_provider_name?: string | null
+          selected_provider_slug?: string | null
+          target_location_id: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          customer_notes: string | null
+          destination_endpoint_id: string | null
+          environment_type: string
+          forwarding_method: string
+          id: string
+          instruction_snapshot: Json
+          instruction_source_url: string | null
+          instruction_version: string | null
+          location_id: string
+          organization_id: string
+          provider_name: string | null
+          provider_slug: string | null
+          rollback_instructions: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
         }
       }
       set_conversation_read_state: {

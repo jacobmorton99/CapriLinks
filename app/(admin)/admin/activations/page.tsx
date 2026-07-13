@@ -30,15 +30,19 @@ export default async function AdminActivationsPage() {
   const activations = await getAdminActivations();
 
   const liveCount   = activations.filter((a) => a.status === "live").length;
-  const reviewCount = activations.filter((a) => a.status === "needs_review").length;
+  const reviewCount = activations.filter((a) =>
+    a.status === "needs_review" ||
+    (a.status === "activation_pending" && !a.readyToActivate) ||
+    (a.status === "live" && (!a.phoneConfigurationReady || !a.verificationReady))
+  ).length;
   const failedCount = activations.filter((a) => ["activation_failed", "failed"].includes(a.status ?? "")).length;
-  const readyCount  = activations.filter((a) => a.status === "activation_pending").length;
+  const readyCount  = activations.filter((a) => a.readyToActivate).length;
 
   return (
     <div className="page-shell">
       <PageHeading
         title="Activations"
-        description="Standard activation queue. Verify payment, essentials, missed-call forwarding, test activity, and profile completion before go-live."
+        description="Managed activation queue. Verify payment, approved profile, phone-routing evidence, capability readiness, and compliance before go-live."
       />
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -97,10 +101,10 @@ export default async function AdminActivationsPage() {
                 </tr>
               ) : (
                 activations.map((a) => {
-                  const paymentOk = ["active", "trialing", "pending_activation", "past_due"].includes(a.billingStatus ?? "");
-                  const essentialsOk = Boolean(a.profileApproved || (a.profileStrength ?? 0) >= 25);
-                  const forwardingOk = a.endpointStatus === "active";
-                  const testOk = (a.testActivityCount ?? 0) > 0;
+                  const paymentOk = a.paymentReady;
+                  const essentialsOk = a.profileApproved;
+                  const forwardingOk = a.phoneConfigurationReady;
+                  const testOk = a.verificationReady;
                   return (
                     <tr key={a.id}>
                       <td className="font-medium text-slate-900">{a.organizationName}</td>
@@ -111,14 +115,14 @@ export default async function AdminActivationsPage() {
                       </td>
                       <td><ReviewSignal ok={paymentOk} label={a.billingStatus ? titleCase(a.billingStatus) : "Missing"} /></td>
                       <td><ReviewSignal ok={essentialsOk} label={a.profileApproved ? "Approved" : a.profileStrength != null ? `${a.profileStrength}%` : "Missing"} /></td>
-                      <td><ReviewSignal ok={forwardingOk} label={a.endpointAddress ?? "No number"} /></td>
-                      <td><ReviewSignal ok={testOk} label={testOk ? `${a.testActivityCount} event${a.testActivityCount === 1 ? "" : "s"}` : "Pending"} /></td>
+                      <td><ReviewSignal ok={forwardingOk} label={forwardingOk ? a.endpointAddress ?? "Configured" : "Not verified"} /></td>
+                      <td><ReviewSignal ok={testOk} label={`${a.verifiedScenarioCount}/${a.requiredScenarioCount} required`} /></td>
                       <td className="text-slate-700">{a.profileStrength != null ? `${a.profileStrength}%` : "-"}</td>
                       <td className="text-slate-500">
                         {a.go_live_at ? new Date(a.go_live_at).toLocaleDateString() : "-"}
                       </td>
                       <td>
-                        {a.status === "activation_pending" && a.profileId ? (
+                        {a.readyToActivate && a.profileId ? (
                           <div className="flex flex-col gap-1.5">
                             <ActivateRowButton profileId={a.profileId} />
                             {a.profileRevisionId && (

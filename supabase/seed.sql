@@ -301,19 +301,29 @@ set current_revision_id = '31000000-0000-0000-0000-000000000001',
 where id = '30000000-0000-0000-0000-000000000001';
 
 insert into public.subscriptions (
-  id, organization_id, scope, plan_code, status, current_period_start, current_period_end, entitlements
+  id, organization_id, location_id, scope, plan_code, billing_plan_id,
+  status, current_period_start, current_period_end, entitlements
 )
-values (
+select
   '32000000-0000-0000-0000-000000000001',
   '10000000-0000-0000-0000-000000000001',
-  'organization',
-  'ai_front_desk',
+  '20000000-0000-0000-0000-000000000001',
+  plan.scope,
+  plan.plan_code,
+  plan.id,
   'active',
   now(),
   now() + interval '1 month',
   '{"communication_hub":true,"ai_front_desk":true,"ai_business_operations":false,"location_limit":5}'::jsonb
-)
-on conflict (id) do update set status = excluded.status, entitlements = excluded.entitlements;
+from public.billing_plans plan
+where plan.plan_code = 'ai_front_desk_monthly'
+on conflict (id) do update
+set location_id = excluded.location_id,
+    scope = excluded.scope,
+    plan_code = excluded.plan_code,
+    billing_plan_id = excluded.billing_plan_id,
+    status = excluded.status,
+    entitlements = excluded.entitlements;
 
 insert into public.managed_activations (
   id, organization_id, location_id, business_ai_profile_id, profile_revision_id, status,
@@ -479,26 +489,6 @@ values (
   'scheduled',
   650,
   'Prepare intake notes.'
-)
-on conflict (id) do nothing;
-
-insert into public.tasks (
-  id, organization_id, location_id, business_ai_profile_id, lead_id, conversation_id,
-  title, owner_label, assigned_to, due_at, priority, status
-)
-values (
-  '52000000-0000-0000-0000-000000000001',
-  '10000000-0000-0000-0000-000000000001',
-  '20000000-0000-0000-0000-000000000001',
-  '30000000-0000-0000-0000-000000000001',
-  '51000000-0000-0000-0000-000000000001',
-  '50000000-0000-0000-0000-000000000001',
-  'Prepare consultation intake notes',
-  'Front Desk',
-  '00000000-0000-0000-0000-000000000103',
-  now() + interval '1 day',
-  'normal',
-  'open'
 )
 on conflict (id) do nothing;
 

@@ -16,7 +16,7 @@ export function ActivationForm({ profileId, revisionId }: { profileId: string; r
       <input type="hidden" name="profile_id" value={profileId} />
       <input type="hidden" name="revision_id" value={revisionId} />
       <p className="text-sm text-muted-foreground">
-        This activates Standard for the customer. Confirm payment, essentials, missed-call forwarding, test activity, alert delivery, and compliance before marking it live.
+        This activates the location&apos;s entitled services. Confirm payment, profile approval, verified phone-routing evidence, alert delivery, and compliance before marking it live.
       </p>
       <ActionNotice message={state.message} error={state.error} />
       <Button
@@ -25,7 +25,7 @@ export function ActivationForm({ profileId, revisionId }: { profileId: string; r
         className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
       >
         <CheckCircle2 className="h-4 w-4" aria-hidden />
-        {pending ? "Activating..." : "Activate Standard"}
+        {pending ? "Activating..." : "Activate verified setup"}
       </Button>
     </form>
   );

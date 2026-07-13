@@ -10,7 +10,7 @@ export type InboundAnswerReason =
   | "sent"
   | "consent_keyword"
   | "not_entitled"
-  | "no_approved_profile"
+  | "no_active_profile"
   | "escalated"
   | "fallback"
   | "answer_engine_error"
@@ -133,12 +133,12 @@ export async function maybeAnswerInboundSmsWithAi(
 
   const { data: profile } = await supabase
     .from("business_ai_profiles")
-    .select("id,approved_revision_id")
+    .select("id,current_revision_id")
     .eq("location_id", params.locationId)
     .maybeSingle();
 
-  if (!profile?.approved_revision_id) {
-    const noProfileOutcome: InboundAnswerOutcome = { handled: false, reason: "no_approved_profile" };
+  if (!profile?.current_revision_id) {
+    const noProfileOutcome: InboundAnswerOutcome = { handled: false, reason: "no_active_profile" };
     await logAiDecision(supabase, {
       organizationId: params.organizationId,
       locationId: params.locationId,
@@ -155,7 +155,7 @@ export async function maybeAnswerInboundSmsWithAi(
       target_conversation_id: params.conversationId,
       message_body: result.answer,
       business_ai_profile_id: profile.id,
-      profile_revision_id: profile.approved_revision_id,
+      profile_revision_id: profile.current_revision_id,
       confidence: result.confidence,
       provider_name: result.providerName,
       outbound_mode: getSmsOutboundMode(),

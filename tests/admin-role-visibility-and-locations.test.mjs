@@ -78,6 +78,28 @@ test("getAdminActivations still exposes profileRevisionId for the activations-pa
   assert.match(fn, /profileRevisionId: a\.profile_revision_id/);
 });
 
+test("admin activation readiness uses the bound subscription and excludes legacy organization Pro+", async () => {
+  const src = await readSource("lib", "admin", "queries.ts");
+  const fn = extractFunction(src, "getAdminActivations");
+
+  assert.match(fn, /target_subscription_id/);
+  assert.match(fn, /subscription\.id === a\.target_subscription_id/);
+  assert.match(fn, /targetPlan\?\.package === "ai_business_operations"/);
+  assert.match(fn, /targetSubscription\?\.scope === "organization"/);
+  assert.match(fn, /grace_period_ends_at/);
+  assert.match(fn, /item\.verified_at/);
+  assert.match(fn, /evidenceFreshAfter/);
+});
+
+test("profile detail reuses exact queue readiness before rendering ActivationForm", async () => {
+  const src = await readSource("app", "(admin)", "admin", "business-profiles", "[revisionId]", "page.tsx");
+
+  assert.match(src, /getActivationReadinessForAdmin\(revisionId\)/);
+  assert.match(src, /activationReadiness\.readyToActivate/);
+  assert.match(src, /\{canActivate && profile && \(/);
+  assert.doesNotMatch(src, /const canActivate\s*=\s*activation\?\.status === "activation_pending" && Boolean\(profile\)/);
+});
+
 // ─── MULTI-LOCATION: MIGRATION ──────────────────────────────────────────────────
 
 test("create_organization_location requires authentication and owner/admin org role", async () => {

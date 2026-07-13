@@ -183,7 +183,7 @@ test("no runtime read path (get_active_business_ai_profile_revision, sync_ai_kno
   }
 });
 
-test("get_active_business_ai_profile_revision and sync_ai_knowledge_sources only ever read approved_revision_id — confirming the runtime boundary this feature inherits rather than needing to re-implement", async () => {
+test("get_active_business_ai_profile_revision reads only the current approved runtime revision", async () => {
   const sql = await readSource("supabase", "migrations", "202606120010_profile_runtime_separation.sql");
   assert.match(sql, /revision\.id = profile\.current_revision_id/);
   assert.match(sql, /revision\.status = 'approved'/);

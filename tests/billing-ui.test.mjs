@@ -36,9 +36,9 @@ test("customer billing page imports getBillingPlans for plan selector", async ()
   assert.match(src, /getBillingPlans/);
 });
 
-test("customer billing page checks isRealBillingProviderConfigured for manual billing notice", async () => {
+test("customer billing page requires a complete Stripe test catalog before hiding the manual billing notice", async () => {
   const src = await readSource("app", "(customer)", "billing", "page.tsx");
-  assert.match(src, /isRealBillingProviderConfigured/);
+  assert.match(src, /isStripeCheckoutCatalogConfigured/);
 });
 
 test("customer billing page shows manual billing notice when not configured", async () => {
@@ -46,9 +46,9 @@ test("customer billing page shows manual billing notice when not configured", as
   assert.match(src, /managed manually|manual billing|manually/i);
 });
 
-test("customer billing page imports selectPlanAction for plan selection", async () => {
+test("customer billing page uses beginCheckoutAction for plan selection", async () => {
   const src = await readSource("app", "(customer)", "billing", "page.tsx");
-  assert.match(src, /selectPlanAction/);
+  assert.match(src, /beginCheckoutAction/);
 });
 
 test("customer billing page uses getCurrentWorkspace to get org and location ids", async () => {
@@ -263,9 +263,39 @@ test("billing subscriptions exports confirmSubscriptionPayment", async () => {
 
 test("confirmSubscriptionPayment uses admin client (service_role bypass)", async () => {
   const src = await readSource("lib", "billing", "subscriptions.ts");
-  const fnMatch = src.match(/confirmSubscriptionPayment[\s\S]*?^}/m);
   // Function should use createAdminClient, not createClient
   assert.ok(src.includes("confirmSubscriptionPayment"), "function must exist");
+});
+
+test("checkout creation and recovery require an owner or admin", async () => {
+  const action = await readSource("app", "actions", "checkout.ts");
+  const migration = await readSource(
+    "supabase",
+    "migrations",
+    "202607130004_billing_commitment_authorization.sql"
+  );
+  assert.match(action, /\.in\("role", \["owner", "admin"\]\)/);
+  assert.match(action, /\.eq\("organization_id", location\.organization_id\)/);
+  assert.match(action, /\.eq\("organization_id", subscription\.organization_id\)/);
+  assert.match(action, /\.limit\(2\)/);
+  assert.match(migration, /membership\.role in \('owner', 'admin'\)/i);
+  assert.match(migration, /location\.id = p_location_id/i);
+  assert.match(migration, /revoke all on function public\.create_pending_subscription/i);
+});
+
+test("Stripe webhook returns a retryable failure when a billing RPC fails", async () => {
+  const route = await readSource("app", "api", "webhooks", "stripe", "route.ts");
+  assert.match(route, /status !== "pending_activation"[\s\S]*Could not confirm paid Checkout session/);
+  assert.match(route, /status !== "past_due"[\s\S]*Could not start the past-due grace period/);
+  assert.match(route, /Webhook processing failed[\s\S]*status: 500/);
+});
+
+test("Stripe webhook acknowledges already-applied duplicate events without retrying forever", async () => {
+  const route = await readSource("app", "api", "webhooks", "stripe", "route.ts");
+  assert.match(route, /readSubscriptionStatus/);
+  assert.match(route, /status !== "pending_activation"/);
+  assert.match(route, /status !== "past_due"/);
+  assert.match(route, /\["active", "past_due", "paused", "cancelled", "expired"\]\.includes/);
 });
 
 test("billing subscriptions exports reactivateSubscription", async () => {
@@ -344,9 +374,10 @@ test("admin billing page does not require Stripe", async () => {
   assert.doesNotMatch(src, /stripe|STRIPE/i);
 });
 
-test("customer billing page does not require Stripe", async () => {
+test("customer billing page checks hosted catalog readiness without importing the Stripe SDK", async () => {
   const src = await readSource("app", "(customer)", "billing", "page.tsx");
-  assert.doesNotMatch(src, /stripe|STRIPE/i);
+  assert.match(src, /isStripeCheckoutCatalogConfigured/);
+  assert.doesNotMatch(src, /from\s+["']stripe["']|require\(["']stripe["']\)/i);
 });
 
 test("billing queries do not require Stripe", async () => {

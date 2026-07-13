@@ -133,6 +133,18 @@ test("queue_ai_sms_reply enqueues through the same communication_outbox pipeline
   assert.match(fnSrc, /'message\.send_requested'/);
 });
 
+test("database authority binds AI-authored messages to the exact active revision and Pro service", async () => {
+  const sql = await readMigration("active_ai_message_revision_guard");
+  assert.match(sql, /create trigger enforce_active_ai_message_revision/);
+  assert.match(sql, /profile\.current_revision_id = revision\.id/);
+  assert.match(sql, /activation\.active_profile_revision_id = revision\.id/);
+  assert.match(sql, /service\.service_type = 'ai_front_desk'/);
+  assert.match(sql, /service\.status = 'active'/);
+  assert.match(sql, /public\.check_entitlement\([\s\S]*'ai_front_desk'/);
+  assert.match(sql, /AI message provenance is immutable/);
+  assert.match(sql, /AI-authored messages require the exact active profile revision and Pro service/);
+});
+
 // ─── TypeScript orchestration: routing decisions ─────────────────────────────
 
 test("STOP/START bypasses AI before anything else, including the entitlement check", async () => {
@@ -176,10 +188,11 @@ test("answer engine failures are caught and never break inbound SMS processing",
   assert.match(src, /reason: "answer_engine_error"/);
 });
 
-test("a missing approved profile blocks the AI reply instead of queuing with nulls", async () => {
+test("a missing active profile blocks the AI reply instead of using a merely approved candidate", async () => {
   const src = await readSource("lib", "ai-front-desk", "inbound-answer.ts");
-  assert.match(src, /if \(!profile\?\.approved_revision_id\) \{/);
-  assert.match(src, /reason: "no_approved_profile"/);
+  assert.match(src, /if \(!profile\?\.current_revision_id\) \{/);
+  assert.match(src, /reason: "no_active_profile"/);
+  assert.doesNotMatch(src, /profile\?\.approved_revision_id/);
 });
 
 test("every AI routing decision is logged for admin review, regardless of outcome", async () => {
@@ -199,7 +212,7 @@ test("a safe, confident answer queues the AI reply with the generating profile/r
   const src = await readSource("lib", "ai-front-desk", "inbound-answer.ts");
   const queueBlock = src.slice(src.indexOf('rpc("queue_ai_sms_reply"'), src.indexOf('rpc("queue_ai_sms_reply"') + 500);
   assert.match(queueBlock, /business_ai_profile_id: profile\.id/);
-  assert.match(queueBlock, /profile_revision_id: profile\.approved_revision_id/);
+  assert.match(queueBlock, /profile_revision_id: profile\.current_revision_id/);
   assert.match(queueBlock, /confidence: result\.confidence/);
   assert.match(queueBlock, /outbound_mode: getSmsOutboundMode\(\)/);
   assert.match(queueBlock, /allowed_recipients: parseSmsTestAllowlist\(\)/);

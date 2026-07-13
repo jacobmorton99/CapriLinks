@@ -66,7 +66,7 @@ export default async function AiFrontDeskPage() {
   if (!view.entitled) {
     return (
       <div className="page-shell">
-        <PageHeading title="Customer Answering" description="Managed answering support for missed calls and customer messages." />
+        <PageHeading title="Customer Answering" description="Managed AI Receptionist setup using approved business information." />
         <PortalForbiddenState
           title="Customer answering not included"
           description="Your current plan does not include customer answering support. Contact us to add it to your account."
@@ -84,7 +84,7 @@ export default async function AiFrontDeskPage() {
       <div className="flex items-start justify-between gap-4">
         <PageHeading
           title="Customer Answering"
-          description="Managed answering support for missed calls and messages, prepared from your Business AI Profile."
+          description="Managed AI Receptionist setup prepared from your approved Business AI Profile."
         />
         <Badge variant={READINESS_COLORS[view.readiness]}>{READINESS_LABELS[view.readiness]}</Badge>
       </div>
@@ -107,7 +107,7 @@ export default async function AiFrontDeskPage() {
               <CardDescription>
                 {serviceActive
                   ? "Customer answering is active. Our team will be in touch about next steps as new capabilities are reviewed."
-                  : "Our team sets up and activates customer answering after your Standard activation details are approved."}
+                  : "Our team sets up and activates customer answering after your package, profile, routing, and verification details are approved."}
               </CardDescription>
             </div>
           </div>
@@ -121,7 +121,7 @@ export default async function AiFrontDeskPage() {
           <ChecklistRow
             label="Service provisioned"
             complete={serviceProvisioned}
-            detail={serviceProvisioned ? `Status: ${view.service?.status}` : "Our team will provision your service after Standard activation approval."}
+            detail={serviceProvisioned ? `Status: ${view.service?.status}` : "Our team will provision your service after managed activation approval."}
           />
           <ChecklistRow
             label="Business AI Profile approved"

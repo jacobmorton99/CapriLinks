@@ -14,9 +14,21 @@ function getStripe(): Stripe | null {
   return new Stripe(key);
 }
 
-// Confirms payment on our DB subscription, moving it to pending_activation.
-// Called when Stripe reports the checkout session completed successfully.
+async function readSubscriptionStatus(subscriptionId: string): Promise<string | null> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .select("status")
+    .eq("id", subscriptionId)
+    .maybeSingle();
+  if (error) throw new Error(`Could not verify subscription state: ${error.message}`);
+  return data?.status ?? null;
+}
+
+// Confirms payment on our DB subscription only after Checkout reports paid.
+// A completed session can still be unpaid for asynchronous payment methods.
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<void> {
+  if (session.payment_status !== "paid") return;
   const subscriptionId = session.metadata?.subscription_id;
   if (!subscriptionId) return;
 
@@ -24,11 +36,16 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
   const { error } = await supabase.rpc("confirm_subscription_payment", {
     p_subscription_id: subscriptionId
   });
-
-  if (!error) {
-    await createBillingNotifications(subscriptionId, "payment_confirmed");
-    await createBillingEmails(subscriptionId, "payment_confirmed");
+  if (error) {
+    const status = await readSubscriptionStatus(subscriptionId);
+    if (["active", "past_due", "paused", "cancelled", "expired"].includes(status ?? "")) return;
+    if (status !== "pending_activation") {
+      throw new Error(`Could not confirm paid Checkout session: ${error.message}`);
+    }
   }
+
+  await createBillingNotifications(subscriptionId, "payment_confirmed");
+  await createBillingEmails(subscriptionId, "payment_confirmed");
 }
 
 // Starts the 7-day grace period on our DB subscription when a recurring invoice fails.
@@ -53,11 +70,16 @@ async function handleInvoicePaymentFailed(
   const { error } = await supabase.rpc("fail_subscription_payment", {
     p_subscription_id: subscriptionId
   });
-
-  if (!error) {
-    await createBillingNotifications(subscriptionId, "past_due");
-    await createBillingEmails(subscriptionId, "past_due");
+  if (error) {
+    const status = await readSubscriptionStatus(subscriptionId);
+    if (["paused", "cancelled", "expired"].includes(status ?? "")) return;
+    if (status !== "past_due") {
+      throw new Error(`Could not start the past-due grace period: ${error.message}`);
+    }
   }
+
+  await createBillingNotifications(subscriptionId, "past_due");
+  await createBillingEmails(subscriptionId, "past_due");
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -87,6 +109,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     switch (event.type) {
       case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded":
         await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
         break;
       case "invoice.payment_failed":
@@ -94,8 +117,10 @@ export async function POST(request: Request): Promise<NextResponse> {
         break;
     }
   } catch (err) {
-    // Log but still return 200 — prevents Stripe from retrying unrecoverable errors
+    // Return a retryable error until durable event-ledger processing and
+    // reconciliation are implemented; silently acknowledging would lose state.
     console.error(`[stripe-webhook] handler error for ${event.type}:`, err);
+    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });

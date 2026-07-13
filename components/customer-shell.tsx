@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CustomerAccess } from "@/lib/access/customer-gate";
+import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
 import type { WorkspaceOption } from "@/lib/workspace";
 
 // Routes that require an active/past_due subscription.
@@ -37,11 +38,11 @@ const PRODUCT_ROUTES = new Set([
 const ALL_NAV_ITEMS = [
   { href: "/dashboard",           label: "Overview",         icon: LayoutDashboard },
   { href: "/leads",               label: "Leads",            icon: UsersRound },
-  { href: "/tasks",               label: "Tasks",            icon: ListTodo },
+  { href: "/tasks",               label: "Tasks",            icon: ListTodo, packages: ["pro_plus"] },
   { href: "/communication-hub",   label: "Messages",         icon: MessageSquareText },
-  { href: "/ai-front-desk",       label: "Customer Answering", icon: Headset },
-  { href: "/business-ai-profile", label: "Business AI Profile", icon: Building2 },
-  { href: "/activation",          label: "Standard Activation", icon: ClipboardCheck },
+  { href: "/ai-front-desk",       label: "AI Receptionist",  icon: Headset, packages: ["pro", "pro_plus"] },
+  { href: "/business-ai-profile", label: "Teach Your AI",      icon: Building2 },
+  { href: "/activation",          label: "Managed Activation", icon: ClipboardCheck },
   { href: "/notifications",       label: "Notifications",    icon: Bell },
   { href: "/settings",            label: "Settings",         icon: Settings },
   { href: "/billing",             label: "Billing",          icon: CreditCard }
@@ -53,12 +54,6 @@ const NAV_GROUPS = [
   { label: "Managed Setup",       hrefs: ["/business-ai-profile", "/activation"] },
   { label: "Account",             hrefs: ["/notifications", "/settings", "/billing"] }
 ];
-
-const packageLabels: Record<string, string> = {
-  communication_hub:      "Standard",
-  ai_front_desk:          "Standard",
-  ai_business_operations: "Pro+"
-};
 
 export function CustomerShell({
   children,
@@ -73,12 +68,15 @@ export function CustomerShell({
 }) {
   const pathname = usePathname();
   const { current, workspaces } = workspace;
-  const packageName = current.planCode ? packageLabels[current.planCode] ?? current.planCode : "No package";
+  const packageSlug = planSlugFromCode(current.planCode);
+  const packageName = current.planCode ? packageNameFromPlanCode(current.planCode, "Package pending review") : "No package";
 
   const productUnlocked = access.level === "active" || access.level === "past_due";
-  const navItems = ALL_NAV_ITEMS.filter(
-    (item) => !PRODUCT_ROUTES.has(item.href) || productUnlocked
-  );
+  const navItems = ALL_NAV_ITEMS.filter((item) => {
+    const packages = "packages" in item ? item.packages : undefined;
+    return (!PRODUCT_ROUTES.has(item.href) || productUnlocked)
+      && (!packages || (packageSlug !== null && packages.includes(packageSlug)));
+  });
   const navByHref = Object.fromEntries(navItems.map((item) => [item.href, item]));
 
   function NavLink({ item }: { item: (typeof ALL_NAV_ITEMS)[number] }) {

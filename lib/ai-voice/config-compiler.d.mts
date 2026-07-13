@@ -22,6 +22,7 @@ export function computeAssistantConfigFingerprint(params: {
 
 export function compileVapiAssistantConfig(params: {
   revision: PrescreenRevisionLike;
+  planCode: string;
   effectiveCapabilities: string[];
   transferDestination?: string | null;
   masterTemplate: MasterTemplateConfig;

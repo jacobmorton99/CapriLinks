@@ -13,7 +13,7 @@ function formatDate(value: string | null) {
 
 export default async function ProductLayout({ children }: { children: React.ReactNode }) {
   const { current } = await getCurrentWorkspace();
-  const access = await getCustomerAccess(current.organizationId);
+  const access = await getCustomerAccess(current.organizationId, current.locationId);
 
   // No subscription or payment not yet received → show plan selector
   if (access.level === "no_subscription" || access.level === "pending_payment") {

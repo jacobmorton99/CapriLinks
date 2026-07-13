@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { EditTaskForm } from "@/components/task-form";
 import { ActionNotice } from "@/components/action-notice";
@@ -9,6 +9,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPortalDate, formatPortalDateTime, titleCase } from "@/lib/portal/format";
 import { getTaskDetail } from "@/lib/portal/tasks";
+import { planSlugFromCode } from "@/lib/package-identity";
+import { getCurrentWorkspace } from "@/lib/workspace";
 
 const successMessages: Record<string, string> = {
   updated: "Task updated successfully."
@@ -21,6 +23,9 @@ export default async function TaskDetailPage({
   params: Promise<{ taskId: string }>;
   searchParams: Promise<{ success?: string }>;
 }) {
+  const { current } = await getCurrentWorkspace();
+  if (planSlugFromCode(current.planCode) !== "pro_plus") redirect("/forbidden");
+
   const { taskId } = await params;
   const { success } = await searchParams;
   const { task, assignableMembers, auditLogs } = await getTaskDetail(taskId);

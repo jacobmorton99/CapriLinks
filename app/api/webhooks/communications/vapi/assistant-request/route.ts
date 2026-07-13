@@ -56,8 +56,8 @@ export async function POST(request: Request) {
     const fields = extractAssistantRequestFields(body);
     if (!fields) {
       // Payload didn't match any known field path — capture it for
-      // inspection (see parse-webhook.mjs's verify-live TODO) and answer
-      // safely rather than failing the call.
+      // inspection (see parse-webhook.mjs's verify-live TODO), but do not
+      // answer a call whose receiving endpoint cannot be resolved.
       await processVapiCallEvent({
         providerKey,
         providerAccountReference,
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
         payloadDigest,
         sanitizedPayload: body as Record<string, unknown>
       });
-      return NextResponse.json(getFallbackAssistantConfig());
+      return NextResponse.json({ error: "Invalid assistant request identity" }, { status: 400 });
     }
 
     const outcome = await handleVapiAssistantRequest({
@@ -81,6 +81,12 @@ export async function POST(request: Request) {
     });
 
     if (outcome.kind === "assistant") return NextResponse.json(outcome.body);
+    if (outcome.kind === "unavailable") {
+      // Use the same generic 404 shape for missing routes and missing
+      // entitlement. Do not disclose whether a customer/number exists, and
+      // do not turn an unauthorized call into a live fallback assistant.
+      return NextResponse.json({ error: "Voice assistant unavailable" }, { status: 404 });
+    }
     return NextResponse.json(getFallbackAssistantConfig());
   }
 

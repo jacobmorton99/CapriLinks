@@ -227,9 +227,10 @@ test("app/actions/profile.ts catches ProfileIdSidecarError and returns an error 
     "the try/catch around *FromForm must run BEFORE the save RPC call, so a rejected save never touches the database");
 });
 
-test("app/actions/onboarding.ts's single-argument serviceAreasFromForm call is untouched — legacy callers don't need to know about ids", async () => {
+test("onboarding delegates the complete draft to one database transaction instead of constructing identity sidecars", async () => {
   const src = await readSource("app", "actions", "onboarding.ts");
-  assert.match(src, /serviceAreasFromForm\(serviceArea\)/);
+  assert.match(src, /supabase\.rpc\("complete_customer_onboarding_setup"/);
+  assert.doesNotMatch(src, /serviceAreasFromForm|save_business_ai_profile_draft/);
 });
 
 // ─── save_business_ai_profile_draft RPC STORES jsonb AS-IS — NO MIGRATION NEEDED ─

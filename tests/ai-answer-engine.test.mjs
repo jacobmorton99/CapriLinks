@@ -255,6 +255,9 @@ test("answer engine reads only ai_knowledge_sources — never business_ai_profil
   assert.doesNotMatch(src, /\.from\("business_ai_profile_revisions"\)/);
   assert.doesNotMatch(src, /working_revision_id/);
   assert.doesNotMatch(src, /['"]in_review['"]/);
+  assert.match(src, /select\("current_revision_id"\)/);
+  assert.match(src, /row\.profile_revision_id === activeRevisionId/);
+  assert.doesNotMatch(src, /select\("approved_revision_id"\)/);
 });
 
 test("answer engine recomputes display health (staleness-aware) rather than trusting the stored health column", async () => {

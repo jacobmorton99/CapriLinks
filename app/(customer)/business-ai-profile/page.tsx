@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { friendlyRevisionStatus, getCurrentProfileView } from "@/lib/profile";
 
 const successMessages: Record<string, string> = {
-  "profile-created": "Standard activation started. Add the essentials now and improve the profile when ready.",
+  "profile-created": "Managed activation started. Add the essentials now and improve the profile when ready.",
   "draft-created":   "New draft created from the previous version.",
   submitted:         "Profile update submitted for managed review. Our team will take a look and reach out if anything is needed."
 };
@@ -28,22 +28,22 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
     return (
       <>
         <PortalPageHeader
-          title="Business AI Profile"
-          description="Add more business details to improve replies, missed-text handling, routing, and lead context."
+          title="Teach Your AI"
+          description="Build the reviewed Business AI Profile that governs approved replies, intake, routing, and lead context."
         />
         <div className="page-shell-body">
           <ActionNotice message={success ? successMessages[success] : null} />
           <StandardJourneyNav active="profile" />
           <Card className="overflow-hidden">
             <div className="border-b border-[#c7a15d]/20 bg-[#0b0a08] px-5 py-6 text-[#f4efe7]">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Standard Improvement</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Teach Your AI</p>
               <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start your Business AI Profile</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
-                Standard can start with essentials. This profile helps our team improve customer replies, missed-text handling, routing, and lead details over time.
+                Start with the essentials. This reviewed profile becomes the source of truth for every capability approved for this location.
               </p>
             </div>
             <CardHeader>
-              <CardTitle>Improve your Standard setup</CardTitle>
+              <CardTitle>Teach the system how your business works</CardTitle>
               <CardDescription>
                 {editable
                   ? "Add what you know now. You can save a draft, come back later, and submit updates for managed review."
@@ -83,8 +83,8 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
   return (
     <>
         <PortalPageHeader
-        title="Business AI Profile"
-        description="Complete more details to improve the full Standard experience. Essentials and activation live on the Standard Activation page."
+        title="Teach Your AI"
+        description="Improve the Business AI Profile without bypassing review. Phone setup and launch evidence live on Managed Activation."
       />
 
       <div className="page-shell-body">
@@ -169,7 +169,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
             {isDraft && editable && (
               <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3">
                 <p className="text-xs text-slate-400">
-                  <span className="font-semibold text-slate-300">After you submit:</span> Our team reviews your updates, tests your configuration, and reaches out if anything affects activation. Most reviews are completed within 1 to 2 business days.
+                  <span className="font-semibold text-slate-300">After you submit:</span> Our team reviews your updates, tests affected configuration, and reaches out if anything changes the activation path.
                 </p>
               </div>
             )}
@@ -198,7 +198,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
               ))}
             </div>
             <p className="mt-5 text-xs text-[#9b7435]">
-              Most reviews complete within 1 to 2 business days. We&apos;ll contact you if we need anything.
+              We&apos;ll contact you if the review needs clarification or changes the activation path.
             </p>
           </div>
         )}
@@ -210,7 +210,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
             <div>
               <p className="font-semibold text-[#100f0d]">Your Business AI Profile has been approved</p>
               <p className="mt-1 text-sm leading-6 text-[#5d554b]">
-                Our team has reviewed your setup and it&apos;s ready to activate. We&apos;ll be in touch shortly to confirm your activation date and walk through the next step — your setup fee and first month&apos;s subscription will be collected at that time.
+                Our team has reviewed your setup and it&apos;s ready for the activation path. We&apos;ll confirm your order or billing status, phone-routing steps, and required verification before anything goes live.
               </p>
             </div>
           </div>

@@ -34,31 +34,86 @@ const ACCESS_PRIORITY: Record<string, number> = {
   expired:             0
 };
 
-// Returns the effective access level for an organization.
+// Returns the effective access level for one location. Subscription rows are
+// accepted only when their stored plan/scope agrees with the billing catalog
+// and that scope explicitly covers this location. Legacy or ambiguous rows
+// do not grant portal product access.
 // Uses React cache() so multiple server components in the same render pass
-// share one DB round-trip.
+// share the same reads.
 export const getCustomerAccess = cache(
-  async (organizationId: string): Promise<CustomerAccess> => {
+  async (organizationId: string, locationId: string): Promise<CustomerAccess> => {
     try {
       const supabase = createAdminClient();
-      const { data: subs } = await supabase
+      const { data: location, error: locationError } = await supabase
+        .from("locations")
+        .select("id")
+        .eq("id", locationId)
+        .eq("organization_id", organizationId)
+        .maybeSingle();
+      if (locationError || !location) {
+        return { level: "no_subscription", gracePeriodEndsAt: null, isTrialing: false };
+      }
+
+      const { data: subs, error: subscriptionsError } = await supabase
         .from("subscriptions")
-        .select("status, grace_period_ends_at")
+        .select("status, grace_period_ends_at, location_id, scope, plan_code, billing_plan_id")
         .eq("organization_id", organizationId);
+      if (subscriptionsError) throw subscriptionsError;
 
       if (!subs || subs.length === 0) {
         return { level: "no_subscription", gracePeriodEndsAt: null, isTrialing: false };
       }
 
+      const billingPlanIds = Array.from(new Set(subs.map((sub) => sub.billing_plan_id).filter((id): id is string => Boolean(id))));
+      if (billingPlanIds.length === 0) {
+        return { level: "no_subscription", gracePeriodEndsAt: null, isTrialing: false };
+      }
+
+      const { data: plans, error: plansError } = await supabase
+        .from("billing_plans")
+        .select("id, plan_code, scope, package")
+        .in("id", billingPlanIds);
+      if (plansError) throw plansError;
+
+      const planById = new Map((plans ?? []).map((plan) => [plan.id, plan]));
+      const applicableSubscriptions = subs.filter((subscription) => {
+        if (!subscription.billing_plan_id) return false;
+        const plan = planById.get(subscription.billing_plan_id);
+        if (!plan || plan.plan_code !== subscription.plan_code || plan.scope !== subscription.scope) return false;
+        if (subscription.scope === "organization" && plan.package === "ai_business_operations") return false;
+        if (subscription.scope === "location") return subscription.location_id === locationId;
+        return subscription.scope === "organization" && subscription.location_id === null;
+      });
+
+      if (applicableSubscriptions.length === 0) {
+        return { level: "no_subscription", gracePeriodEndsAt: null, isTrialing: false };
+      }
+
       // Find the subscription with the best access priority
-      const best = subs.reduce((prev, curr) => {
-        const prevScore = ACCESS_PRIORITY[prev.status] ?? -1;
-        const currScore = ACCESS_PRIORITY[curr.status] ?? -1;
+      const accessScore = (subscription: (typeof applicableSubscriptions)[number]) => {
+        if (
+          subscription.status === "past_due" &&
+          (!subscription.grace_period_ends_at || new Date(subscription.grace_period_ends_at).getTime() <= Date.now())
+        ) {
+          return ACCESS_PRIORITY.suspended;
+        }
+        return ACCESS_PRIORITY[subscription.status] ?? -1;
+      };
+      const best = applicableSubscriptions.reduce((prev, curr) => {
+        const prevScore = accessScore(prev);
+        const currScore = accessScore(curr);
         return currScore > prevScore ? curr : prev;
       });
 
       const bestStatus = best.status as string;
       const isTrialing  = bestStatus === "trialing";
+
+      if (
+        bestStatus === "past_due" &&
+        (!best.grace_period_ends_at || new Date(best.grace_period_ends_at).getTime() <= Date.now())
+      ) {
+        return { level: "suspended", gracePeriodEndsAt: best.grace_period_ends_at ?? null, isTrialing: false };
+      }
 
       // Trialing = legacy trial accounts with full access
       if (isTrialing) {
@@ -79,10 +134,9 @@ export const getCustomerAccess = cache(
         isTrialing: false
       };
     } catch {
-      // On DB failure, fail open for trialing/active customers to avoid
-      // locking out users during an outage. Products themselves will
-      // return empty data; the gate is a UX guardrail, not a security boundary.
-      return { level: "active", gracePeriodEndsAt: null, isTrialing: false };
+      // Unknown database state cannot prove this location has a valid package.
+      // Fail closed; RLS remains authoritative for every downstream query too.
+      return { level: "no_subscription", gracePeriodEndsAt: null, isTrialing: false };
     }
   }
 );

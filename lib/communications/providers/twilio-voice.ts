@@ -47,4 +47,4 @@ export function normalizeTwilioMissedCall(fields: TwilioVoiceWebhookFields): Mis
 }
 
 export const MISSED_CALL_TWIML =
-  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say>Sorry we missed your call. We'll send you a text shortly. Thank you.</Say><Hangup/></Response>";
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say>Sorry we missed your call. Your call has been received. Thank you.</Say><Hangup/></Response>";

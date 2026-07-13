@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { OnboardingForm } from "@/components/onboarding-form";
+import { getCurrentWorkspace } from "@/lib/workspace";
 
 const PACKAGE_LABELS: Record<string, string> = {
   standard: "Standard",
@@ -25,11 +27,11 @@ const FLOW = [
   },
   {
     label: "Payment",
-    detail: "Starts activation, setup review, and the first month."
+    detail: "Confirms the order and starts managed activation."
   },
   {
-    label: "Standard Activation",
-    detail: "Connect missed-call forwarding and place a quick test call."
+    label: "Managed Activation",
+    detail: "Identify the phone environment, connect the reviewed route, and complete voice evidence."
   }
 ];
 
@@ -43,6 +45,9 @@ export default async function OnboardingPage({
   searchParams: Promise<{ plan?: string }>;
 }) {
   const { plan } = await searchParams;
+  if (plan === "pro_plus") redirect("/contact?interest=pro_plus");
+  const { current } = await getCurrentWorkspace({ required: false });
+  if (current) redirect("/billing");
   const selectedPackage = normalizePackage(plan);
   const packageLabel = PACKAGE_LABELS[selectedPackage];
 

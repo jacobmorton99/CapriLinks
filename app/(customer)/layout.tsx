@@ -10,7 +10,7 @@ export default async function CustomerLayout({ children }: { children: React.Rea
   const { data: { user } } = await supabase.auth.getUser();
 
   const [access, unreviewedCount] = await Promise.all([
-    getCustomerAccess(workspace.current.organizationId),
+    getCustomerAccess(workspace.current.organizationId, workspace.current.locationId),
     user
       ? getUnreviewedNotificationCount(workspace.current.locationId, user.id)
       : Promise.resolve(0)

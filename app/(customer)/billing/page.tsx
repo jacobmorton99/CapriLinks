@@ -1,13 +1,15 @@
 import { AlertCircle, CheckCircle2, Clock3, CreditCard, FileText, Package } from "lucide-react";
 
-import { beginCheckoutAction } from "@/app/actions/checkout";
+import { beginCheckoutAction, resumeCheckoutAction } from "@/app/actions/checkout";
 import { PortalPageHeader } from "@/components/portal-page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getBillingPlans, getOrgInvoices, getOrgSubscriptions, isRealBillingProviderConfigured } from "@/lib/billing";
+import { getBillingPlans, getOrgInvoices, getOrgSubscriptions } from "@/lib/billing";
+import { isStripeCheckoutCatalogConfigured } from "@/lib/billing/stripe-checkout";
 import { formatPortalDate } from "@/lib/portal/format";
+import { packageNameFromPlanCode } from "@/lib/package-identity";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
 // Legacy manual action remains available as selectPlanAction in app/actions/billing.ts;
@@ -47,7 +49,7 @@ const PACKAGE_LABELS: Record<string, string> = {
 };
 
 function normalizePackage(value: string | undefined) {
-  return value && value in PACKAGE_LABELS ? value : null;
+  return value && ["standard", "pro"].includes(value) ? value : null;
 }
 
 const PACKAGE_TO_BILLING_PACKAGE: Record<string, string> = {
@@ -66,7 +68,7 @@ export default async function BillingPage({
 }: {
   searchParams: Promise<{ plan?: string; setup?: string; payment?: string }>;
 }) {
-  const { plan, setup } = await searchParams;
+  const { plan, setup, payment } = await searchParams;
   const selectedPackage = normalizePackage(plan);
   const selectedLabel = selectedPackage ? PACKAGE_LABELS[selectedPackage] : null;
   const { current } = await getCurrentWorkspace();
@@ -76,9 +78,12 @@ export default async function BillingPage({
     getBillingPlans()
   ]);
 
-  const billedSubs  = subscriptions.filter((s) => s.billingPlanId !== null);
+  const billedSubs  = subscriptions.filter(
+    (s) => s.billingPlanId !== null
+      && (s.scope === "organization" || s.locationId === current.locationId)
+  );
   const activeSubs  = billedSubs.filter((s) => ["active", "past_due", "pending_payment", "pending_activation"].includes(s.status));
-  const manualMode  = !isRealBillingProviderConfigured();
+  const manualMode  = !isStripeCheckoutCatalogConfigured();
 
   const locationPlans = plans.filter((p) => p.scope === "location");
   const orgPlans      = plans.filter((p) => p.scope === "organization");
@@ -89,11 +94,29 @@ export default async function BillingPage({
       <PortalPageHeader
         title={selectedLabel && setup === "ready" ? `${selectedLabel} Payment` : "Billing"}
         description={selectedLabel && setup === "ready"
-          ? `Your payment starts the ${selectedLabel} activation process. After payment, you'll connect missed-call forwarding and complete a quick test call.`
+          ? `Your confirmed order starts the ${selectedLabel} activation process. Phone routing and required evidence are reviewed before go-live.`
           : "Subscription status, billing history, and package management."}
       />
 
       <div className="page-shell-body">
+        {(payment === "cancelled" || payment === "retry") && (
+          <Card className="border-amber-200 bg-amber-50">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 text-amber-600" />
+                <CardTitle className="text-sm font-medium text-amber-800">
+                  {payment === "cancelled" ? "Checkout was not completed" : "Checkout needs another attempt"}
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-amber-700">
+                No payment has been confirmed. Your pending package remains available below so you can safely resume checkout.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
         {selectedLabel && setup === "ready" && (
           <Card className="overflow-hidden border-[#c7a15d]/30 bg-[#0b0a08] text-[#f4efe7]">
             <CardContent className="grid gap-5 p-6 lg:grid-cols-[1fr_0.75fr] lg:items-center">
@@ -101,15 +124,15 @@ export default async function BillingPage({
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Review complete</p>
                 <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start {selectedLabel} activation.</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
-                  Your setup is ready to start. Checkout charges the setup fee and first month, then sends you to Standard Activation for forwarding and test-call steps.
+                  Your setup is ready to start. The payment path confirms the applicable recurring price, one-time setup fee, and timing before sending you to managed activation.
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
                 <p className="text-sm font-semibold text-white">After payment</p>
                 <div className="mt-3 space-y-2 text-sm text-[#b8afa2]">
-                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Connect missed-call forwarding</p>
-                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Place a quick test call</p>
-                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Our team reviews and activates</p>
+                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Confirm the original number and phone environment</p>
+                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Follow the reviewed routing and rollback path</p>
+                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Complete evidence review before activation</p>
                 </div>
               </div>
             </CardContent>
@@ -126,8 +149,7 @@ export default async function BillingPage({
             </CardHeader>
             <CardContent>
               <p className="text-sm text-amber-700">
-                Payment processing is handled directly by the platform team. Contact your account manager
-                for payment questions or to update billing information.
+                Hosted checkout is not fully configured for the active package catalog. Pending payments are handled directly by the platform team; contact your account manager for payment questions or updates.
               </p>
             </CardContent>
           </Card>
@@ -140,7 +162,7 @@ export default async function BillingPage({
               <span className="block h-4 w-0.5 rounded-full bg-[#b58d45]" aria-hidden />
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Current Subscriptions</h2>
-                <p className="text-sm text-slate-500">Active and pending packages for your organization.</p>
+                <p className="text-sm text-slate-500">Packages that apply to this location, plus any explicit organization-scoped package.</p>
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
@@ -162,7 +184,7 @@ export default async function BillingPage({
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2">
                           <Package className="h-4 w-4 text-primary" aria-hidden />
-                          <CardTitle className="text-base">{sub.plan?.name ?? titleCase(sub.planCode)}</CardTitle>
+                          <CardTitle className="text-base">{packageNameFromPlanCode(sub.planCode, "Package")}</CardTitle>
                         </div>
                         <StatusBadge value={titleCase(sub.status)} />
                       </div>
@@ -202,6 +224,14 @@ export default async function BillingPage({
                         <p className="text-xs font-medium text-amber-600">
                           Grace period ends {formatPortalDate(sub.gracePeriodEndsAt)}
                         </p>
+                      )}
+                      {sub.status === "pending_payment" && !manualMode && (
+                        <form action={resumeCheckoutAction}>
+                          <input type="hidden" name="subscriptionId" value={sub.id} />
+                          <Button type="submit" size="sm" className="w-full">
+                            Resume secure checkout
+                          </Button>
+                        </form>
                       )}
                     </CardContent>
                   </Card>
@@ -250,7 +280,7 @@ export default async function BillingPage({
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Choose a Package</h2>
                 <p className="text-sm text-slate-500">
-                  Select a package to start payment. Your setup fee and first month begin the activation process.
+                  Select a package to review the available payment path. Applicable recurring and one-time charges are shown before confirmation.
                 </p>
               </div>
             </div>
@@ -268,7 +298,7 @@ export default async function BillingPage({
                     >
                       <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#b58d45] via-[#d8b46f] to-[#b58d45]" aria-hidden />
                       <CardHeader>
-                        <CardTitle className="text-base">{plan.name}</CardTitle>
+                        <CardTitle className="text-base">{packageNameFromPlanCode(plan.planCode, "Package")}</CardTitle>
                         <CardDescription>
                           {formatCents(plan.recurringPriceCents)} / {plan.billingInterval}
                           {plan.activationFeeCents > 0 && (
@@ -283,13 +313,13 @@ export default async function BillingPage({
                           {planMatchesSelected(plan, selectedPackage) && <Badge variant="warning">Selected setup</Badge>}
                         </div>
                         <p className="mb-4 text-sm leading-6 text-muted-foreground">
-                          Payment starts activation: setup fee, first month, forwarding connection, and test-call review.
+                          A confirmed order starts managed activation. Phone routing, capability checks, and required evidence are reviewed separately before go-live.
                         </p>
                         <form action={beginCheckoutAction}>
                           <input type="hidden" name="planId"     value={plan.id} />
                           <input type="hidden" name="locationId" value={current.locationId} />
                           <Button type="submit" size="sm" className="w-full">
-                            Start {plan.name} Activation
+                            Start {packageNameFromPlanCode(plan.planCode, "Package")} Activation
                           </Button>
                         </form>
                       </CardContent>
@@ -312,7 +342,7 @@ export default async function BillingPage({
                     >
                       <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#b58d45] via-[#d8b46f] to-[#b58d45]" aria-hidden />
                       <CardHeader>
-                        <CardTitle className="text-base">{plan.name}</CardTitle>
+                        <CardTitle className="text-base">{packageNameFromPlanCode(plan.planCode, "Package")}</CardTitle>
                         <CardDescription>
                           {formatCents(plan.recurringPriceCents)} / {plan.billingInterval}
                           {plan.activationFeeCents > 0 && (
@@ -327,12 +357,12 @@ export default async function BillingPage({
                           {planMatchesSelected(plan, selectedPackage) && <Badge variant="warning">Selected setup</Badge>}
                         </div>
                         <p className="mb-4 text-sm leading-6 text-muted-foreground">
-                          Payment starts activation: setup fee, first month, forwarding connection, and test-call review.
+                          A confirmed order starts managed activation. Scope, location coverage, and required evidence are reviewed separately before go-live.
                         </p>
                         <form action={beginCheckoutAction}>
                           <input type="hidden" name="planId" value={plan.id} />
                           <Button type="submit" size="sm" className="w-full">
-                            Start {plan.name} Activation
+                            Start {packageNameFromPlanCode(plan.planCode, "Package")} Activation
                           </Button>
                         </form>
                       </CardContent>

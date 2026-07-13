@@ -20,7 +20,7 @@ export function ActivateRowButton({ profileId }: { profileId: string }) {
         className="bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
       >
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-        {pending ? "Activating..." : "Activate Standard"}
+        {pending ? "Activating..." : "Activate verified setup"}
       </Button>
     </form>
   );

@@ -6,6 +6,7 @@ import { CheckCircle2, Save, ShieldCheck } from "lucide-react";
 import { saveLaunchConfirmationsAction, type ProfileActionState } from "@/app/actions/profile";
 import { ActionNotice } from "@/components/action-notice";
 import { Button } from "@/components/ui/button";
+import { planSlugFromCode } from "@/lib/package-identity";
 import type { ProfileRevisionView } from "@/lib/profile";
 
 const initialState: ProfileActionState = { message: "", error: false };
@@ -14,8 +15,9 @@ function confirmed(revision: ProfileRevisionView, phrase: string) {
   return revision.communicationRules.some((rule) => rule.toLowerCase().includes(phrase));
 }
 
-export function LaunchConfirmationsForm({ revision }: { revision: ProfileRevisionView }) {
+export function LaunchConfirmationsForm({ revision, planCode }: { revision: ProfileRevisionView; planCode?: string | null }) {
   const [state, action, pending] = useActionState(saveLaunchConfirmationsAction, initialState);
+  const isStandard = planSlugFromCode(planCode) === "standard";
 
   return (
     <form action={action} className="space-y-3 rounded-lg border border-[#d7cbbb] bg-white/70 p-4">
@@ -26,9 +28,11 @@ export function LaunchConfirmationsForm({ revision }: { revision: ProfileRevisio
       </div>
       <div className="space-y-1">
         <ConfirmBox
-          name="missed_call_follow_up"
-          defaultChecked={confirmed(revision, "missed-call follow-up confirmed")}
-          label="Yes, I want CapriLinks to capture missed-call opportunities and trigger follow-up alerts."
+          name="phone_routing_authorized"
+          defaultChecked={confirmed(revision, "reviewed phone routing authorized") || confirmed(revision, "missed-call follow-up confirmed")}
+          label={isStandard
+            ? "Yes, I authorize the reviewed route to capture calls after my team does not answer."
+            : "Yes, I authorize the reviewed live-answering or overflow route for this location."}
         />
         <ConfirmBox
           name="phone_authorization"
