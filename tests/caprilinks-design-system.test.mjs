@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -40,6 +41,24 @@ test("official logo system exposes numbered application assignments", async () =
   assert.match(customerShell, /variant="minimal"/);
   assert.match(adminShell, /variant="horizontal"/);
   assert.match(adminShell, /variant="minimal"/);
+});
+
+test("homepage uses the exact approved 626 by 220 horizontal PNG", async () => {
+  const [asset, component, shell] = await Promise.all([
+    readFile(new URL("../public/brand/caprilinks-horizontal-lockup-v1.png", import.meta.url)),
+    source("components/brand/CapriLinksHorizontalLogo.tsx"),
+    source("components/public-shell.tsx")
+  ]);
+  assert.equal(
+    createHash("sha256").update(asset).digest("hex"),
+    "6957b51dea76f808a44c8c299f3297508374a64761ef1b23d33a10092752946d"
+  );
+  assert.match(component, /width=\{626\}/);
+  assert.match(component, /height=\{220\}/);
+  assert.match(component, /unoptimized/);
+  assert.match(component, /object-contain/);
+  assert.doesNotMatch(component, /object-cover|\bfill\b|filter|opacity|mix-blend|mask/);
+  assert.match(shell, /homepage \? \([\s\S]*?<CapriLinksHorizontalLogo \/>[\s\S]*?: \([\s\S]*?<CapriLinksLogo/);
 });
 
 test("homepage preserves the approved rounded editorial geometry", async () => {

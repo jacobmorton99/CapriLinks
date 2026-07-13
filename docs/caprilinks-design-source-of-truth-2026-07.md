@@ -19,6 +19,8 @@ The shared implementation is `components/caprilinks-logo.tsx`. Reusable static a
 | 03 Icon variations | Mobile headers, favicons, compact controls, app surfaces | `minimal`, `app-icon`, `filled-icon`, `outline-icon`, or `circle-icon` |
 | 05 Monochrome versions | Single-color production constraints only | `monochrome` with white, gray, or black tone |
 
+The homepage navigation is a locked raster placement. It must render `public/brand/caprilinks-horizontal-lockup-v1.png` directly through `components/brand/CapriLinksHorizontalLogo.tsx`. The approved file is PNG, `626 × 220`, and has SHA-256 `6957b51dea76f808a44c8c299f3297508374a64761ef1b23d33a10092752946d`. It must retain its baked black background, complete canvas, vertical divider, tagline, and bottom rule; it must never be redrawn, cropped, filtered, stretched, or enlarged beyond 626 CSS pixels.
+
 The corporate tagline is **CONNECTIONS THAT ELEVATE**. It belongs to the formal brand lockup. The homepage product message is **AI WORKERS BUILT AROUND HOW YOUR BUSINESS RUNS.** These phrases have distinct jobs and must not be substituted for one another.
 
 Do not use the deprecated `public/images/caprilinks-logo-mark.png` on active surfaces. Do not improvise a new monogram, recolor the mark outside the approved tones, stretch it, add unapproved effects, or separate the lockup elements into a different composition.

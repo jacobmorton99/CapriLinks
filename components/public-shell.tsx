@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Menu } from "lucide-react";
 
+import { CapriLinksHorizontalLogo } from "@/components/brand/CapriLinksHorizontalLogo";
 import { CapriLinksLogo } from "@/components/caprilinks-logo";
 import { Button } from "@/components/ui/button";
 
@@ -17,8 +18,12 @@ export function PublicNav({ homepage = false }: { homepage?: boolean }) {
       </a>
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#060606]/[0.92] text-[#f5f5f1] backdrop-blur-xl">
       <div className="mx-auto grid min-h-20 w-full max-w-[1632px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-7 lg:px-9">
-        <Link href="/" className="justify-self-start rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
-          <CapriLinksLogo variant="horizontal" tone="gold" size="md" />
+        <Link href="/" className="block w-full max-w-[200px] justify-self-start rounded-sm sm:max-w-[220px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
+          {homepage ? (
+            <CapriLinksHorizontalLogo />
+          ) : (
+            <CapriLinksLogo variant="horizontal" tone="gold" size="md" />
+          )}
         </Link>
         <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
           <Link className="text-[0.78rem] font-medium text-[#aaa7a0] transition hover:text-[#f5f5f1]" href={anchor("solutions")}>Solutions</Link>
