@@ -42,8 +42,8 @@ export default function ContactPage() {
               We are here when you need us.
             </h1>
             <p className="mt-6 text-base leading-8 text-[#cfc6b8]">
-              Reach out with questions about setup, your account, or the platform. We respond to all
-              inquiries within one business day.
+              Reach out with questions about setup, your account, or the platform. Our team will route
+              your message to the right person and follow up as soon as possible.
             </p>
           </div>
         </div>

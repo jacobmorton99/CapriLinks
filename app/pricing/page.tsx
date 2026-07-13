@@ -6,43 +6,37 @@ import { Button } from "@/components/ui/button";
 import { ROICalculator } from "@/components/roi-calculator";
 import { pricingPlans } from "@/lib/site-data";
 
-const planSlugs: Record<string, string> = {
-  Standard: "standard",
-  Pro: "pro",
-  "Pro+": "pro_plus"
-};
-
 const afterPaymentSteps = [
-  "Your setup fee and first month are charged.",
-  "You connect missed-call forwarding and place a quick test call.",
+  "Your order confirms the recurring price, any one-time setup fee, and payment timing.",
+  "You confirm your approved business details, call path, and team contacts.",
   "Our team reviews your setup and confirms activation.",
-  "Your system goes live and you can keep improving your Business AI Profile."
+  "You complete a guided test before the approved experience goes live."
 ];
 
 const faqs = [
   {
     question: "Is the setup fee one-time?",
-    answer: "Yes. The setup fee is charged once, at checkout, and covers configuration, number provisioning, and managed activation. It never repeats."
+    answer: "The setup fee shown for a package is a one-time fee for that activation. Your order summary confirms the exact charge and timing before you authorize payment; separately scoped custom work is confirmed in writing."
   },
   {
     question: "When does my monthly billing start?",
-    answer: "Your first month is charged alongside the setup fee at checkout. Monthly billing then continues on the same date every month."
+    answer: "Your order or hosted checkout shows the subscription start date and billing schedule before you confirm payment. Managed activation and technical verification remain separate from carrier timing."
   },
   {
     question: "What happens right after I pay?",
-    answer: "Payment unlocks your activation checklist: confirming your alert contact, connecting missed-call forwarding, and placing a test call. Our team reviews everything before your system goes live."
+    answer: "You confirm your team contacts and phone environment, follow a reviewed routing path, and complete the required call, notification, lead, and rollback checks. Our team reviews the evidence before anything goes live."
   },
   {
     question: "Can I upgrade or downgrade later?",
-    answer: "Yes. You can move between Standard, Pro, and Pro+ as your needs change. Reach out and our team will handle the transition."
+    answer: "Contact support to review a package change. The available path, timing, and any setup work depend on your current configuration and the package being requested."
   },
   {
     question: "Is this a contract, or month-to-month?",
-    answer: "Billing is month-to-month. There is no long-term contract required to get started."
+    answer: "The prices above are monthly package prices. Your confirmed order and the applicable Terms of Service state the service term, billing schedule, and any package-specific conditions before you commit."
   },
   {
     question: "Can I cancel?",
-    answer: "Yes, you can cancel your subscription at any time from your billing page. The setup fee is non-refundable once activation work has started."
+    answer: "Contact support to request a plan change or cancellation. Any billing change follows the applicable Terms of Service and your confirmed order."
   }
 ];
 
@@ -75,13 +69,15 @@ export default function PricingPage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid gap-5 lg:grid-cols-3">
             {pricingPlans.map((plan) => (
-              <article key={plan.name} className="flex min-h-full flex-col border border-[#d7cbbb] bg-[#f6f0e6] p-6">
+              <article key={plan.slug} className="flex min-h-full flex-col border border-[#d7cbbb] bg-[#f6f0e6] p-6">
                 <h2 className="font-serif text-2xl font-semibold">{plan.name}</h2>
                 <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.description}</p>
                 <div className="mt-6 border-y border-[#d7cbbb] py-5">
-                  <p className="text-4xl font-semibold tracking-tight">{plan.monthly}</p>
+                  <p className="text-4xl font-semibold tracking-tight">
+                    {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly}
+                  </p>
                   <p className="mt-1 text-sm text-[#7d7469]">
-                    {plan.setup} one-time{plan.selfServe ? ", charged at signup" : ", set up on your call"}
+                    {plan.setup} one-time{plan.selfServe ? ", confirmed before payment" : ", scoped on your call"}
                   </p>
                 </div>
                 <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What&apos;s included</p>
@@ -95,7 +91,7 @@ export default function PricingPage() {
                 </ul>
                 <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
                   {plan.selfServe ? (
-                    <Link href={`/setup?plan=${planSlugs[plan.name]}`}>
+                    <Link href={`/setup?plan=${plan.slug}`}>
                       Start {plan.name} Setup
                       <ArrowRight className="h-4 w-4" aria-hidden />
                     </Link>

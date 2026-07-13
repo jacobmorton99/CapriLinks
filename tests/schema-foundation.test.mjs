@@ -141,7 +141,7 @@ test("profile vertical slice enforces review and activation state", async () => 
   assert.match(migration, /location_membership\.user_id = auth\.uid\(\)/i);
 });
 
-test("package names use the three customer products", async () => {
+test("customer package names use Standard, Pro, and Pro+", async () => {
   const sources = await Promise.all([
     readFile(path.join(root, "lib", "types.ts"), "utf8"),
     readFile(path.join(root, "lib", "sample-data.ts"), "utf8"),
@@ -149,9 +149,9 @@ test("package names use the three customer products", async () => {
   ]);
   const text = sources.join("\n");
   assert.doesNotMatch(text, /"Foundation"|"Growth"|"Scale"/);
-  assert.match(text, /Communication Hub/);
-  assert.match(text, /AI Front Desk/);
-  assert.match(text, /AI Business Operations/);
+  assert.match(text, /Standard/);
+  assert.match(text, /Pro/);
+  assert.match(text, /Pro\+/);
 });
 
 test("database RLS test suite covers tenant roles and profile transitions", async () => {

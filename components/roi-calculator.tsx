@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 function InputField({
   label,
@@ -19,14 +19,16 @@ function InputField({
   min?: number;
   max?: number;
 }) {
+  const inputId = useId();
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7d7469]">{label}</span>
+      <label htmlFor={inputId} className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7d7469]">{label}</label>
       <div className="flex items-center border border-[#c7a15d]/20 bg-[#0b0a08]">
         {prefix && (
           <span className="border-r border-[#c7a15d]/20 px-4 py-3.5 text-sm text-[#7d7469]">{prefix}</span>
         )}
         <input
+          id={inputId}
           type="number"
           min={min}
           max={max}
@@ -53,12 +55,12 @@ export function ROICalculator() {
   const [missedPct, setMissedPct] = useState(20);
   const [closeRate, setCloseRate] = useState(35);
 
-  const { monthlyRisk, recoveredJobs } = useMemo(() => {
+  const { monthlyRisk, estimatedMissedJobs } = useMemo(() => {
     const missedPerMonth = callsPerWeek * (missedPct / 100) * 4.33;
     const jobs = missedPerMonth * (closeRate / 100);
     return {
       monthlyRisk: Math.round(jobs * jobValue),
-      recoveredJobs: Math.round(jobs * 10) / 10
+      estimatedMissedJobs: Math.round(jobs * 10) / 10
     };
   }, [jobValue, callsPerWeek, missedPct, closeRate]);
 
@@ -119,14 +121,9 @@ export function ROICalculator() {
             <div className="mt-6 space-y-3 border-t border-[#c7a15d]/12 pt-5">
               <p className="text-sm leading-6 text-[#b8afa2]">
                 Based on your inputs, approximately{" "}
-                <span className="font-semibold text-[#f4efe7]">{recoveredJobs} jobs per month</span>{" "}
+                <span className="font-semibold text-[#f4efe7]">{estimatedMissedJobs} jobs per month</span>{" "}
                 may not be getting captured or followed up on.
               </p>
-              {jobValue > 0 && monthlyRisk > 0 && (
-                <p className="text-sm leading-6 text-[#b8afa2]">
-                  One recovered job at {fmt(jobValue)} often covers several months of the system.
-                </p>
-              )}
             </div>
           </div>
         </div>

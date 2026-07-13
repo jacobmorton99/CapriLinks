@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 const setupSteps = [
   {
     number: "01",
-    title: "Tell us how the business works",
-    description: "We collect the services, hours, locations, contact preferences, and customer situations your team handles every day."
+    title: "Teach Your AI",
+    description: "Build the reviewed Business AI Profile with services, hours, locations, policies, people, and rules."
   },
   {
     number: "02",
@@ -17,23 +17,23 @@ const setupSteps = [
   },
   {
     number: "03",
-    title: "Review the customer paths",
-    description: "We map what should happen when a call, text, form, or message comes in and who needs to know about it."
+    title: "Identify the phone environment",
+    description: "We determine whether the number uses mobile, landline, cable or fiber, cloud phone, PBX, or another setup before selecting instructions."
   },
   {
     number: "04",
-    title: "Configure alerts and handoffs",
-    description: "The right people get notified based on request type, urgency, location, service area, and follow-up needs."
+    title: "Connect the existing number",
+    description: "Your current number stays public. A supported no-answer, conditional, cloud-phone, PBX, or SIP rule routes calls to a hidden CapriLinks destination."
   },
   {
     number: "05",
-    title: "Test before activation",
-    description: "We review the setup, test the customer experience, and adjust the details before your team relies on it."
+    title: "Test voice before activation",
+    description: "We verify the applicable no-answer, busy, unreachable, caller-ID, voicemail, notification, lead, disclosure, and rollback paths."
   },
   {
     number: "06",
-    title: "Start organized",
-    description: "Once activated, customer requests are captured, assigned, and followed through with clearer visibility."
+    title: "Activate proven capabilities",
+    description: "Voice and team alerts can go live when verified. Outbound SMS remains separate and may wait on carrier approval."
   }
 ];
 
@@ -108,7 +108,7 @@ export default function HowItWorksPage() {
       <section className="border-y border-[#c7a15d]/10 bg-[#080807]">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-3 lg:px-8">
           {[
-            ["Customer requests", "Calls, texts, messages, and forms are treated as business work that needs capture, routing, and follow-up."],
+            ["Customer requests", "Missed calls and supported messages are treated as business work that needs capture, routing, and follow-up."],
             ["Team alerts", "The right team members know what happened, why it matters, and what needs attention next."],
             ["Activation support", "Your setup is reviewed and tested before it becomes part of the customer experience."]
           ].map(([title, description]) => (

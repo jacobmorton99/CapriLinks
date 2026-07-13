@@ -5,37 +5,12 @@ import { PublicPage } from "@/components/public-shell";
 import { Button } from "@/components/ui/button";
 import { pricingPlans } from "@/lib/site-data";
 
-const planDetails = [
-  {
-    name: "Standard",
-    slug: "standard",
-    bestFor: "Local businesses that need missed calls and new requests captured without adding complexity.",
-    helpsWith: "Busy phones, after-hours requests, missed-call lead capture, and simple team alerts.",
-    outcome: "A faster path from missed call to saved lead and team follow-up.",
-    includes: ["Missed-call capture", "Lead alerts", "Missed-text handling", "Customer follow-up", "Managed Standard activation"],
-    highlight: false
-  },
-  {
-    name: "Pro",
-    slug: "pro",
-    bestFor: "Busier teams that need cleaner qualification, scheduling support, and customer handoffs.",
-    helpsWith: "More detailed requests, lead routing, appointment intent, and escalation rules.",
-    outcome: "More structured follow-up from first contact to the right next step.",
-    includes: ["Everything in Standard", "AI Front Desk customer question handling", "Scheduling requests", "Lead routing", "Escalation support"],
-    highlight: true
-  },
-  {
-    name: "Pro+",
-    slug: "pro_plus",
-    bestFor: "Growing businesses with more locations, team roles, or operational follow-up needs.",
-    helpsWith: "Workflow organization, reporting, priority support, and advanced routing logic.",
-    outcome: "A more complete operating layer for customer conversations and follow-up.",
-    includes: ["Everything in Pro", "Task organization", "Operational reporting", "Priority support", "Advanced routing rules"],
-    highlight: false
-  }
+const shared = [
+  "Managed review before activation",
+  "Business-approved responses and rules",
+  "Team contacts and reviewed escalation rules",
+  "Capability-specific testing before go-live"
 ];
-
-const shared = ["Setup review before activation", "Calls, texts, forms, and messages organized", "Team alerts and handoff rules", "Support as your setup goes live"];
 
 export default function PackagesPage() {
   return (
@@ -69,33 +44,35 @@ export default function PackagesPage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid gap-5 lg:grid-cols-3">
             {pricingPlans.map((plan) => {
-              const detail = planDetails.find((item) => item.name === plan.name)!;
+              const highlight = plan.slug === "pro";
 
               return (
                 <article
-                  key={plan.name}
+                  key={plan.slug}
                   className={`relative flex min-h-full flex-col border bg-[#f6f0e6] p-6 ${
-                    detail.highlight ? "border-[#b58d45] shadow-2xl shadow-[#100f0d]/10" : "border-[#d7cbbb]"
+                    highlight ? "border-[#b58d45] shadow-2xl shadow-[#100f0d]/10" : "border-[#d7cbbb]"
                   }`}
                 >
-                  {detail.highlight ? (
+                  {highlight ? (
                     <span className="absolute right-5 top-5 border border-[#b58d45]/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9b7435]">
-                      Most Popular
+                      Live answering
                     </span>
                   ) : null}
                   <h2 className="font-serif text-3xl font-semibold">{plan.name}</h2>
                   <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Who it is for</p>
-                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{detail.bestFor}</p>
+                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.bestFor}</p>
                   <div className="mt-6 border-y border-[#d7cbbb] py-5">
-                    <p className="text-4xl font-semibold tracking-tight">{plan.monthly}</p>
+                    <p className="text-4xl font-semibold tracking-tight">
+                      {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly}
+                    </p>
                     <p className="mt-1 text-sm text-[#7d7469]">{plan.setup} one-time</p>
                   </div>
                   <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What it helps with</p>
-                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{detail.helpsWith}</p>
+                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.helpsWith}</p>
                   <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Included outcome</p>
-                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{detail.outcome}</p>
+                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.outcome}</p>
                   <ul className="mt-6 flex-1 space-y-3">
-                    {detail.includes.map((feature) => (
+                    {plan.features.map((feature) => (
                       <li key={feature} className="flex items-start gap-3 text-sm text-[#2a241d]">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#b58d45]" aria-hidden />
                         {feature}
@@ -104,7 +81,7 @@ export default function PackagesPage() {
                   </ul>
                   <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
                     {plan.selfServe ? (
-                      <Link href={`/setup?plan=${detail.slug}`}>
+                      <Link href={`/setup?plan=${plan.slug}`}>
                         Start {plan.name} Setup
                         <ArrowRight className="h-4 w-4" aria-hidden />
                       </Link>
@@ -142,7 +119,7 @@ export default function PackagesPage() {
         <div className="mx-auto max-w-7xl border-t border-[#c7a15d]/15 px-4 pb-16 pt-6 sm:px-6 lg:px-8">
           <p className="text-sm leading-6 text-[#b8afa2]">
             <span className="font-semibold text-[#d8b46f]">Setup timeline:</span>{" "}
-            Most standard setups are completed within a few business days after your business details are approved.
+            Activation timing depends on profile review, the phone environment, carrier or provider steps, and the required verification evidence.
           </p>
           <p className="mt-2 text-sm leading-6 text-[#b8afa2]">
             Setup requests are reviewed before activation — we&apos;ll follow up to confirm your start date.
@@ -159,14 +136,10 @@ export default function PackagesPage() {
             </h2>
           </div>
           <div className="mt-10 grid gap-px border border-[#2a2925] bg-[#2a2925] md:grid-cols-3">
-            {[
-              ["Standard", "You need better capture and response when calls or requests are missed."],
-              ["Pro", "You need cleaner scheduling, routing, qualification, and handoff support."],
-              ["Pro+", "You need deeper organization, reporting, priority support, and more complex routing."]
-            ].map(([title, description]) => (
-              <article key={title} className="bg-[#0b0a08] p-6">
-                <h3 className="text-lg font-semibold text-[#f4efe7]">{title}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#b8afa2]">{description}</p>
+            {pricingPlans.map((plan) => (
+              <article key={plan.slug} className="bg-[#0b0a08] p-6">
+                <h3 className="text-lg font-semibold text-[#f4efe7]">{plan.name}</h3>
+                <p className="mt-3 text-sm leading-6 text-[#b8afa2]">{plan.publicFraming}</p>
               </article>
             ))}
           </div>

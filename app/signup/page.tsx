@@ -1,13 +1,11 @@
 import { AuthCard } from "@/components/auth-card";
 import { ComingSoon } from "@/components/coming-soon";
 import { safeAuthNextPath } from "@/lib/auth/safe-next-path";
+import { redirect } from "next/navigation";
 
-// Gated until Twilio ISV reclassification and first client subaccount
-// provisioning are resolved — see docs/hosted-sms-operational-runbook.md
-// ("Multi-Tenant A2P Registration Model"). The real signup flow below is
-// fully built and tested; this only controls whether it's reachable
-// publicly. Flip BACC_PUBLIC_SIGNUP_ENABLED=true (e.g. in .env.local) to
-// exercise it locally without changing this file.
+// New-account signup stays behind an explicit launch-readiness gate. Carrier
+// approval affects outbound SMS only; it is one capability state, not the
+// definition of whether existing customers may access CapriLinks.
 const PUBLIC_SIGNUP_ENABLED = process.env.BACC_PUBLIC_SIGNUP_ENABLED === "true";
 
 export default async function SignupPage({
@@ -25,7 +23,8 @@ export default async function SignupPage({
   }
 
   const { next, plan } = await searchParams;
-  const normalizedPlan = plan && ["standard", "pro", "pro_plus"].includes(plan) ? plan : "standard";
+  if (plan === "pro_plus") redirect("/contact?interest=pro_plus");
+  const normalizedPlan = plan && ["standard", "pro"].includes(plan) ? plan : "standard";
   const fallbackNext = `/onboarding?plan=${normalizedPlan}`;
   return (
     <AuthCard

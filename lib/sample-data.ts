@@ -14,7 +14,7 @@ import type {
 export const organization: Organization = {
   id: "org_crestline",
   name: "Crestline Services Group",
-  subscriptionPlan: "AI Front Desk",
+  subscriptionPlan: "Pro",
   billingEmail: "billing@crestline.example"
 };
 
@@ -79,7 +79,7 @@ export const businessAIProfile: BusinessAIProfile = {
   profileStrength: 86,
   primaryGoal: "Respond faster, qualify new inquiries, and keep follow-ups moving.",
   greeting:
-    "Thanks for calling Crestline Services Group. I can help with appointments, service questions, and getting the right team member involved.",
+    "Thanks for calling Crestline Services Group. I can help with your service request and get the right team member involved.",
   serviceAreas: ["Downtown", "Midtown", "North County", "West Valley"],
   services: ["Consultations", "Maintenance requests", "Emergency intake", "Account follow-up"],
   hours: [
@@ -88,7 +88,7 @@ export const businessAIProfile: BusinessAIProfile = {
     { day: "Sunday", value: "Closed" }
   ],
   handlingRules: [
-    "Book qualified requests during business hours.",
+    "Capture qualified requests during business hours for team review.",
     "Create urgent tasks for same-day service needs.",
     "Ask for preferred contact method before ending the conversation.",
     "Send uncertain cases to the team for review."
@@ -109,8 +109,8 @@ export const activatedServices: ActivatedService[] = [
     businessAIProfileId: businessAIProfile.id,
     serviceType: "Communication Hub",
     status: "Active",
-    monthlyPrice: "$249/mo",
-    setupPrice: "$399 setup",
+    monthlyPrice: "$399/mo",
+    setupPrice: "$0 setup",
     activatedAt: "2026-06-01"
   },
   {
@@ -120,8 +120,8 @@ export const activatedServices: ActivatedService[] = [
     businessAIProfileId: businessAIProfile.id,
     serviceType: "AI Front Desk",
     status: "Setup",
-    monthlyPrice: "$549/mo",
-    setupPrice: "$699 setup"
+    monthlyPrice: "$599/mo",
+    setupPrice: "$299 setup"
   },
   {
     id: "svc_operations",
@@ -130,8 +130,8 @@ export const activatedServices: ActivatedService[] = [
     businessAIProfileId: businessAIProfile.id,
     serviceType: "AI Business Operations",
     status: "Paused",
-    monthlyPrice: "$999/mo",
-    setupPrice: "$1,499 setup"
+    monthlyPrice: "From $1,499/mo",
+    setupPrice: "$799 setup"
   }
 ];
 

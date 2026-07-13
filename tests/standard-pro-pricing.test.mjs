@@ -80,7 +80,43 @@ test("pricingPlans reflects the new dollar amounts", async () => {
   assert.match(src, /monthly: "\$599\/mo"/);
   assert.match(src, /setup: "\$299 setup"/);
   assert.match(src, /monthly: "\$1,499\/mo"/);
+  assert.match(src, /monthlyPrefix: "From"/);
   assert.match(src, /setup: "\$799 setup"/);
+});
+
+test("public package surfaces use the centralized product catalog", async () => {
+  const pagePaths = [
+    ["app", "packages", "page.tsx"],
+    ["app", "pricing", "page.tsx"],
+    ["app", "setup", "page.tsx"],
+    ["app", "get-started", "page.tsx"]
+  ];
+
+  for (const pagePath of pagePaths) {
+    const src = await readSource(...pagePath);
+    assert.match(src, /@\/lib\/site-data/, `${pagePath.join("/")} must import the catalog`);
+    assert.doesNotMatch(
+      src,
+      /\b(?:planDetails|planCopy|PACKAGE_DATA|planSlugs)\b/,
+      `${pagePath.join("/")} must not maintain a parallel package definition`
+    );
+    assert.match(src, /monthlyPrefix/, `${pagePath.join("/")} must render the optional From prefix`);
+  }
+});
+
+test("public package surfaces do not repeat unsupported legacy capability claims", async () => {
+  const sources = await Promise.all([
+    readSource("app", "packages", "page.tsx"),
+    readSource("app", "pricing", "page.tsx"),
+    readSource("app", "setup", "page.tsx"),
+    readSource("app", "get-started", "page.tsx")
+  ]);
+  const src = sources.join("\n");
+
+  assert.doesNotMatch(
+    src,
+    /Operational reporting|Full lifecycle automation|Full automation|Booking and scheduling assistance|cleaner scheduling|full workflow automation/i
+  );
 });
 
 // ─── CTA BEHAVIOR ─────────────────────────────────────────────────────────────
@@ -88,20 +124,47 @@ test("pricingPlans reflects the new dollar amounts", async () => {
 test("packages page routes self-serve plans to /setup and Pro+ to /contact", async () => {
   const src = await readSource("app", "packages", "page.tsx");
   assert.match(src, /plan\.selfServe \? \(/);
-  assert.match(src, /href=\{`\/setup\?plan=\$\{detail\.slug\}`\}/);
+  assert.match(src, /href=\{`\/setup\?plan=\$\{plan\.slug\}`\}/);
   assert.match(src, /href="\/contact">\s*\n\s*Talk to Us/);
 });
 
 test("pricing page routes self-serve plans to /setup and Pro+ to /contact", async () => {
   const src = await readSource("app", "pricing", "page.tsx");
   assert.match(src, /plan\.selfServe \? \(/);
-  assert.match(src, /href=\{`\/setup\?plan=\$\{planSlugs\[plan\.name\]\}`\}/);
+  assert.match(src, /href=\{`\/setup\?plan=\$\{plan\.slug\}`\}/);
   assert.match(src, /href="\/contact">\s*\n\s*Talk to Us/);
+});
+
+test("package-fit recommendation preserves the self-serve and contact-gated paths", async () => {
+  const src = await readSource("app", "get-started", "page.tsx");
+  assert.match(src, /const plan = getPricingPlan\(recommendation\)/);
+  assert.match(src, /href=\{plan\.selfServe \? `\/setup\?plan=\$\{plan\.slug\}` : "\/contact"\}/);
+  assert.match(src, /plan\.selfServe \? `Start \$\{plan\.name\} Setup` : "Talk to Us About Pro\+"/);
+});
+
+test("package-fit questionnaire exposes progress and native radio semantics", async () => {
+  const src = await readSource("app", "get-started", "page.tsx");
+  assert.match(src, /role="progressbar"/);
+  assert.match(src, /aria-valuenow=\{progress\}/);
+  assert.match(src, /<fieldset/);
+  assert.match(src, /<legend className="sr-only">/);
+  assert.match(src, /type="radio"/);
+  assert.match(src, /name=\{question\.id\}/);
+  assert.match(src, /checked=\{selected\}/);
+  assert.match(src, /onChange=\{\(\) =>/);
 });
 
 test("pricing page setup-fee caption does not say 'charged at signup' for non-self-serve plans", async () => {
   const src = await readSource("app", "pricing", "page.tsx");
-  assert.match(src, /plan\.selfServe \? ", charged at signup" : ", set up on your call"/);
+  assert.match(src, /plan\.selfServe \? ", confirmed before payment" : ", scoped on your call"/);
+  assert.doesNotMatch(src, /charged at signup/);
+});
+
+test("pricing cancellation FAQ defers to support and governing terms", async () => {
+  const src = await readSource("app", "pricing", "page.tsx");
+  assert.match(src, /Contact support to request a plan change or cancellation/);
+  assert.match(src, /applicable Terms of Service/);
+  assert.doesNotMatch(src, /from your billing page|setup fee is non-refundable/i);
 });
 
 test("setup page defensively routes plan=pro_plus to Talk to Us instead of account creation", async () => {
@@ -131,16 +194,18 @@ test("packages page's shared 'every package' section is not scoped to a specific
   const src = await readSource("app", "packages", "page.tsx");
   const sharedIdx = src.indexOf("const shared");
   const sharedLine = src.slice(sharedIdx, src.indexOf("];", sharedIdx));
-  assert.match(sharedLine, /Setup review before activation/);
+  assert.match(sharedLine, /Managed review before activation/);
   // Must not single out Pro+ as the only reviewed tier
   assert.doesNotMatch(sharedLine, /Pro\+/);
 });
 
-// ─── STRIPE / PAYMENT PATH UNTOUCHED ─────────────────────────────────────────
+// ─── STRIPE / PAYMENT PATH ───────────────────────────────────────────────────
 
-test("checkout action still gates on isRealBillingProviderConfigured and falls back to manual billing", async () => {
+test("checkout action resolves test checkout lazily from a complete catalog and retains manual fallback", async () => {
   const src = await readSource("app", "actions", "checkout.ts");
-  assert.match(src, /isRealBillingProviderConfigured/);
+  assert.match(src, /isStripeCheckoutCatalogConfigured/);
+  assert.match(src, /planCode:\s+plan\.planCode/);
+  assert.match(src, /activationFeeCents:\s+plan\.activationFeeCents/);
   assert.match(src, /redirect\("\/billing"\)/);
 });
 

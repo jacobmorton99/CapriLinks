@@ -8,17 +8,17 @@ import { solutionItems } from "@/lib/site-data";
 const serviceAreas = [
   {
     title: "Capture customer requests",
-    description: "Calls, texts, forms, and messages are collected so new work is not buried in separate places.",
+    description: "Missed calls and supported messages are collected so new work is not buried in separate places.",
     icon: Inbox
   },
   {
     title: "Alert the right people",
-    description: "Important requests reach the team members who can respond, approve, schedule, or follow up.",
+    description: "Important requests reach the team members who can respond, approve a next step, or follow up.",
     icon: Bell
   },
   {
     title: "Organize next steps",
-    description: "Leads, tasks, assignments, and reminders stay connected to the customer request.",
+    description: "Leads and agreed next steps stay connected to the customer request; Pro+ can add scoped task and reminder support.",
     icon: ListChecks
   },
   {

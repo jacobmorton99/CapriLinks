@@ -3,28 +3,10 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { PublicPage } from "@/components/public-shell";
 import { Button } from "@/components/ui/button";
-import { pricingPlans } from "@/lib/site-data";
-
-const PLAN_SLUGS = ["standard", "pro", "pro_plus"] as const;
-type PlanSlug = (typeof PLAN_SLUGS)[number];
-
-const planCopy: Record<PlanSlug, { name: string; bestFor: string }> = {
-  standard: {
-    name: "Standard",
-    bestFor: "Local businesses that need missed calls and new requests captured without adding complexity."
-  },
-  pro: {
-    name: "Pro",
-    bestFor: "Busier teams that need cleaner qualification, scheduling support, and customer handoffs."
-  },
-  pro_plus: {
-    name: "Pro+",
-    bestFor: "Growing businesses with more locations, team roles, or operational follow-up needs."
-  }
-};
+import { getPricingPlan, pricingPlans, type PlanSlug } from "@/lib/site-data";
 
 function normalizePlan(value: string | undefined): PlanSlug {
-  return value && (PLAN_SLUGS as readonly string[]).includes(value) ? (value as PlanSlug) : "standard";
+  return pricingPlans.find((plan) => plan.slug === value)?.slug ?? "standard";
 }
 
 export default async function SetupPage({
@@ -34,8 +16,7 @@ export default async function SetupPage({
 }) {
   const { plan } = await searchParams;
   const selectedPlan = normalizePlan(plan);
-  const copy = planCopy[selectedPlan];
-  const planData = pricingPlans.find((item) => item.name === copy.name)!;
+  const planData = getPricingPlan(selectedPlan);
 
   return (
     <PublicPage>
@@ -51,7 +32,7 @@ export default async function SetupPage({
 
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.26em] text-[#c7a15d]">Package Selected</p>
           <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.05] text-[#f4efe7]">
-            You chose {copy.name}. Let&apos;s prepare your setup.
+            You chose {planData.name}. Let&apos;s prepare your setup.
           </h1>
           <p className="mt-4 text-base leading-7 text-[#b8afa2]">
             {planData.selfServe
@@ -68,14 +49,16 @@ export default async function SetupPage({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]/70">Your Package</p>
-                  <h2 className="mt-2 font-serif text-3xl font-semibold text-[#f4efe7]">{copy.name}</h2>
+                  <h2 className="mt-2 font-serif text-3xl font-semibold text-[#f4efe7]">{planData.name}</h2>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-semibold text-[#f4efe7]">{planData.monthly}</p>
+                  <p className="text-2xl font-semibold text-[#f4efe7]">
+                    {planData.monthlyPrefix ? `${planData.monthlyPrefix} ` : ""}{planData.monthly}
+                  </p>
                   <p className="text-xs text-[#b8afa2]">{planData.setup} one-time</p>
                 </div>
               </div>
-              <p className="mt-4 text-sm leading-6 text-[#cfc6b8]">{copy.bestFor}</p>
+              <p className="mt-4 text-sm leading-6 text-[#cfc6b8]">{planData.bestFor}</p>
             </div>
 
             <div className="bg-[#f6f0e6] px-6 py-5">

@@ -14,8 +14,8 @@ import { recordLoginAudit } from "@/app/actions/auth";
 
 const modeHero: Record<string, { heading: string; sub: string }> = {
   login: {
-    heading: "Your AI front desk, ready when you are.",
-    sub: "Sign in to manage your business profiles, leads, and AI-powered responses.",
+    heading: "Your CapriLinks workspace, ready when you are.",
+    sub: "Sign in to review your Business AI Profile, leads, communication, and activation status.",
   },
   signup: {
     heading: "Start preparing your business AI system.",
