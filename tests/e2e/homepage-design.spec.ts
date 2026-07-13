@@ -6,22 +6,29 @@ test("homepage follows the locked editorial layout without desktop overflow", as
 
   const approvedLogo = page.locator('[data-brand-asset="caprilinks-horizontal-lockup-v1"]');
   await expect(approvedLogo).toHaveCount(1);
+  await expect(approvedLogo).toHaveAttribute("data-brand-crop", "navigation");
   await expect(approvedLogo.locator("img")).toHaveAttribute("src", "/brand/caprilinks-horizontal-lockup-v1.png");
   const logoGeometry = await approvedLogo.locator("img").evaluate((image: HTMLImageElement) => {
     const imageBox = image.getBoundingClientRect();
     const parentBox = image.parentElement!.getBoundingClientRect();
+    const parentStyle = window.getComputedStyle(image.parentElement!);
     return {
       naturalWidth: image.naturalWidth,
       naturalHeight: image.naturalHeight,
       renderedWidth: imageBox.width,
       renderedHeight: imageBox.height,
       complete: image.complete,
-      clipped: imageBox.left < parentBox.left || imageBox.right > parentBox.right || imageBox.top < parentBox.top || imageBox.bottom > parentBox.bottom
+      intentionallyCropped:
+        parentStyle.overflow === "hidden" &&
+        imageBox.top < parentBox.top &&
+        imageBox.bottom > parentBox.bottom,
+      frameRatio: parentBox.width / parentBox.height
     };
   });
-  expect(logoGeometry).toMatchObject({ naturalWidth: 626, naturalHeight: 220, complete: true, clipped: false });
+  expect(logoGeometry).toMatchObject({ naturalWidth: 626, naturalHeight: 220, complete: true, intentionallyCropped: true });
   expect(logoGeometry.renderedWidth).toBeLessThanOrEqual(626);
   expect(logoGeometry.renderedWidth / logoGeometry.renderedHeight).toBeCloseTo(626 / 220, 2);
+  expect(logoGeometry.frameRatio).toBeCloseTo(570 / 130, 2);
   await expect(approvedLogo.locator("svg")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: /AI Workers built around how your business runs/i })).toBeVisible();
   await expect(page.locator('#solutions a[href^="/solutions"]')).toHaveCount(4);
@@ -43,11 +50,12 @@ test("homepage mobile navigation and stacked cards remain usable", async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  const mobileLogo = page.locator('[data-brand-asset="caprilinks-horizontal-lockup-v1"] img');
+  const mobileLogoFrame = page.locator('[data-brand-asset="caprilinks-horizontal-lockup-v1"]');
+  const mobileLogo = mobileLogoFrame.locator("img");
   await expect(mobileLogo).toBeVisible();
-  const mobileLogoBox = await mobileLogo.boundingBox();
-  expect(mobileLogoBox).not.toBeNull();
-  expect(mobileLogoBox!.width / mobileLogoBox!.height).toBeCloseTo(626 / 220, 2);
+  const mobileLogoFrameBox = await mobileLogoFrame.boundingBox();
+  expect(mobileLogoFrameBox).not.toBeNull();
+  expect(mobileLogoFrameBox!.width / mobileLogoFrameBox!.height).toBeCloseTo(570 / 130, 2);
   await page.getByLabel("Open navigation menu").click();
   const menu = page.getByRole("navigation", { name: "Primary mobile" });
   await expect(menu).toBeVisible();

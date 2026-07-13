@@ -57,8 +57,11 @@ test("homepage uses the exact approved 626 by 220 horizontal PNG", async () => {
   assert.match(component, /height=\{220\}/);
   assert.match(component, /unoptimized/);
   assert.match(component, /object-contain/);
+  assert.match(component, /presentation\?: "full" \| "navigation"/);
+  assert.match(component, /data-brand-crop/);
+  assert.match(component, /aspect-\[57\/13\]/);
   assert.doesNotMatch(component, /object-cover|\bfill\b|filter|opacity|mix-blend|mask/);
-  assert.match(shell, /homepage \? \([\s\S]*?<CapriLinksHorizontalLogo \/>[\s\S]*?: \([\s\S]*?<CapriLinksLogo/);
+  assert.match(shell, /homepage \? \([\s\S]*?<CapriLinksHorizontalLogo presentation="navigation" \/>[\s\S]*?: \([\s\S]*?<CapriLinksLogo/);
 });
 
 test("homepage preserves the approved rounded editorial geometry", async () => {
