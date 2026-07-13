@@ -31,6 +31,14 @@ test("homepage follows the locked editorial layout without desktop overflow", as
   expect(logoGeometry.frameRatio).toBeCloseTo(570 / 130, 2);
   await expect(approvedLogo.locator("svg")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: /AI Workers built around how your business runs/i })).toBeVisible();
+  const typeScale = await page.evaluate(() => ({
+    hero: Number.parseFloat(getComputedStyle(document.querySelector("h1")!).fontSize),
+    section: Number.parseFloat(getComputedStyle(document.querySelector("#solutions h2")!).fontSize),
+    finalCta: Number.parseFloat(getComputedStyle(document.querySelector("#contact h2")!).fontSize)
+  }));
+  expect(typeScale.hero).toBeLessThanOrEqual(76);
+  expect(typeScale.section).toBeLessThanOrEqual(60);
+  expect(typeScale.finalCta).toBeLessThanOrEqual(72);
   await expect(page.locator('#solutions a[href^="/solutions"]')).toHaveCount(4);
   await expect(page.locator("#deployment article")).toHaveCount(3);
   await page.getByRole("link", { name: "How it works" }).click();
@@ -56,6 +64,14 @@ test("homepage mobile navigation and stacked cards remain usable", async ({ page
   const mobileLogoFrameBox = await mobileLogoFrame.boundingBox();
   expect(mobileLogoFrameBox).not.toBeNull();
   expect(mobileLogoFrameBox!.width / mobileLogoFrameBox!.height).toBeCloseTo(570 / 130, 2);
+  const mobileTypeScale = await page.evaluate(() => ({
+    hero: Number.parseFloat(getComputedStyle(document.querySelector("h1")!).fontSize),
+    section: Number.parseFloat(getComputedStyle(document.querySelector("#solutions h2")!).fontSize),
+    finalCta: Number.parseFloat(getComputedStyle(document.querySelector("#contact h2")!).fontSize)
+  }));
+  expect(mobileTypeScale.hero).toBeLessThanOrEqual(46);
+  expect(mobileTypeScale.section).toBeLessThanOrEqual(40);
+  expect(mobileTypeScale.finalCta).toBeLessThanOrEqual(44);
   await page.getByLabel("Open navigation menu").click();
   const menu = page.getByRole("navigation", { name: "Primary mobile" });
   await expect(menu).toBeVisible();

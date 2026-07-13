@@ -86,7 +86,7 @@ export default function LandingPage() {
             <div className={styles.heroCopy}>
               <p className={styles.heroPill}><i aria-hidden />A connected workforce of AI Workers</p>
               <h1>AI Workers built around<span>how your business runs.</span></h1>
-              <p className={styles.heroLead}>CapriLinks deploys AI Workers across customer communication and business operations — helping teams answer, capture, qualify, follow up, schedule, update systems, and keep work moving.</p>
+              <p className={styles.heroLead}>CapriLinks connects AI Workers to customer communication and daily operations, helping teams respond, follow through, and keep work moving.</p>
               <div className={styles.actions}>
                 <Link href="#solutions" className={`${styles.button} ${styles.buttonGold}`}>Explore solutions</Link>
                 <Link href="#profile" className={styles.button}>See the Worker system</Link>
@@ -115,7 +115,7 @@ export default function LandingPage() {
           <div className={styles.wrap}>
             <header className={styles.sectionHead}>
               <p className={styles.eyebrow}>Solutions</p>
-              <h2>Start with the problem. Deploy the right Workers.</h2>
+              <h2>Start with the problem. Add the right Workers.</h2>
               <p>CapriLinks is not one narrow feature. It is a flexible Worker system that can support the customer-facing and operational gaps holding a business back.</p>
             </header>
             <div className={styles.solutions}>
@@ -138,7 +138,7 @@ export default function LandingPage() {
             <article className={styles.profileCopy}>
               <div>
                 <p className={styles.eyebrow}>The CapriLinks advantage</p>
-                <h2>One business profile powers every Worker.</h2>
+                <h2>One business profile keeps every Worker aligned.</h2>
                 <p>Workers do not operate from generic prompts. They use the business&apos;s approved services, hours, policies, people, locations, escalation paths, and communication rules as one connected source of truth.</p>
               </div>
               <Link href="#deployment" className={`${styles.button} ${styles.buttonGold}`}>Choose your deployment depth</Link>
@@ -158,7 +158,7 @@ export default function LandingPage() {
           <div className={styles.wrap}>
             <header className={styles.sectionHead}>
               <p className={styles.eyebrow}>Deployment levels</p>
-              <h2>Begin with the solution you need. Expand when the business is ready.</h2>
+              <h2>Start with what you need. Expand when you&apos;re ready.</h2>
               <p>The plans define how deeply Workers can act across the business. They do not limit what CapriLinks stands for.</p>
             </header>
             <div className={styles.deploymentGrid}>
