@@ -55,14 +55,14 @@ function CapriLinksSymbol({
     >
       <defs>
         <linearGradient id={gradientId} x1="18" y1="14" x2="144" y2="168" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff1bd" />
+          <stop offset="0" stopColor="#fff3c4" />
           <stop offset="0.22" stopColor="#e9bd65" />
           <stop offset="0.5" stopColor="#a87328" />
           <stop offset="0.72" stopColor="#f0cf82" />
           <stop offset="1" stopColor="#ba8132" />
         </linearGradient>
         <filter id={`${gradientId}-shadow`} x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#000000" floodOpacity="0.42" />
+          <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#000000" floodOpacity="0.38" />
         </filter>
       </defs>
       <g fill="none" strokeLinecap="square" strokeLinejoin="round" filter={tone === "gold" ? `url(#${gradientId}-shadow)` : undefined}>
@@ -70,6 +70,22 @@ function CapriLinksSymbol({
         <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke={cutoutColor} strokeWidth="28" />
         <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke={stroke} strokeWidth="18" />
       </g>
+    </svg>
+  );
+}
+
+function CompactLinkMark({ className, title }: { className?: string; title?: string }) {
+  const gradientId = `caprilinks-link-${useId().replaceAll(":", "")}`;
+  return (
+    <svg viewBox="0 0 46 32" className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} focusable="false">
+      <defs>
+        <linearGradient id={gradientId} x1="2" y1="3" x2="43" y2="29" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#f2d58d" /><stop offset="0.5" stopColor="#c4933d" /><stop offset="1" stopColor="#efd18d" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="16" cy="16" rx="11.5" ry="10" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3" />
+      <path d="M22 7.7A12.7 12.7 0 0 1 28.5 6C35.4 6 41 10.5 41 16s-5.6 10-12.5 10S16 21.5 16 16c0-2.1.8-4 2.3-5.7" fill="#060606" stroke="#060606" strokeWidth="6" strokeLinecap="round" />
+      <ellipse cx="29" cy="16" rx="11.5" ry="10" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3" />
     </svg>
   );
 }
@@ -177,6 +193,17 @@ export function CapriLinksLogo({
   }
 
   const horizontalTone = variant === "monochrome" && tone === "gold" ? "white" : tone;
+  if (variant === "horizontal") {
+    return (
+      <span role="img" aria-label={label} className={cn("inline-flex min-w-0 items-center gap-2.5", className)}>
+        <CompactLinkMark className={cn("h-7 w-10 shrink-0", markClassName)} />
+        <span className={cn("inline-flex min-w-0 flex-col", wordmarkClassName)}>
+          <span className="whitespace-nowrap text-[1.02rem] font-bold leading-none tracking-[-0.045em] text-[#f5f5f1]">CapriLinks</span>
+          {taglineVisible ? <span className="mt-1.5 whitespace-nowrap text-[0.4rem] font-semibold uppercase leading-none tracking-[0.32em] text-[#d8b15d]">Connections that elevate</span> : null}
+        </span>
+      </span>
+    );
+  }
   return (
     <span role="img" aria-label={label} className={cn("inline-flex min-w-0 items-center", className)}>
       <CapriLinksSymbol tone={horizontalTone} className={cn(markSize, "shrink-0", markClassName)} />

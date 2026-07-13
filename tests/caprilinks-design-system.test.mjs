@@ -10,11 +10,11 @@ test("homepage keeps the locked CapriLinks editorial sequence", async () => {
   const page = await source("app/page.tsx");
   const sequence = [
     "worker-system",
-    "Customer access",
+    "Be available",
     'id="solutions"',
     'id="profile"',
-    'id="plans"',
-    "Start focused."
+    'id="deployment"',
+    "Build the workforce"
   ];
   let previous = -1;
   for (const marker of sequence) {
@@ -36,11 +36,25 @@ test("official logo system exposes numbered application assignments", async () =
   const customerShell = await source("components/customer-shell.tsx");
   const adminShell = await source("components/admin-shell.tsx");
   assert.match(publicShell, /variant="horizontal"/);
-  assert.match(publicShell, /variant="primary"/);
   assert.match(customerShell, /variant="horizontal"/);
   assert.match(customerShell, /variant="minimal"/);
   assert.match(adminShell, /variant="horizontal"/);
   assert.match(adminShell, /variant="minimal"/);
+});
+
+test("homepage preserves the approved rounded editorial geometry", async () => {
+  const [page, styles, shell] = await Promise.all([
+    source("app/page.tsx"),
+    source("app/home.module.css"),
+    source("components/public-shell.tsx")
+  ]);
+  for (const marker of ["solution", "profileBoard", "deploymentCard", "finalCta"]) {
+    assert.match(page, new RegExp(`styles\\.${marker}`));
+  }
+  for (const radius of ["27px", "28px", "25px"]) assert.match(styles, new RegExp(radius));
+  assert.match(styles, /grid-template-columns:\s*120px 0\.82fr 1\.12fr 0\.9fr/);
+  assert.match(shell, /View plans/);
+  assert.match(shell, /Find your solution/);
 });
 
 test("active application surfaces do not use the deprecated raster logo", async () => {

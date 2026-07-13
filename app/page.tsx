@@ -1,261 +1,192 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, CircleCheck, MoveDown } from "lucide-react";
 
 import { PublicFooter, PublicNav } from "@/components/public-shell";
 import { WorkerSystemExplorer } from "@/components/worker-system-explorer";
 import { pricingPlans } from "@/lib/site-data";
 
+import styles from "./home.module.css";
+
 export const metadata: Metadata = {
   title: "AI Workers Built Around Your Business | CapriLinks",
   description:
-    "CapriLinks configures approved AI roles for missed-call intake, live reception, lead coordination, and scoped operational follow-through."
+    "CapriLinks deploys connected AI Workers across customer communication, lead handling, follow-up, scheduling, CRM support, and business workflows."
 };
 
 const outcomes = [
-  ["01", "Customer access", "Every customer gets a clear next step."],
-  ["02", "Lead handling", "Useful context reaches the right person."],
-  ["03", "Follow-through", "Approved work keeps moving after the call."],
-  ["04", "Operations", "Ownership and handoffs stay visible."]
+  ["Be available", "Answer and recover", "Calls, messages, after-hours demand, and missed opportunities stay connected."],
+  ["Understand demand", "Capture and qualify", "Workers collect the context needed to separate real opportunities from noise."],
+  ["Follow through", "Route and continue", "The right person receives the request, and follow-up does not depend on memory."],
+  ["Move operations", "Schedule and automate", "Higher-level Workers can support scheduling, CRM updates, and repeatable workflows."]
 ] as const;
 
 const solutions = [
   {
-    number: "01",
-    eyebrow: "Access",
-    title: "Be easier to reach.",
-    body: "Start with dependable missed-call intake or add a live AI Receptionist when your business is ready. CapriLinks keeps your existing public number and configures the call path behind it.",
-    detail: "Missed-call intake · Live reception · Voice-tested routing",
+    index: "01 / Access",
+    title: "Help customers reach the business.",
+    body: "Answer calls, recover missed contact, continue by message, and give customers a professional next step when the team is unavailable.",
+    workers: ["Front Desk Worker", "Missed Call Worker", "Message Worker"],
     href: "/solutions/communication-hub"
   },
   {
-    number: "02",
-    eyebrow: "Growth",
-    title: "Turn conversations into usable context.",
-    body: "Approved intake can collect the information your team needs, organize the opportunity, and support a clear human handoff without making promises outside your rules.",
-    detail: "Lead capture · Qualification support · Human handoff",
+    index: "02 / Growth",
+    title: "Turn demand into usable opportunities.",
+    body: "Capture customer needs, qualify requests, preserve conversation context, and make ownership visible to the team.",
+    workers: ["Lead Worker", "Qualification Worker", "Knowledge Worker"],
     href: "/solutions/ai-front-desk"
   },
   {
-    number: "03",
-    eyebrow: "Follow-through",
-    title: "Keep the next step from disappearing.",
-    body: "Scoped AI Workers can support reminders, scheduling coordination, CRM updates, and follow-up around the process you approve.",
-    detail: "Reminders · Scheduling support · CRM support",
+    index: "03 / Follow-through",
+    title: "Keep work from stalling after contact.",
+    body: "Support callbacks, replies, reminders, handoffs, task creation, and the next action without relying on scattered notes or memory.",
+    workers: ["Follow-Up Worker", "Routing Worker", "Task Worker"],
     href: "/solutions/ai-business-operations"
   },
   {
-    number: "04",
-    eyebrow: "Operations",
-    title: "Connect the work behind the conversation.",
-    body: "Pro+ is shaped around the operating process: defined responsibilities, controlled handoffs, and the human checkpoints your business requires.",
-    detail: "Scoped roles · Defined ownership · Managed activation",
+    index: "04 / Operations",
+    title: "Connect communication to the systems behind it.",
+    body: "Move qualified work toward scheduling, CRM support, location-specific processes, and repeatable operational workflows.",
+    workers: ["Scheduling Worker", "CRM Worker", "Workflow Worker"],
     href: "/solutions"
   }
 ] as const;
 
 const profilePrinciples = [
-  ["Grounded", "Services, hours, policies, locations, and approved source material."],
-  ["Controlled", "Clear rules for what AI Workers may say, collect, route, or escalate."],
-  ["Connected", "One reviewed profile can guide every approved role in the system."],
-  ["Available", "Your team can review the setup and request managed changes as the business evolves."]
+  ["Business-specific knowledge", "Services, FAQs, policies, locations, staff, and source priorities shape how Workers respond.", "Grounded"],
+  ["Communication rules", "Tone, handoff behavior, approved answers, and ‘never promise’ boundaries stay defined.", "Controlled"],
+  ["Operational routing", "Hours, locations, team roles, urgency, and escalation determine where the work goes.", "Connected"],
+  ["Human oversight", "Workers can hand off, alert, or stop when a decision belongs to a real person.", "Available"]
 ] as const;
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-[#d8b15d]">
-      {children}
-    </p>
-  );
-}
+const planHighlights = {
+  standard: {
+    heading: "Capture and visibility",
+    body: "Deploy Workers around missed-call recovery, customer replies, conversation history, team notifications, and lead capture.",
+    linkLabel: "Explore Standard"
+  },
+  pro: {
+    heading: "Conversation handling",
+    body: "Add Workers for approved answers, service intake, qualification, human handoff, and the AI voice front desk experience.",
+    linkLabel: "Explore Pro"
+  },
+  pro_plus: {
+    heading: "Connected operations",
+    body: "Extend Workers into automatic follow-up, scheduling support, CRM support, and repeatable business workflows.",
+    linkLabel: "Talk about Pro+"
+  }
+} as const;
 
 export default function LandingPage() {
   return (
-    <div className="public-site min-h-screen overflow-x-clip bg-[#060606] text-[#f5f5f1]">
-      <PublicNav />
+    <div className={styles.site}>
+      <PublicNav homepage />
       <main id="main-content">
-        <section className="border-b border-[#232323]">
-          <div className="mx-auto grid max-w-[1560px] lg:min-h-[690px] lg:grid-cols-[0.86fr_1.14fr]">
-            <div className="flex flex-col justify-center border-b border-[#232323] px-4 py-20 sm:px-6 sm:py-24 lg:border-b-0 lg:border-r lg:px-9 lg:py-28 xl:px-14">
-              <div className="max-w-2xl">
-                <p className="inline-flex items-center gap-2 rounded-full border border-[#35312c] bg-[#0d0d0d] px-3 py-2 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-[#c9c7c1]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#d8b15d]" aria-hidden />
-                  A connected workforce of AI Workers
-                </p>
-                <h1 className="mt-8 text-[clamp(3.15rem,6.2vw,6.5rem)] font-medium uppercase leading-[0.84] tracking-[-0.075em]">
-                  AI Workers built around
-                  <span className="mt-2 block text-[#716d66]">how your business runs.</span>
-                </h1>
-                <p className="mt-8 max-w-xl text-sm leading-7 text-[#a29f98] sm:text-base sm:leading-8">
-                  CapriLinks configures customer communication and approved operational support around your business knowledge, rules, and people—so every role works from the same reviewed source of truth.
-                </p>
-                <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                  <Link href="/packages" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#d8b15d] px-6 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#111111] transition hover:bg-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060606]">
-                    Explore packages
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
-                  <Link href="#worker-system" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#35312c] px-6 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#f5f5f1] transition hover:border-[#d8b15d] hover:text-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
-                    See the system
-                  </Link>
-                </div>
+        <section className={styles.hero}>
+          <div className={`${styles.wrap} ${styles.heroGrid}`}>
+            <div className={styles.heroCopy}>
+              <p className={styles.heroPill}><i aria-hidden />A connected workforce of AI Workers</p>
+              <h1>AI Workers built around<span>how your business runs.</span></h1>
+              <p className={styles.heroLead}>CapriLinks deploys AI Workers across customer communication and business operations — helping teams answer, capture, qualify, follow up, schedule, update systems, and keep work moving.</p>
+              <div className={styles.actions}>
+                <Link href="#solutions" className={`${styles.button} ${styles.buttonGold}`}>Explore solutions</Link>
+                <Link href="#profile" className={styles.button}>See the Worker system</Link>
+              </div>
+              <div className={styles.heroNotes}>
+                <span>Built from your business rules</span>
+                <span>Connected across locations and teams</span>
+                <span>Human control stays in place</span>
               </div>
             </div>
-            <div id="worker-system" className="scroll-mt-24 bg-[#090909] p-4 sm:p-6 lg:flex lg:items-center lg:p-9 xl:p-14">
-              <WorkerSystemExplorer />
-            </div>
+            <div id="worker-system" className={styles.systemPanel}><WorkerSystemExplorer /></div>
           </div>
 
-          <div className="mx-auto grid max-w-[1560px] border-t border-[#232323] sm:grid-cols-2 xl:grid-cols-4">
-            {outcomes.map(([number, title, body], index) => (
-              <article key={number} className={`min-h-40 px-4 py-7 sm:px-6 lg:px-9 ${index ? "border-t border-[#232323] sm:border-l sm:border-t-0" : ""} ${index === 2 ? "sm:border-t xl:border-t-0" : ""}`}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h2 className="text-sm font-medium text-[#f5f5f1]">{title}</h2>
-                  <span className="text-[0.56rem] tracking-[0.18em] text-[#716d66]">{number}</span>
-                </div>
-                <p className="mt-8 max-w-xs text-xs leading-5 text-[#8d8982]">{body}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section id="solutions" className="mx-auto max-w-[1560px] border-x border-[#232323]">
-          <div className="grid border-b border-[#232323] lg:grid-cols-[0.38fr_0.62fr]">
-            <div className="px-4 py-16 sm:px-6 lg:border-r lg:border-[#232323] lg:px-9 lg:py-24 xl:px-14">
-              <SectionLabel>Built around the work</SectionLabel>
-              <h2 className="mt-6 max-w-lg text-4xl font-medium uppercase leading-[0.92] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
-                One system. Four business outcomes.
-              </h2>
-            </div>
-            <div className="flex items-end px-4 pb-16 sm:px-6 lg:px-9 lg:py-24 xl:px-14">
-              <p className="max-w-2xl text-sm leading-7 text-[#a29f98] sm:text-base sm:leading-8">
-                Begin with the communication capability you need today. Add connected roles only when their boundaries, ownership, and activation path are defined.
-              </p>
-            </div>
-          </div>
-
-          <div>
-            {solutions.map((solution) => (
-              <article key={solution.number} className="group grid border-b border-[#232323] transition-colors hover:bg-[#0a0a0a] md:grid-cols-[7.5rem_0.7fr_1fr] lg:grid-cols-[9rem_0.68fr_1fr]">
-                <div className="flex items-start justify-between border-b border-[#232323] px-4 py-8 md:block md:border-b-0 md:border-r sm:px-6 lg:px-9 lg:py-12">
-                  <span className="text-xs tracking-[0.2em] text-[#716d66]">{solution.number}</span>
-                  <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#d8b15d] md:mt-16">{solution.eyebrow}</p>
-                </div>
-                <div className="border-b border-[#232323] px-4 py-8 sm:px-6 md:border-b-0 md:border-r lg:px-9 lg:py-12 xl:px-14">
-                  <h3 className="max-w-md text-3xl font-medium leading-[0.95] tracking-[-0.045em] sm:text-4xl lg:text-5xl">{solution.title}</h3>
-                </div>
-                <div className="flex flex-col justify-between px-4 py-8 sm:px-6 lg:px-9 lg:py-12 xl:px-14">
-                  <p className="max-w-xl text-sm leading-7 text-[#a29f98]">{solution.body}</p>
-                  <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                    <p className="text-[0.58rem] uppercase leading-5 tracking-[0.16em] text-[#716d66]">{solution.detail}</p>
-                    <Link href={solution.href} className="inline-flex items-center gap-2 self-start text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#d8b15d] hover:text-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
-                      Explore <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section id="profile" className="border-b border-[#232323] bg-[#0d0d0d]">
-          <div className="mx-auto grid max-w-[1560px] lg:grid-cols-2">
-            <div className="border-b border-[#232323] px-4 py-20 sm:px-6 lg:border-b-0 lg:border-r lg:px-9 lg:py-28 xl:px-14">
-              <SectionLabel>Your Business AI Profile</SectionLabel>
-              <h2 className="mt-7 max-w-2xl text-4xl font-medium uppercase leading-[0.9] tracking-[-0.06em] sm:text-6xl xl:text-7xl">
-                The context every AI Worker works from.
-              </h2>
-              <p className="mt-8 max-w-xl text-sm leading-7 text-[#a29f98] sm:text-base sm:leading-8">
-                Teach Your AI captures the reviewed business knowledge and operating rules that shape approved customer conversations and handoffs.
-              </p>
-              <Link href="/how-it-works" className="mt-10 inline-flex items-center gap-3 rounded-full border border-[#d8b15d] px-6 py-3.5 text-[0.64rem] font-bold uppercase tracking-[0.14em] text-[#efd18d] hover:bg-[#d8b15d] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
-                See how activation works <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            </div>
-            <div className="divide-y divide-[#232323]">
-              {profilePrinciples.map(([title, body], index) => (
-                <article key={title} className="grid min-h-40 grid-cols-[auto_1fr] gap-6 px-4 py-8 sm:px-6 lg:px-9 lg:py-10 xl:px-14">
-                  <span className="mt-1 text-[0.58rem] tracking-[0.18em] text-[#716d66]">0{index + 1}</span>
-                  <div>
-                    <h3 className="text-2xl font-medium tracking-[-0.035em] sm:text-3xl">{title}</h3>
-                    <p className="mt-4 max-w-lg text-sm leading-7 text-[#a29f98]">{body}</p>
-                  </div>
+          <div className={styles.outcomeStrip}>
+            <div className={`${styles.wrap} ${styles.outcomeGrid}`}>
+              {outcomes.map(([eyebrow, title, body]) => (
+                <article key={eyebrow} className={styles.outcomeCard}>
+                  <span>{eyebrow}</span><b>{title}</b><p>{body}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section id="plans" className="border-b border-[#232323]">
-          <div className="mx-auto max-w-[1560px] px-4 py-20 sm:px-6 lg:px-9 lg:py-28 xl:px-14">
-            <div className="grid gap-8 lg:grid-cols-2 lg:items-end">
+        <section id="solutions" className={styles.section}>
+          <div className={styles.wrap}>
+            <header className={styles.sectionHead}>
+              <p className={styles.eyebrow}>Solutions</p>
+              <h2>Start with the problem. Deploy the right Workers.</h2>
+              <p>CapriLinks is not one narrow feature. It is a flexible Worker system that can support the customer-facing and operational gaps holding a business back.</p>
+            </header>
+            <div className={styles.solutions}>
+              {solutions.map((solution) => (
+                <Link key={solution.index} href={solution.href} className={styles.solution}>
+                  <span className={styles.solutionIndex}>{solution.index}</span>
+                  <h3>{solution.title}</h3>
+                  <p>{solution.body}</p>
+                  <span className={styles.workerChips}>
+                    {solution.workers.map((worker) => <span key={worker} className={styles.workerChip}>{worker}</span>)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="profile" className={styles.section}>
+          <div className={`${styles.wrap} ${styles.profileGrid}`}>
+            <article className={styles.profileCopy}>
               <div>
-                <SectionLabel>Deployment depth</SectionLabel>
-                <h2 className="mt-6 max-w-3xl text-4xl font-medium uppercase leading-[0.9] tracking-[-0.06em] sm:text-6xl xl:text-7xl">
-                  Choose where the system begins.
-                </h2>
+                <p className={styles.eyebrow}>The CapriLinks advantage</p>
+                <h2>One business profile powers every Worker.</h2>
+                <p>Workers do not operate from generic prompts. They use the business&apos;s approved services, hours, policies, people, locations, escalation paths, and communication rules as one connected source of truth.</p>
               </div>
-              <p className="max-w-xl text-sm leading-7 text-[#a29f98] lg:justify-self-end">
-                Every package has a firm boundary. Managed setup, approval, and testing determine when each capability is ready to rely on.
-              </p>
-            </div>
-
-            <div className="mt-14 grid border border-[#35312c] lg:grid-cols-3">
-              {pricingPlans.map((plan, index) => (
-                <article key={plan.slug} className={`flex min-h-[34rem] flex-col bg-[#0d0d0d] p-6 sm:p-8 ${index ? "border-t border-[#35312c] lg:border-l lg:border-t-0" : ""} ${plan.name === "Pro" ? "relative bg-[#111111] before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-[#d8b15d]" : ""}`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-[#d8b15d]">{plan.name}</p>
-                      <p className="mt-3 text-[0.62rem] uppercase tracking-[0.15em] text-[#716d66]">0{index + 1}</p>
-                    </div>
-                    {plan.name === "Pro" ? <span className="rounded-full border border-[#d8b15d]/50 px-3 py-1 text-[0.52rem] font-semibold uppercase tracking-[0.14em] text-[#efd18d]">Live answering</span> : null}
-                  </div>
-                  <p className="mt-10 flex flex-wrap items-baseline gap-2">
-                    {plan.monthlyPrefix ? <span className="text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-[#a29f98]">{plan.monthlyPrefix}</span> : null}
-                    <span className="text-4xl font-medium tracking-[-0.05em] sm:text-5xl">{plan.monthly}</span>
-                  </p>
-                  <p className="mt-6 min-h-20 text-sm leading-7 text-[#a29f98]">{plan.publicFraming}</p>
-                  <ul className="mt-7 flex-1 space-y-4 border-t border-[#232323] pt-7">
-                    {plan.features.slice(0, 4).map((feature) => (
-                      <li key={feature} className="flex gap-3 text-xs leading-5 text-[#c9c7c1]">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d8b15d]" aria-hidden />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : "/contact"} className={`mt-8 inline-flex min-h-12 items-center justify-between rounded-full px-5 text-[0.62rem] font-bold uppercase tracking-[0.14em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d] ${plan.name === "Pro" ? "bg-[#d8b15d] text-[#111111] hover:bg-[#efd18d]" : "border border-[#35312c] text-[#f5f5f1] hover:border-[#d8b15d] hover:text-[#efd18d]"}`}>
-                    {plan.selfServe ? `Explore ${plan.name}` : "Scope Pro+"}
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
+              <Link href="#deployment" className={`${styles.button} ${styles.buttonGold}`}>Choose your deployment depth</Link>
+            </article>
+            <div className={styles.profileBoard}>
+              {profilePrinciples.map(([title, body, state], index) => (
+                <article key={title} className={styles.profileRow}>
+                  <span className={styles.profileIndex}>0{index + 1}</span>
+                  <h3>{title}</h3><p>{body}</p><span className={styles.profileState}>{state}</span>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="relative overflow-hidden bg-[#090909]">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_40%,rgba(216,177,93,0.1),transparent_35%)]" aria-hidden />
-          <div className="relative mx-auto grid max-w-[1560px] gap-12 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-[1fr_auto] lg:items-end lg:px-9 xl:px-14">
-            <div>
-              <div className="flex items-center gap-3 text-[#d8b15d]">
-                <CircleCheck className="h-4 w-4" aria-hidden />
-                <SectionLabel>Build the right starting point</SectionLabel>
-              </div>
-              <h2 className="mt-8 max-w-6xl text-[clamp(3.5rem,8vw,8.5rem)] font-medium uppercase leading-[0.82] tracking-[-0.075em]">
-                Start focused.
-                <span className="block text-[#716d66]">Expand with evidence.</span>
-              </h2>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <Link href="/packages" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#d8b15d] px-6 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#111111] hover:bg-[#efd18d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
-                Find your package <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <Link href="/contact" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#35312c] px-6 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#f5f5f1] hover:border-[#d8b15d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
-                Talk to CapriLinks
-              </Link>
+        <section id="deployment" className={styles.section}>
+          <div className={styles.wrap}>
+            <header className={styles.sectionHead}>
+              <p className={styles.eyebrow}>Deployment levels</p>
+              <h2>Begin with the solution you need. Expand when the business is ready.</h2>
+              <p>The plans define how deeply Workers can act across the business. They do not limit what CapriLinks stands for.</p>
+            </header>
+            <div className={styles.deploymentGrid}>
+              {pricingPlans.map((plan) => {
+                const detail = planHighlights[plan.slug];
+                return (
+                  <article key={plan.slug} className={styles.deploymentCard}>
+                    <div className={styles.deploymentTop}>
+                      <h3>{plan.name}</h3>
+                      <p>{plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly.replace("/mo", "")}<br /><span>/ month</span></p>
+                    </div>
+                    <h4>{detail.heading}</h4><p>{detail.body}</p>
+                    <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : "/contact"}>{detail.linkLabel} →</Link>
+                  </article>
+                );
+              })}
             </div>
           </div>
-          <div className="mx-auto flex max-w-[1560px] items-center justify-center border-t border-[#232323] py-5 text-[#716d66]" aria-hidden>
-            <MoveDown className="h-4 w-4" />
+        </section>
+
+        <section id="contact" className={styles.finalCta}>
+          <div className={`${styles.wrap} ${styles.finalInner}`}>
+            <h2>Build the workforce<span>your business needs next.</span></h2>
+            <p>CapriLinks helps identify the gaps, deploy the right AI Workers, connect them to how the business actually operates, and keep people in control.</p>
+            <div className={styles.finalActions}>
+              <Link href="/packages" className={`${styles.button} ${styles.buttonGold}`}>Find your solution</Link>
+              <Link href="/contact" className={styles.button}>Talk to CapriLinks</Link>
+            </div>
           </div>
         </section>
       </main>

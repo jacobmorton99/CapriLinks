@@ -14,8 +14,8 @@ The shared implementation is `components/caprilinks-logo.tsx`. Reusable static a
 
 | Identity-board number | Application use | Component variant |
 |---|---|---|
-| 01 Primary logo lockup | Homepage/footer brand moments, presentations, large brand panels | `primary` |
-| 02 Horizontal lockup | Public navigation, customer portal sidebar, admin portal sidebar, authentication headers | `horizontal` |
+| 01 Primary logo lockup | Presentations, formal identity panels, and large standalone brand moments | `primary` |
+| 02 Horizontal lockup | Public navigation/footer, customer portal sidebar, admin portal sidebar, authentication headers | `horizontal` |
 | 03 Icon variations | Mobile headers, favicons, compact controls, app surfaces | `minimal`, `app-icon`, `filled-icon`, `outline-icon`, or `circle-icon` |
 | 05 Monochrome versions | Single-color production constraints only | `monochrome` with white, gray, or black tone |
 
@@ -61,7 +61,9 @@ The public homepage sequence is:
 5. Split Business AI Profile section with Grounded, Controlled, Connected, and Available principles.
 6. Standard, Pro, and Pro+ package comparison using centralized catalog data.
 7. Oversized final call to action.
-8. Structured footer using logo 01, real navigation, and legal routes.
+8. Structured footer using compact logo 02, real navigation, and legal routes.
+
+Homepage geometry is also locked: solution modules use independent rounded shells rather than square table rows; the Business AI Profile area is a paired rounded-card composition; package cards remain separate with consistent gaps; section headings are centered and oversized; and the reference's generous vertical negative space must not be compressed to make the page shorter.
 
 Copy must remain consistent with implemented product boundaries. Standard is missed-call intake. Pro adds approved live reception/intake/qualification/handoff support. Pro+ remains scoped and contact-gated. A visual treatment never authorizes an unavailable capability.
 

@@ -1,37 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ChevronDown, Menu } from "lucide-react";
+import { ArrowRight, Menu } from "lucide-react";
 
 import { CapriLinksLogo } from "@/components/caprilinks-logo";
 import { Button } from "@/components/ui/button";
-import { industryItems, resourceItems, solutionItems } from "@/lib/site-data";
 
-function Dropdown({
-  label,
-  items
-}: {
-  label: string;
-  items: Array<{ title: string; href: string; description: string }>;
-}) {
-  return (
-    <details className="group relative">
-      <summary className="flex h-10 cursor-pointer list-none items-center gap-1 px-3 text-[0.72rem] font-medium text-[#ccc9c2] transition hover:text-[#f5f5f1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d] motion-reduce:transition-none">
-        {label}
-        <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-      </summary>
-      <div className="invisible absolute left-0 top-10 z-40 w-80 rounded-2xl border border-[#35312c] bg-[#0d0d0d] p-2 opacity-0 shadow-2xl shadow-black/60 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 group-open:visible group-open:opacity-100 motion-reduce:transition-none">
-        {items.map((item) => (
-          <Link key={item.href} href={item.href} className="block rounded-xl p-3 transition hover:bg-[#d8b15d]/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#efd18d] motion-reduce:transition-none">
-            <span className="text-sm font-semibold text-[#f5f5f1]">{item.title}</span>
-            <span className="mt-1 block text-xs leading-5 text-[#a29f98]">{item.description}</span>
-          </Link>
-        ))}
-      </div>
-    </details>
-  );
-}
-
-export function PublicNav() {
+export function PublicNav({ homepage = false }: { homepage?: boolean }) {
+  const anchor = (id: string) => homepage ? `#${id}` : `/#${id}`;
   return (
     <>
       <a
@@ -40,58 +15,24 @@ export function PublicNav() {
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#060606]/90 text-[#f5f5f1] backdrop-blur-xl">
-      <div className="mx-auto grid min-h-20 max-w-[1560px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:px-9">
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#060606]/[0.92] text-[#f5f5f1] backdrop-blur-xl">
+      <div className="mx-auto grid min-h-20 w-full max-w-[1632px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-7 lg:px-9">
         <Link href="/" className="justify-self-start rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]">
-          <span className="hidden xl:inline-flex">
-            <CapriLinksLogo variant="horizontal" tone="gold" showTagline size="md" />
-          </span>
-          <span className="inline-flex xl:hidden">
-            <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
-          </span>
+          <CapriLinksLogo variant="horizontal" tone="gold" size="md" />
         </Link>
-        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-          <Link className="px-3 py-2 text-[0.72rem] font-medium text-[#ccc9c2] transition hover:text-[#f5f5f1]" href="/how-it-works">
-            How It Works
-          </Link>
-          <Dropdown
-            label="Solutions"
-            items={solutionItems.map((item) => ({
-              title: item.title,
-              href: `/solutions/${item.slug}`,
-              description: item.description
-            }))}
-          />
-          <Dropdown
-            label="Industries"
-            items={industryItems.map((item) => ({
-              title: item.title,
-              href: `/industries/${item.slug}`,
-              description: item.description
-            }))}
-          />
-          <Link className="px-3 py-2 text-[0.72rem] font-medium text-[#ccc9c2] transition hover:text-[#f5f5f1]" href="/packages">
-            Packages
-          </Link>
-          <Dropdown
-            label="Resources"
-            items={resourceItems.map((item) => ({
-              title: item.title,
-              href: `/resources/${item.slug}`,
-              description: item.description
-            }))}
-          />
-          <Link className="px-3 py-2 text-[0.72rem] font-medium text-[#ccc9c2] transition hover:text-[#f5f5f1]" href="/about">
-            About
-          </Link>
+        <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
+          <Link className="text-[0.78rem] font-medium text-[#aaa7a0] transition hover:text-[#f5f5f1]" href={anchor("solutions")}>Solutions</Link>
+          <Link className="text-[0.78rem] font-medium text-[#aaa7a0] transition hover:text-[#f5f5f1]" href={anchor("profile")}>How it works</Link>
+          <Link className="text-[0.78rem] font-medium text-[#aaa7a0] transition hover:text-[#f5f5f1]" href={anchor("deployment")}>Plans</Link>
+          <Link className="text-[0.78rem] font-medium text-[#aaa7a0] transition hover:text-[#f5f5f1]" href="/contact">Contact</Link>
         </nav>
         <div className="flex items-center gap-2 justify-self-end">
-          <Button asChild variant="ghost" size="sm" className="hidden rounded-full px-4 text-[0.68rem] font-semibold text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1] sm:inline-flex">
-            <Link href="/login">Member Login</Link>
+          <Button asChild variant="ghost" className="hidden min-h-11 rounded-full border border-[#35312c] bg-transparent px-5 text-[0.75rem] font-semibold text-[#f5f5f1] hover:border-[#5a4a29] hover:bg-transparent sm:inline-flex">
+            <Link href={anchor("deployment")}>View plans</Link>
           </Button>
-          <Button asChild size="sm" className="hidden rounded-full border border-[#d8b15d] bg-[#d8b15d] px-5 text-[0.68rem] font-bold text-[#111111] hover:bg-[#efd18d] sm:inline-flex">
+          <Button asChild className="hidden min-h-11 rounded-full border border-[#d8b15d] bg-[#d8b15d] px-5 text-[0.75rem] font-bold text-[#111111] hover:bg-[#efd18d] sm:inline-flex">
             <Link href="/packages">
-              Start Setup
+              Find your solution
             </Link>
           </Button>
           <details className="group relative lg:hidden">
@@ -101,12 +42,10 @@ export function PublicNav() {
             <div className="absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-[#35312c] bg-[#0d0d0d] p-3 shadow-2xl shadow-black/70">
               <nav aria-label="Primary mobile" className="grid gap-1">
                 {[
-                  ["How It Works", "/how-it-works"],
-                  ["Solutions", "/solutions"],
-                  ["Industries", "/industries"],
-                  ["Packages", "/packages"],
-                  ["Resources", "/resources"],
-                  ["About", "/about"],
+                  ["Solutions", anchor("solutions")],
+                  ["How it works", anchor("profile")],
+                  ["Plans", anchor("deployment")],
+                  ["Contact", "/contact"],
                   ["Member Login", "/login"]
                 ].map(([label, href]) => (
                   <Link key={href} href={href} className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#ccc9c2] hover:bg-[#d8b15d]/[0.07] hover:text-[#f5f5f1]">
@@ -114,7 +53,7 @@ export function PublicNav() {
                   </Link>
                 ))}
                 <Link href="/packages" className="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-[#d8b15d] px-5 text-xs font-bold text-[#111111] hover:bg-[#efd18d]">
-                  Start Setup
+                  Find your solution
                 </Link>
               </nav>
             </div>
@@ -129,9 +68,9 @@ export function PublicNav() {
 export function PublicFooter() {
   return (
     <footer className="border-t border-[#232323] bg-[#060606] text-[#f5f5f1]">
-      <div className="mx-auto grid max-w-[1560px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.7fr_1fr_1fr_1fr] lg:px-9">
+      <div className="mx-auto grid w-full max-w-[1632px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.7fr_1fr_1fr_1fr] lg:px-9">
         <div>
-          <CapriLinksLogo variant="primary" tone="gold" showTagline size="lg" className="items-start text-left [&>span]:self-stretch" />
+          <CapriLinksLogo variant="horizontal" tone="gold" size="md" />
           <p className="mt-5 max-w-md text-sm leading-6 text-[#a29f98]">
             A connected workforce of AI Workers built around the communication and operational needs of real businesses.
           </p>
@@ -165,8 +104,8 @@ export function PublicFooter() {
         </div>
       </div>
       {/* Legal row */}
-      <div className="border-t border-[#232323] px-4 py-5 sm:px-6 lg:px-9">
-        <div className="mx-auto flex max-w-[1560px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-t border-[#232323] py-5">
+        <div className="mx-auto flex w-full max-w-[1632px] flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-9">
           <p className="text-[0.64rem] text-[#716d66]">&copy; 2026 CapriLinks. All rights reserved.</p>
           <nav className="flex flex-wrap gap-x-5 gap-y-1.5" aria-label="Legal">
             {[
