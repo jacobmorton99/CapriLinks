@@ -3,7 +3,12 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { verifyVapiSignature, isVapiTimestampFresh } from "@/lib/communications/providers/vapi-signature.mjs";
-import { extractAssistantRequestFields, extractMessageType } from "@/lib/ai-voice/parse-webhook.mjs";
+import {
+  classifyVapiCallFailure,
+  extractAssistantRequestFields,
+  extractCallEventFields,
+  extractMessageType
+} from "@/lib/ai-voice/parse-webhook.mjs";
 import { handleVapiAssistantRequest, getFallbackAssistantConfig, processVapiCallEvent } from "@/lib/ai-voice/inbound-call";
 
 // Confirmed 2026-07-10 directly from the credential configured in the Vapi
@@ -90,16 +95,25 @@ export async function POST(request: Request) {
     return NextResponse.json(getFallbackAssistantConfig());
   }
 
-  // Any other server message (end-of-call-report, status-update, etc.) —
-  // deliberately minimal for this pilot slice, see processVapiCallEvent's
-  // own comment for why full conversation/lead wiring isn't built yet.
+  // End-of-call and lifecycle messages are normalized after assistant
+  // selection so the dynamic-assistant response budget stays protected.
+  const eventFields = extractCallEventFields(body);
+  const failureCategory = classifyVapiCallFailure(eventFields?.endedReason ?? null);
   await processVapiCallEvent({
     providerKey,
     providerAccountReference,
     externalEventId: payloadDigest,
-    eventType: messageType ? `call.${messageType}` : "call.unknown_event",
+    eventType: messageType ?? "unknown_event",
     payloadDigest,
-    sanitizedPayload: body as Record<string, unknown>
+    sanitizedPayload: body as Record<string, unknown>,
+    providerCallId: eventFields?.callId,
+    transcript: eventFields?.transcript,
+    summary: eventFields?.summary,
+    structuredData: eventFields?.structuredData,
+    failureCategory,
+    failureSummary: failureCategory && eventFields?.endedReason
+      ? `Vapi ended the call with: ${eventFields.endedReason}`
+      : null
   });
   return NextResponse.json({ received: true });
 }

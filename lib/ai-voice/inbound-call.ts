@@ -70,10 +70,11 @@ export type AssistantRequestOutcome =
 // failures fail closed; only transient/internal failures may use the minimal
 // fallback assistant. Nothing is thrown across the webhook boundary.
 export async function handleVapiAssistantRequest(params: AssistantRequestParams): Promise<AssistantRequestOutcome> {
+  const requestStartedAt = Date.now();
   let protectedBoundaryResolved = false;
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin.rpc("resolve_voice_assistant_request", {
+    const { data, error } = await admin.rpc("resolve_worker_voice_assistant_request", {
       provider_key: params.providerKey,
       provider_account_reference: params.providerAccountReference,
       external_event_id: params.externalEventId,
@@ -96,6 +97,7 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
       subscription_plan_code?: string | null;
       subscription_status?: string | null;
       subscription_entitlements?: Record<string, unknown>;
+      role_lab_run_id?: string | null;
     };
     if (!resolution.resolved) return { kind: "unavailable", reason: resolution.reason ?? "unresolved" };
     if (!resolution.organization_id || !resolution.location_id) return { kind: "unavailable", reason: "missing_tenant_context" };
@@ -175,9 +177,28 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
     }
 
     if (resolution.call_session_id) {
+      const voiceModel = compiledConfig.model && typeof compiledConfig.model === "object"
+        && "model" in compiledConfig.model && typeof compiledConfig.model.model === "string"
+        ? compiledConfig.model.model
+        : null;
+      const standard = planCode === "communication_hub_monthly" || planCode === "communication_hub_annual";
       await admin
         .from("call_sessions")
-        .update({ assistant_config_fingerprint: fingerprint, effective_capabilities: effectiveCapabilities, status: "in_progress" })
+        .update({
+          assistant_config_fingerprint: fingerprint,
+          effective_capabilities: effectiveCapabilities,
+          status: "in_progress",
+          package_id: standard ? "standard" : planCode.startsWith("ai_front_desk") ? "pro" : "pro_plus",
+          role_id: standard ? "standard.call_intake_specialist" : "pro.ai_receptionist",
+          agent_id: standard ? "vapi.dynamic.call_intake" : "vapi.dynamic.ai_receptionist",
+          runtime_component: "communications.vapi.inbound_call",
+          model: voiceModel,
+          prompt_version: standard ? "call-intake-v1" : "ai-receptionist-v1",
+          owner_team: "voice_platform",
+          deployment_version: process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOYMENT_VERSION || null,
+          webhook_authenticated: true,
+          assistant_request_latency_ms: Math.max(0, Date.now() - requestStartedAt)
+        })
         .eq("id", resolution.call_session_id);
     }
 
@@ -192,14 +213,10 @@ export function getFallbackAssistantConfig() {
   return { assistant: FALLBACK_ASSISTANT_CONFIG };
 }
 
-// Minimal handler for non-"assistant-request" Vapi server messages (e.g.
-// end-of-call-report, status-update). Deliberately thin for this pilot
-// slice — just captures the raw event for later inspection via the same
-// provider_events ledger idempotency mechanism SMS/missed-call already use,
-// rather than building out full conversation/lead/notification wiring yet.
-// That's phased in once the inbound assistant-request path is stable and
-// verified against real call traffic (see the 2026-07-10 architecture
-// review, section 12).
+// Normalizes non-assistant Vapi events through the service-role database
+// boundary. End-of-call reports persist this Worker's transcript/intake and
+// conversation evidence. Lead and notification execution remain outside the
+// Call Intake Specialist boundary.
 export async function processVapiCallEvent(params: {
   providerKey: string;
   providerAccountReference: string;
@@ -207,9 +224,32 @@ export async function processVapiCallEvent(params: {
   eventType: string;
   payloadDigest: string;
   sanitizedPayload: Record<string, unknown>;
+  providerCallId?: string | null;
+  transcript?: string | null;
+  summary?: string | null;
+  structuredData?: Record<string, unknown>;
+  failureCategory?: "provider" | "application" | "model" | "tool" | "configuration" | null;
+  failureSummary?: string | null;
 }): Promise<void> {
   try {
     const admin = createAdminClient();
+    if (params.providerCallId) {
+      await admin.rpc("record_worker_voice_event", {
+        provider_key: params.providerKey,
+        provider_account_reference: params.providerAccountReference,
+        external_event_id: params.externalEventId,
+        provider_call_id: params.providerCallId,
+        event_type: params.eventType,
+        payload_digest: params.payloadDigest,
+        sanitized_payload: params.sanitizedPayload as unknown as Json,
+        transcript: params.transcript ?? undefined,
+        summary: params.summary ?? undefined,
+        structured_data: (params.structuredData ?? {}) as unknown as Json,
+        failure_category: params.failureCategory ?? undefined,
+        failure_summary: params.failureSummary ?? undefined
+      });
+      return;
+    }
     await admin.from("provider_events").insert({
       provider_key: params.providerKey,
       provider_account_reference: params.providerAccountReference,

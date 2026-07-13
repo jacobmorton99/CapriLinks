@@ -807,78 +807,189 @@ export type Database = {
           },
         ]
       }
+      call_intake_records: {
+        Row: {
+          call_session_id: string
+          callback_number: string | null
+          caller_name: string | null
+          conversation_id: string | null
+          created_at: string
+          id: string
+          location_id: string
+          organization_id: string
+          profile_revision_id: string | null
+          reason_for_call: string | null
+          role_id: string
+          role_lab_run_id: string | null
+          service_location: string | null
+          service_requested: string | null
+          status: string
+          structured_data: Json
+          summary: string | null
+          transcript: string
+          updated_at: string
+          urgency: string | null
+        }
+        Insert: {
+          call_session_id: string
+          callback_number?: string | null
+          caller_name?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          location_id: string
+          organization_id: string
+          profile_revision_id?: string | null
+          reason_for_call?: string | null
+          role_id?: string
+          role_lab_run_id?: string | null
+          service_location?: string | null
+          service_requested?: string | null
+          status?: string
+          structured_data?: Json
+          summary?: string | null
+          transcript: string
+          updated_at?: string
+          urgency?: string | null
+        }
+        Update: {
+          call_session_id?: string
+          callback_number?: string | null
+          caller_name?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          location_id?: string
+          organization_id?: string
+          profile_revision_id?: string | null
+          reason_for_call?: string | null
+          role_id?: string
+          role_lab_run_id?: string | null
+          service_location?: string | null
+          service_requested?: string | null
+          status?: string
+          structured_data?: Json
+          summary?: string | null
+          transcript?: string
+          updated_at?: string
+          urgency?: string | null
+        }
+        Relationships: []
+      }
       call_sessions: {
         Row: {
+          agent_id: string | null
           assistant_config_fingerprint: string | null
+          assistant_request_latency_ms: number | null
           business_ai_profile_id: string | null
           call_type: Database["public"]["Enums"]["call_session_type"] | null
           communication_endpoint_id: string
           contact_id: string | null
           conversation_id: string | null
+          correlation_id: string
           created_at: string
+          deployment_version: string | null
           effective_capabilities: Json
           ended_at: string | null
           from_address: string
           id: string
+          intake_data: Json
           location_id: string
+          model: string | null
           organization_id: string
+          owner_team: string | null
+          package_id: string | null
           profile_revision_id: string | null
+          prompt_version: string | null
           provider_call_id: string
           provider_key: string
+          role_id: string | null
+          role_lab_run_id: string | null
+          runtime_component: string | null
           started_at: string
           status: Database["public"]["Enums"]["call_session_status"]
           summary: string | null
           to_address: string
+          transcript: string | null
           transfer_destination: string | null
           updated_at: string
+          webhook_authenticated: boolean
         }
         Insert: {
+          agent_id?: string | null
           assistant_config_fingerprint?: string | null
+          assistant_request_latency_ms?: number | null
           business_ai_profile_id?: string | null
           call_type?: Database["public"]["Enums"]["call_session_type"] | null
           communication_endpoint_id: string
           contact_id?: string | null
           conversation_id?: string | null
+          correlation_id?: string
           created_at?: string
+          deployment_version?: string | null
           effective_capabilities?: Json
           ended_at?: string | null
           from_address: string
           id?: string
+          intake_data?: Json
           location_id: string
+          model?: string | null
           organization_id: string
+          owner_team?: string | null
+          package_id?: string | null
           profile_revision_id?: string | null
+          prompt_version?: string | null
           provider_call_id: string
           provider_key: string
+          role_id?: string | null
+          role_lab_run_id?: string | null
+          runtime_component?: string | null
           started_at?: string
           status?: Database["public"]["Enums"]["call_session_status"]
           summary?: string | null
           to_address: string
+          transcript?: string | null
           transfer_destination?: string | null
           updated_at?: string
+          webhook_authenticated?: boolean
         }
         Update: {
+          agent_id?: string | null
           assistant_config_fingerprint?: string | null
+          assistant_request_latency_ms?: number | null
           business_ai_profile_id?: string | null
           call_type?: Database["public"]["Enums"]["call_session_type"] | null
           communication_endpoint_id?: string
           contact_id?: string | null
           conversation_id?: string | null
+          correlation_id?: string
           created_at?: string
+          deployment_version?: string | null
           effective_capabilities?: Json
           ended_at?: string | null
           from_address?: string
           id?: string
+          intake_data?: Json
           location_id?: string
+          model?: string | null
           organization_id?: string
+          owner_team?: string | null
+          package_id?: string | null
           profile_revision_id?: string | null
+          prompt_version?: string | null
           provider_call_id?: string
           provider_key?: string
+          role_id?: string | null
+          role_lab_run_id?: string | null
+          runtime_component?: string | null
           started_at?: string
           status?: Database["public"]["Enums"]["call_session_status"]
           summary?: string | null
           to_address?: string
+          transcript?: string | null
           transfer_destination?: string | null
           updated_at?: string
+          webhook_authenticated?: boolean
         }
         Relationships: [
           {
@@ -3620,54 +3731,96 @@ export type Database = {
       }
       reliability_events: {
         Row: {
+          agent_id: string | null
           business_ai_profile_id: string | null
+          correlation_id: string | null
           created_at: string
+          customer_impact: string | null
+          deployment_version: string | null
           details: Json
           detected_at: string
           event_type: string
+          failure_category: string | null
           id: string
           integration_connection_id: string | null
           location_id: string | null
+          model: string | null
           organization_id: string | null
+          owner_team: string | null
+          package_id: string | null
           profile_revision_id: string | null
+          prompt_version: string | null
+          recovery_status: string | null
           resolved_at: string | null
+          role_id: string | null
+          run_id: string | null
+          runtime_component: string | null
           severity: Database["public"]["Enums"]["reliability_severity"]
           status: Database["public"]["Enums"]["reliability_event_status"]
           summary: string
+          tool_name: string | null
           updated_at: string
         }
         Insert: {
+          agent_id?: string | null
           business_ai_profile_id?: string | null
+          correlation_id?: string | null
           created_at?: string
+          customer_impact?: string | null
+          deployment_version?: string | null
           details?: Json
           detected_at?: string
           event_type: string
+          failure_category?: string | null
           id?: string
           integration_connection_id?: string | null
           location_id?: string | null
+          model?: string | null
           organization_id?: string | null
+          owner_team?: string | null
+          package_id?: string | null
           profile_revision_id?: string | null
+          prompt_version?: string | null
+          recovery_status?: string | null
           resolved_at?: string | null
+          role_id?: string | null
+          run_id?: string | null
+          runtime_component?: string | null
           severity?: Database["public"]["Enums"]["reliability_severity"]
           status?: Database["public"]["Enums"]["reliability_event_status"]
           summary: string
+          tool_name?: string | null
           updated_at?: string
         }
         Update: {
+          agent_id?: string | null
           business_ai_profile_id?: string | null
+          correlation_id?: string | null
           created_at?: string
+          customer_impact?: string | null
+          deployment_version?: string | null
           details?: Json
           detected_at?: string
           event_type?: string
+          failure_category?: string | null
           id?: string
           integration_connection_id?: string | null
           location_id?: string | null
+          model?: string | null
           organization_id?: string | null
+          owner_team?: string | null
+          package_id?: string | null
           profile_revision_id?: string | null
+          prompt_version?: string | null
+          recovery_status?: string | null
           resolved_at?: string | null
+          role_id?: string | null
+          run_id?: string | null
+          runtime_component?: string | null
           severity?: Database["public"]["Enums"]["reliability_severity"]
           status?: Database["public"]["Enums"]["reliability_event_status"]
           summary?: string
+          tool_name?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -3781,6 +3934,156 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      role_lab_events: {
+        Row: {
+          created_at: string
+          detail: string | null
+          event_type: string
+          evidence: Json
+          id: string
+          occurred_at: string
+          run_id: string
+          sequence_number: number
+          status: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          event_type: string
+          evidence?: Json
+          id?: string
+          occurred_at?: string
+          run_id: string
+          sequence_number: number
+          status: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          event_type?: string
+          evidence?: Json
+          id?: string
+          occurred_at?: string
+          run_id?: string
+          sequence_number?: number
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      role_lab_runs: {
+        Row: {
+          actual_result: Json
+          agent_id: string | null
+          call_session_id: string | null
+          completed_at: string | null
+          conversation_id: string | null
+          correlation_id: string
+          created_at: string
+          created_by: string | null
+          deployment_version: string | null
+          entitlement_evidence: Json
+          expected_result: Json
+          expires_at: string | null
+          failure_category: string | null
+          failure_summary: string | null
+          id: string
+          location_id: string
+          mode: string
+          model: string | null
+          organization_id: string
+          owner_team: string
+          package_id: string
+          profile_revision_id: string | null
+          prompt_version: string | null
+          provider_status: Json
+          reviewed_by: string | null
+          reviewer_decision: string | null
+          reviewer_notes: string | null
+          role_id: string
+          runtime_component: string
+          scenario: string
+          started_at: string | null
+          status: string
+          tool_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          actual_result?: Json
+          agent_id?: string | null
+          call_session_id?: string | null
+          completed_at?: string | null
+          conversation_id?: string | null
+          correlation_id?: string
+          created_at?: string
+          created_by?: string | null
+          deployment_version?: string | null
+          entitlement_evidence?: Json
+          expected_result?: Json
+          expires_at?: string | null
+          failure_category?: string | null
+          failure_summary?: string | null
+          id?: string
+          location_id: string
+          mode: string
+          model?: string | null
+          organization_id: string
+          owner_team: string
+          package_id: string
+          profile_revision_id?: string | null
+          prompt_version?: string | null
+          provider_status?: Json
+          reviewed_by?: string | null
+          reviewer_decision?: string | null
+          reviewer_notes?: string | null
+          role_id: string
+          runtime_component: string
+          scenario: string
+          started_at?: string | null
+          status?: string
+          tool_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actual_result?: Json
+          agent_id?: string | null
+          call_session_id?: string | null
+          completed_at?: string | null
+          conversation_id?: string | null
+          correlation_id?: string
+          created_at?: string
+          created_by?: string | null
+          deployment_version?: string | null
+          entitlement_evidence?: Json
+          expected_result?: Json
+          expires_at?: string | null
+          failure_category?: string | null
+          failure_summary?: string | null
+          id?: string
+          location_id?: string
+          mode?: string
+          model?: string | null
+          organization_id?: string
+          owner_team?: string
+          package_id?: string
+          profile_revision_id?: string | null
+          prompt_version?: string | null
+          provider_status?: Json
+          reviewed_by?: string | null
+          reviewer_decision?: string | null
+          reviewer_notes?: string | null
+          role_id?: string
+          runtime_component?: string
+          scenario?: string
+          started_at?: string | null
+          status?: string
+          tool_name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       subscriptions: {
         Row: {
@@ -5517,6 +5820,23 @@ export type Database = {
           verified_by: string | null
         }
       }
+      record_worker_voice_event: {
+        Args: {
+          event_type: string
+          external_event_id: string
+          failure_category?: string
+          failure_summary?: string
+          payload_digest: string
+          provider_account_reference: string
+          provider_call_id: string
+          provider_key: string
+          sanitized_payload?: Json
+          structured_data?: Json
+          summary?: string
+          transcript?: string
+        }
+        Returns: Json
+      }
       reject_business_ai_profile_revision: {
         Args: { reason: string; revision_id: string }
         Returns: {
@@ -5562,6 +5882,32 @@ export type Database = {
         }
       }
       resolve_voice_assistant_request: {
+        Args: {
+          external_event_id: string
+          from_address: string
+          payload_digest: string
+          provider_account_reference: string
+          provider_call_id: string
+          provider_key: string
+          sanitized_payload?: Json
+          to_address: string
+        }
+        Returns: Json
+      }
+      resolve_standard_call_intake_request: {
+        Args: {
+          external_event_id: string
+          from_address: string
+          payload_digest: string
+          provider_account_reference: string
+          provider_call_id: string
+          provider_key: string
+          sanitized_payload?: Json
+          to_address: string
+        }
+        Returns: Json
+      }
+      resolve_worker_voice_assistant_request: {
         Args: {
           external_event_id: string
           from_address: string
@@ -6044,6 +6390,7 @@ export type Database = {
         | "analytics_view"
         | "communication_manage"
         | "ai_front_desk_manage"
+        | "role_lab_manage"
       ai_knowledge_health: "missing" | "incomplete" | "needs_review" | "ready" | "stale"
       ai_knowledge_source_origin: "business_ai_profile" | "manual" | "website" | "imported"
       ai_knowledge_source_status: "active" | "archived"
@@ -6400,6 +6747,7 @@ export const Constants = {
         "analytics_view",
         "communication_manage",
         "ai_front_desk_manage",
+        "role_lab_manage",
       ],
       ai_knowledge_health: ["missing", "incomplete", "needs_review", "ready", "stale"],
       ai_knowledge_source_origin: ["business_ai_profile", "manual", "website", "imported"],
