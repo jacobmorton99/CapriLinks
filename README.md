@@ -12,26 +12,7 @@ Multi-tenant SaaS foundation for business communication, Business AI Profiles, l
 
 The ordered files in `supabase/migrations` are authoritative. `supabase/schema.sql` is only a compatibility notice and must not receive schema changes.
 
-```text
-202606120001_extensions_and_enums.sql
-202606120002_identity_and_tenancy.sql
-202606120003_profiles_subscriptions_and_activation.sql
-202606120004_customer_operations.sql
-202606120005_platform_operations.sql
-202606120006_functions_and_rls.sql
-202606120007_api_privileges.sql
-202606120008_profile_status_enums.sql
-202606120009_profile_vertical_slice.sql
-202606120010_profile_runtime_separation.sql
-202606120011_restore_api_access.sql
-202606130001_harden_anonymous_api_access.sql
-202606130002_communications_runtime_phase1.sql
-202606130003_communications_runtime_phase2.sql
-202606130004_communications_runtime_phase3.sql
-202606130005_communications_runtime_hardening.sql
-202606130006_sms_outbound_safety_gate.sql
-202606140001_portal_data_authorization_hardening.sql
-```
+Do not maintain a second migration inventory here; use the lexically ordered directory itself. Before applying to a hosted project, reconcile local/hosted migration history and review [known issues](docs/known-issues.md).
 
 Apply locally after installing the Supabase CLI:
 
@@ -50,7 +31,7 @@ supabase db push
 
 ## Generated Database Types
 
-`lib/supabase/database.types.ts` currently mirrors every migration table and RPC. Once Supabase is running or linked, replace it with CLI-generated types:
+`lib/supabase/database.types.ts` contains the repository's current checked-in shapes, including locally synchronized July foundations. It has not yet been regenerated from a successful clean schema. Once the clean migration path is repaired and Supabase is running or linked, replace it with CLI-generated types:
 
 Some Supabase CLI versions require `SUPABASE_ACCESS_TOKEN` even for local generation. Set it only in your current PowerShell session and never commit it.
 
@@ -146,6 +127,14 @@ Credentials are documented at the top of the seed file and are only for local Su
 
 - Hosted SMS launch and rollback: `docs/hosted-sms-operational-runbook.md`
 - Deferred provider/channel architecture: `docs/communications-future-channel-roadmap.md`
+
+## CapriLinks Product Governance
+
+- Locked product, package, voice, phone-routing, onboarding, compliance, and brand truth: `docs/caprilinks-product-source-of-truth-2026-07.md`
+- Requirement-by-requirement implementation gaps: `docs/caprilinks-product-discrepancy-matrix-2026-07.md`
+- Prioritized P0-P6 delivery backlog with acceptance criteria: `docs/caprilinks-product-backlog-2026-07.md`
+
+Public package presentation is centralized in `lib/site-data.ts`. Runtime authority remains the exact location subscription, approved Business AI Profile revision, activated services, communication endpoint, and capability-specific evidence. A package card or profile field is never sufficient authorization for live behavior.
 
 ## Product Roadmap
 
