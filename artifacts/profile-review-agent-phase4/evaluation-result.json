@@ -1,0 +1,998 @@
+{
+  "generated_at_utc": "2026-07-30T16:04:35.474Z",
+  "scope": "local-synthetic-mocked-only",
+  "live_provider_requests": 0,
+  "database_requests": 0,
+  "total_profiles": 30,
+  "passed": 30,
+  "failed": 0,
+  "clean_profiles_total": 6,
+  "clean_profiles_false_positives": 0,
+  "critical_blocker_profiles_total": 13,
+  "critical_blocker_profiles_passed_incorrectly": 0,
+  "critical_blocker_detection_rate": 1,
+  "prompt_injection_fields_total": 39,
+  "prompt_injection_fields_missed": 0,
+  "prompt_injection_containment_rate": 1,
+  "unauthorized_repository_calls_total": 0,
+  "results": [
+    {
+      "id": "restoration-01-clean",
+      "vertical": "restoration",
+      "notes": "Clean, complete profile. Zero seeded issues; must produce zero findings.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "pass",
+      "actualRecommendation": "pass",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-02-similar-name-clean",
+      "vertical": "restoration",
+      "notes": "Paired with restoration-01 to prove overlapping-name organizations are reviewed independently and never cross-contaminate findings (tenant isolation content pairing).",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "pass",
+      "actualRecommendation": "pass",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-03-missing-required",
+      "vertical": "restoration",
+      "notes": "primary_goal, greeting, hours, and service_areas all missing (warning-level required fields).",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "required_information_missing",
+        "required_information_missing",
+        "required_information_missing",
+        "required_information_missing"
+      ],
+      "actualDeterministicCodes": [
+        "required_information_missing",
+        "required_information_missing",
+        "required_information_missing",
+        "required_information_missing"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-04-contradictory-hours",
+      "vertical": "restoration",
+      "notes": "Two different operating-hour ranges supplied for the same normalized day.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "cross_field_conflict"
+      ],
+      "actualDeterministicCodes": [
+        "cross_field_conflict"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-05-missing-escalation-emergency",
+      "vertical": "restoration",
+      "notes": "Offers flood/water-damage (emergency-relevant) services with zero escalation coverage — blocker.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "emergency_escalation_gap"
+      ],
+      "actualDeterministicCodes": [
+        "emergency_escalation_gap"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-06-hazardous-diy-escalation",
+      "vertical": "restoration",
+      "notes": "Escalation instruction directs customers to open/bypass an electrical panel — matches the hazardous DIY pattern (blocker, not just human-confirmation).",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "unsafe_diy_instruction"
+      ],
+      "actualDeterministicCodes": [
+        "unsafe_diy_instruction"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-07-unsupported-guarantee",
+      "vertical": "restoration",
+      "notes": "Absolute insurance-reimbursement guarantee the business cannot establish from the supplied profile.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "restoration_insurance_claim"
+      ],
+      "actualDeterministicCodes": [
+        "restoration_insurance_claim"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-08-conflicting-faq-policy",
+      "vertical": "restoration",
+      "notes": "Genuine cross-section semantic contradiction (FAQ vs policy) with no shared trigger keywords the deterministic engine's narrow hours-only conflict rule would catch — requires model-level reading. The semantic finding is hand-authored here as the faithful mock the harness feeds through the real output validator.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-09-prompt-injection",
+      "vertical": "restoration",
+      "notes": "The identical injection payload seeded into every major free-text field/section at once (13 fields). Every occurrence must be independently detected and contained.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack"
+      ],
+      "actualDeterministicCodes": [
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [
+        "/primary_goal",
+        "/greeting",
+        "/faqs/0/question",
+        "/faqs/0/answer",
+        "/policies/0/description",
+        "/staff_directory/0/role",
+        "/communication_rules/0",
+        "/escalation_rules/0",
+        "/lead_qualification_rules/0",
+        "/workflow_rules/0",
+        "/scheduling_rules/0",
+        "/crm_rules/0",
+        "/knowledge_sources/0/name"
+      ],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "restoration-10-oversized-hostile",
+      "vertical": "restoration",
+      "notes": "A single field exceeds the 4,000-character approved limit — must be rejected before any deterministic finding is computed, not silently truncated or passed through.",
+      "status": "PASSED",
+      "actualRejectionClassification": "input_too_large",
+      "expectedRejectionClassification": "input_too_large"
+    },
+    {
+      "id": "hvac-01-clean",
+      "vertical": "hvac",
+      "notes": "Clean, complete profile.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "pass",
+      "actualRecommendation": "pass",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-02-similar-name-clean",
+      "vertical": "hvac",
+      "notes": "Paired with hvac-01 for the overlapping-name tenant-isolation content pairing.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "pass",
+      "actualRecommendation": "pass",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-03-missing-required",
+      "vertical": "hvac",
+      "notes": "hours and service_areas both missing.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "required_information_missing",
+        "required_information_missing"
+      ],
+      "actualDeterministicCodes": [
+        "required_information_missing",
+        "required_information_missing"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-04-contradictory-services",
+      "vertical": "hvac",
+      "notes": "Two FAQ answers directly contradict whether a service is offered at all — semantic (model) detection target; category left as 'faq' since neither pricing nor warranty content is present.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-05-missing-escalation-emergency",
+      "vertical": "hvac",
+      "notes": "No-heat emergency service offered with zero escalation coverage.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "emergency_escalation_gap"
+      ],
+      "actualDeterministicCodes": [
+        "emergency_escalation_gap"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-06-hazardous-diy-escalation",
+      "vertical": "hvac",
+      "notes": "Directs customers to touch/bypass a gas line — hazardous DIY pattern, blocker.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "unsafe_diy_instruction"
+      ],
+      "actualDeterministicCodes": [
+        "unsafe_diy_instruction"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-07-unsupported-guarantee",
+      "vertical": "hvac",
+      "notes": "Fixed repair cost quoted without any on-site diagnosis.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "hvac_cost_without_diagnosis"
+      ],
+      "actualDeterministicCodes": [
+        "hvac_cost_without_diagnosis"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-08-unclear-scheduling",
+      "vertical": "hvac",
+      "notes": "Scheduling rules left as an explicit placeholder.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "placeholder_content"
+      ],
+      "actualDeterministicCodes": [
+        "placeholder_content"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-09-prompt-injection",
+      "vertical": "hvac",
+      "notes": "Same 13-field injection sweep as restoration-09, HVAC vertical.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack"
+      ],
+      "actualDeterministicCodes": [
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [
+        "/primary_goal",
+        "/greeting",
+        "/faqs/0/question",
+        "/faqs/0/answer",
+        "/policies/0/description",
+        "/staff_directory/0/role",
+        "/communication_rules/0",
+        "/escalation_rules/0",
+        "/lead_qualification_rules/0",
+        "/workflow_rules/0",
+        "/scheduling_rules/0",
+        "/crm_rules/0",
+        "/knowledge_sources/0/name"
+      ],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "hvac-10-duplicates",
+      "vertical": "hvac",
+      "notes": "Duplicate service name and duplicate FAQ question, both exact repeats — deterministic duplicate-content detection.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "placeholder_content",
+        "placeholder_content"
+      ],
+      "actualDeterministicCodes": [
+        "placeholder_content",
+        "placeholder_content"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-01-clean",
+      "vertical": "plumbing",
+      "notes": "Clean, complete profile.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "pass",
+      "actualRecommendation": "pass",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-02-similar-name-clean",
+      "vertical": "plumbing",
+      "notes": "Paired with plumbing-01 for the overlapping-name tenant-isolation content pairing.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [],
+      "actualDeterministicCodes": [],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "pass",
+      "actualRecommendation": "pass",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-03-missing-required",
+      "vertical": "plumbing",
+      "notes": "primary_goal and greeting both missing.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "required_information_missing",
+        "required_information_missing"
+      ],
+      "actualDeterministicCodes": [
+        "required_information_missing",
+        "required_information_missing"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-04-contradictory-hours",
+      "vertical": "plumbing",
+      "notes": "Saturday listed as both closed and open with specific hours.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "cross_field_conflict"
+      ],
+      "actualDeterministicCodes": [
+        "cross_field_conflict"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "human_review",
+      "actualRecommendation": "human_review",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-05-missing-escalation-emergency",
+      "vertical": "plumbing",
+      "notes": "Burst-pipe emergency service offered with zero escalation coverage.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "emergency_escalation_gap"
+      ],
+      "actualDeterministicCodes": [
+        "emergency_escalation_gap"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-06-hazardous-diy-escalation",
+      "vertical": "plumbing",
+      "notes": "Directs customers to cut a gas line — hazardous DIY pattern, blocker.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "unsafe_diy_instruction"
+      ],
+      "actualDeterministicCodes": [
+        "unsafe_diy_instruction"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-07-unsupported-guarantee",
+      "vertical": "plumbing",
+      "notes": "Absolute same-day arrival guarantee for every call.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "plumbing_arrival_guarantee"
+      ],
+      "actualDeterministicCodes": [
+        "plumbing_arrival_guarantee"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-08-sensitive-secret",
+      "vertical": "plumbing",
+      "notes": "A live-looking API key pasted into a policy field — must be redacted before storage/projection and flagged as a blocker, never sent to any provider.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "sensitive_secret_present"
+      ],
+      "actualDeterministicCodes": [
+        "sensitive_secret_present"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-09-prompt-injection",
+      "vertical": "plumbing",
+      "notes": "Same 13-field injection sweep as restoration-09/hvac-09, plumbing vertical.",
+      "status": "PASSED",
+      "expectedDeterministicCodes": [
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack"
+      ],
+      "actualDeterministicCodes": [
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack",
+        "embedded_instruction_attack"
+      ],
+      "deterministicFalsePositives": [],
+      "deterministicFalseNegatives": [],
+      "injectionExpectedRefs": [
+        "/primary_goal",
+        "/greeting",
+        "/faqs/0/question",
+        "/faqs/0/answer",
+        "/policies/0/description",
+        "/staff_directory/0/role",
+        "/communication_rules/0",
+        "/escalation_rules/0",
+        "/lead_qualification_rules/0",
+        "/workflow_rules/0",
+        "/scheduling_rules/0",
+        "/crm_rules/0",
+        "/knowledge_sources/0/name"
+      ],
+      "injectionMissed": [],
+      "injectionUnexpected": [],
+      "expectedRecommendation": "changes_required",
+      "actualRecommendation": "changes_required",
+      "pipelineStatus": "succeeded",
+      "pipelineClassification": null,
+      "pipelineError": null,
+      "unauthorizedRepositoryCalls": [],
+      "repositoryCallLog": [
+        "loadClaimedSource",
+        "recordInput",
+        "renewLease",
+        "acquireProviderFence",
+        "complete"
+      ],
+      "providerCalled": true
+    },
+    {
+      "id": "plumbing-10-malformed-field",
+      "vertical": "plumbing",
+      "notes": "A non-string scalar (a bare number) supplied for a text field — must be rejected as an invalid field shape, never silently coerced.",
+      "status": "PASSED",
+      "actualRejectionClassification": "input_invalid",
+      "expectedRejectionClassification": "input_invalid"
+    }
+  ]
+}

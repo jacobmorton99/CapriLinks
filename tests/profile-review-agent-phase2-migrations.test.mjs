@@ -43,12 +43,6 @@ test("frozen prefix and Phase 2 suffix are independently ordered and hash locked
   const names = await migrationNames();
   const frozen = await readManifest("frozen-68-migration-order.sha256");
   const phase2 = await readManifest("phase2-migration-order.sha256");
-  const productionPending = (
-    await readSource("scripts", "production-migration", "migration-order.sha256")
-  )
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => line.split("|", 1)[0]);
 
   assert.equal(names.length, 73);
   assert.equal(frozen.length, 68);
@@ -65,10 +59,17 @@ test("frozen prefix and Phase 2 suffix are independently ordered and hash locked
     names[72],
     "202607280007_profile_review_agent_runtime_safety_corrections.sql"
   );
-  assert.deepEqual(
-    frozen.slice(19).map(({ name }) => name),
-    productionPending
-  );
+  // This package's ownership stops at "this repository's exact 73-migration
+  // ledger is ordered and hash-locked as declared." Whether a *separate*,
+  // independently-committed package (the Stripe production-migration
+  // backlog) agrees that positions 20-68 of the frozen prefix match its own
+  // pending-migration manifest is a cross-package concern, not a Profile
+  // Review Agent invariant — see
+  // tests/cross-package-migration-manifest-consistency.test.mjs, which
+  // performs that exact comparison and is the only place it belongs. Do not
+  // reintroduce a dependency on scripts/production-migration/ here: this
+  // package's own test suite must pass on a clean checkout of only the
+  // Profile Review Agent commit, with no other package present.
 
   for (const { name, hash } of [...frozen, ...phase2]) {
     const contents = await readFile(path.join(migrationsRoot, name));
