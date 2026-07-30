@@ -42,6 +42,27 @@ repeated in filename order for every migration from `202606160006_billing_founda
 
 **Proposed fix:** Before enqueueing the follow-up in `ingest_missed_call`, check whether an automated (`sender_type = 'system'`) outbound message already exists for the same `contact_id` within a short window (suggested: 15–30 minutes) and skip the enqueue if so — the missed call itself should still always be logged and the conversation/notification still updated; only the follow-up SMS should be suppressed. Needs a product decision on the exact window and on whether the notification copy should note "follow-up already sent recently" versus staying silent.
 
+## `caprilinks-design-system.test.mjs` homepage-copy-sequence test fails on current main
+
+**Discovered:** 2026-07-30, while running the full repository regression suite as part of the Profile Review Agent Phase 5 follow-up work (credential-gating correction, commit `9ce898d`). Confirmed pre-existing and unrelated: the same failure reproduces on untouched `main` with no Profile Review Agent changes present, and was not introduced by `9ce898d` or by Phase 5 (`d518078`).
+
+**Reproduction:**
+
+```bash
+node --test tests/caprilinks-design-system.test.mjs
+```
+
+```
+✖ homepage keeps the conversion-focused CapriLinks customer sequence
+  AssertionError: Three packages, pick what fits must appear in the approved page order
+```
+
+**Cause:** The test asserts that the literal string `"Three packages, pick what fits"` appears in `app/page.tsx` between the `homepage-product-definition` test id and `id="profile"`. That string is currently absent from `app/page.tsx` entirely (`grep` confirms zero matches) — the in-progress homepage/brand redesign work already present in the working tree has changed this copy, and this test still asserts the prior approved sequence.
+
+**Why not fixed here:** Out of scope for both Phase 5 follow-up items (accessibility audit, credential-gating correction). Fixing it requires a product decision — either restore the exact approved copy, or update the test to match the new approved homepage sequence — neither of which belongs in either of those commits.
+
+**Suggested real fix (not yet done):** Once the homepage redesign's copy is finalized and approved, update either `app/page.tsx` (to restore/include the approved phrase in sequence) or `tests/caprilinks-design-system.test.mjs` (to assert the newly approved sequence instead) — whichever direction the redesign approval actually goes. Do not silently loosen or delete this assertion; it exists to lock a reviewed conversion sequence in place.
+
 ## Resolved: `caprilinks-logo-mark.png` was temporary brand artwork
 
 **Discovered:** 2026-07-09, during a public-site design audit.

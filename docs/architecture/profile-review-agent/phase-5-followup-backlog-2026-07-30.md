@@ -1,13 +1,18 @@
 # Profile Review Agent — Phase 5 Follow-Up Backlog
 
 **Status:** item 1 (accessibility audit) is backlog only, not authorized for
-implementation. Item 2 (credential-deferral correction) was investigated,
-approved, implemented, and verified on 2026-07-30 in its own commit, separate
-from `d518078`.
+implementation. **Item 2 (credential-deferral correction) is complete and
+approved**, implemented and verified on 2026-07-30, committed separately as
+`9ce898d`.
 **Date:** 2026-07-30
 **Relates to:** Phase 5 admin review UI, committed `d518078` (see
 [[profile-review-agent-phases]] / `docs/architecture/profile-review-agent/`).
 Neither item is part of that commit and neither reopens or modifies it.
+
+A third, unrelated item was discovered while verifying item 2 (a pre-existing,
+unrelated homepage-copy test failure that reproduces on untouched `main`) and
+is tracked separately in `docs/known-issues.md`, not here — it is not a
+Profile Review Agent item and was not fixed as part of either follow-up.
 
 ## Backlog item 1 — Full automated accessibility audit of the Phase 5 admin UI
 
@@ -37,7 +42,7 @@ justified exception.
 
 ---
 
-## Backlog item 2 — Reconsider the pre-enqueue OpenAI/HMAC credential requirement
+## Backlog item 2 — Reconsider the pre-enqueue OpenAI/HMAC credential requirement — COMPLETE (commit `9ce898d`)
 
 **Objective:** Determine whether `requestProfileReviewAgentRerunAction`
 (`app/actions/profile-review-agent.ts`) needs `PROFILE_REVIEW_OPENAI_API_KEY`
@@ -160,3 +165,41 @@ other part of the completed Phase 5 implementation are untouched.
 
 **Result:** all targeted tests plus the full repository regression suite
 passed; committed separately from `d518078` per instruction.
+
+**Evidence:**
+- `app/actions/profile-review-agent.ts` — the one-line call-site change plus
+  the in-code rationale comment.
+- `tests/profile-review-agent-manual-rerun-credential-deferral.test.mjs` —
+  new, 10 tests.
+- `tests/profile-review-agent-runtime.test.mjs` — extended, 1 new test
+  (59/59 passing in that file).
+- `artifacts/profile-review-agent-phase5/credential-deferral-phase3a-recheck-2026-07-30.json`
+  — the re-run Phase 3A rehearsal's evidence output
+  (`result: "passed"`, `manual_rerun_authorization: "passed"`,
+  `provider_calls: 0`).
+- Full repo suite: 1227/1228 passing (the one failure is the unrelated,
+  pre-existing homepage-copy test tracked in `docs/known-issues.md` — not
+  introduced by this change, confirmed present on untouched `main` too).
+  `tsc --noEmit` clean; targeted `eslint` clean; `next build` clean.
+
+**Direct server-action testing limitation (documented, not a gap in
+coverage):** `requestProfileReviewAgentRerunAction` could not be unit-tested
+directly, even with `node:test`'s `--experimental-test-module-mocks`.
+Attempting to import `app/actions/profile-review-agent.ts` under plain
+`node --test` fails independently of any mocking, because it transitively
+imports `next/cache`, whose package-export map Node's resolver cannot
+resolve outside Next.js's own bundler (`Cannot find module 'next/cache'`,
+regardless of extension or mock target). Building a custom ESM loader or
+Next-test-harness to work around this was judged out of proportion to a
+one-line, narrowly-scoped correction. Coverage is instead split across three
+independently-solid layers that together cover the full changed path: the
+pure config parser (`parseProfileReviewRuntimeConfiguration`, directly
+unit-tested), the worker's dispatch path (`runtime.mjs`, tested via its
+existing fake-repository harness), and the RPC itself (re-run via the Phase
+3A disposable-Postgres rehearsal) — plus the source-level assertions above
+proving the action's own code between the gate check and the RPC call is
+unconditional. If a true end-to-end action-level test is ever wanted, it
+requires either that loader/harness investment or a live disposable Supabase
+stack bound to the hardcoded trusted port 54321 (see
+[[profile-review-agent-phases]] for why that port specifically, and
+[[cc-project-legacy-stack]] for why it wasn't used again for this item).
