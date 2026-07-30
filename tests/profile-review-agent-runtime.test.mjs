@@ -2151,6 +2151,57 @@ test("missing dedicated credential fails before provider start", async () => {
   assert.equal(callNames(repository).includes("acquireProviderFence"), false);
 });
 
+// Backlog item 2 (docs/architecture/profile-review-agent/phase-5-followup-backlog-2026-07-30.md):
+// requestProfileReviewAgentRerunAction now enqueues a manual rerun even when
+// PROFILE_REVIEW_OPENAI_API_KEY / PROFILE_REVIEW_AGENT_SAFETY_HMAC_SECRET are
+// absent. This proves the worker still handles that queued run
+// deterministically once claimed: exactly one failed outcome, classified
+// configuration_missing, with the provider never constructed -- not an
+// uncontrolled claim/retry loop and not a misleading success. The claim shape
+// processProfileReviewClaim receives (see makeClaim above) carries no
+// trigger_kind/retry_of_run_id field at all, so this is not a special case:
+// the worker is provably indifferent to whether the run it claimed was
+// created automatically or via a manual rerun, and the prior test above
+// already covers this exact code path -- this test only makes that link to
+// the manual-rerun scenario explicit, using a distinct run id to stand in
+// for the rerun's own queued run.
+test("a manually-rerun run with no configured provider secrets fails deterministically, not in a retry loop", async () => {
+  const source = makeClaimedSource();
+  const configuration = makeRuntimeConfiguration({
+    PROFILE_REVIEW_OPENAI_API_KEY: "",
+    PROFILE_REVIEW_AGENT_SAFETY_HMAC_SECRET: ""
+  });
+  const repository = makeFakeRepository(source);
+  let constructed = 0;
+  const rerunClaim = makeClaim({
+    source,
+    configuration: makeRuntimeConfiguration(),
+    overrides: {
+      run_id: "40000000-0000-4000-8000-000000000099",
+      attempt_number: 1
+    }
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: rerunClaim,
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => {
+      constructed += 1;
+      return makeFakeProvider();
+    }
+  });
+  assert.equal(outcome.runId, rerunClaim.run_id);
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.classification, "configuration_missing");
+  assert.equal(outcome.providerCalled, false);
+  assert.equal(constructed, 0, "the provider must never be constructed");
+  assert.equal(callNames(repository).includes("acquireProviderFence"), false);
+  // Exactly one terminal write, not an interrupted/lease-recovery state that
+  // could be repeatedly reclaimed and reprocessed.
+  assert.equal(callNames(repository).filter((name) => name === "fail").length, 1);
+  assert.equal(callNames(repository).includes("complete"), false);
+});
+
 test("incorrect returned model fails and is never silently replaced", async () => {
   const source = makeClaimedSource();
   const configuration = makeRuntimeConfiguration();

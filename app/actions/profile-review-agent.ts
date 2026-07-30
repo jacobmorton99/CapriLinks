@@ -59,8 +59,22 @@ export async function requestProfileReviewAgentRerunAction(
     };
   }
 
+  // requireSecrets: false is deliberate here. The OpenAI API key and safety
+  // HMAC secret are only ever consumed at provider-dispatch time, inside the
+  // worker (lib/profile-review-agent/runtime.mjs), which independently
+  // rechecks both immediately before constructing a provider and is
+  // unaffected by this option. The RPC this action calls does not read
+  // either secret. This intentionally mirrors submitProfileRevisionForReview
+  // (lib/profile-review-agent/submission.ts), which already lets the
+  // automatic submission path enqueue based on appGateEnabled alone. The one
+  // remaining difference from that path: automatic submission silently skips
+  // queuing a run when configuration is incomplete, while this manual rerun
+  // enqueues a run that will wait, unclaimed, until configuration is
+  // complete and a worker claims it -- an intentional, operationally safe
+  // difference, not an oversight.
   const configuration = parseProfileReviewRuntimeConfiguration(
-    process.env
+    process.env,
+    { requireSecrets: false }
   );
   if (!configuration.valid || !configuration.appGateEnabled) {
     return {
