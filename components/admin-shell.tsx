@@ -8,9 +8,11 @@ import {
   Activity,
   BarChart2,
   Bot,
+  Boxes,
   Building2,
   CreditCard,
   FileCheck2,
+  FlaskConical,
   HeartPulse,
   Headset,
   LayoutDashboard,
@@ -19,18 +21,21 @@ import {
   Menu,
   MessageSquareText,
   Receipt,
+  ShieldCheck,
   Shield,
   UsersRound,
   Zap,
   X
 } from "lucide-react";
 
-import { CapriLinksLogo } from "@/components/caprilinks-logo";
+import { CapriLinksHorizontalLogo } from "@/components/brand/CapriLinksHorizontalLogo";
+import { CapriLinksSymbolLogo } from "@/components/brand/CapriLinksSymbolLogo";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const NAV_ICONS: Record<string, LucideIcon> = {
   "/admin/business-profiles":   FileCheck2,
+  "/admin/profile-review-agent": ShieldCheck,
   "/admin/activations":         Zap,
   "/admin/organizations":       Building2,
   "/admin/locations":           MapPin,
@@ -41,13 +46,16 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "/admin/reliability-reviews": Shield,
   "/admin/communications":      MessageSquareText,
   "/admin/ai-front-desk":       Bot,
+  "/admin/workers":             Boxes,
+  "/admin/role-lab":            FlaskConical,
   "/admin/platform-health":     Activity,
   "/admin/customer-health":     HeartPulse,
   "/admin/analytics":           BarChart2
 };
 
 const NAV_GROUPS = [
-  { label: "Operations", hrefs: ["/admin/business-profiles", "/admin/activations"] },
+  { label: "Operations", hrefs: ["/admin/business-profiles", "/admin/profile-review-agent", "/admin/activations"] },
+  { label: "AI Workers", hrefs: ["/admin/workers", "/admin/role-lab"] },
   { label: "Tenants",    hrefs: ["/admin/organizations", "/admin/locations", "/admin/users", "/admin/subscriptions", "/admin/billing"] },
   { label: "Support",    hrefs: ["/admin/support", "/admin/reliability-reviews", "/admin/communications"] },
   { label: "Technical",  hrefs: ["/admin/ai-front-desk"] },
@@ -98,10 +106,12 @@ export function AdminShell({
 
   return (
     <div className="admin-portal-bg min-h-screen">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-[#c7a15d]/10 bg-[#050505] text-[#f4efe7] lg:flex lg:flex-col">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-[#c7a15d]/10 bg-black text-[#f4efe7] lg:flex lg:flex-col">
         {/* Header */}
         <div className="border-b border-[#c7a15d]/10 p-5">
-          <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+          <Link href="/" className="block w-40 overflow-hidden rounded-lg" aria-label="CapriLinks home">
+            <CapriLinksHorizontalLogo presentation="navigation" />
+          </Link>
           <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#232323] pt-3">
             <p className="text-xs text-[#716d66]">Internal console</p>
             <Badge className="shrink-0 border-[#c7a15d]/30 bg-[#c7a15d]/10 text-[10px] text-[#d8b46f]">
@@ -156,10 +166,12 @@ export function AdminShell({
       <div className="lg:pl-64">
         {/* Brand accent stripe — desktop only */}
         <div className="hidden h-px bg-gradient-to-r from-[#c7a15d]/40 via-[#c7a15d]/15 to-transparent lg:block" aria-hidden />
-        <header className="sticky top-0 z-20 border-b border-[#232323] bg-[#060606]/95 text-[#f5f5f1] backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-[#232323] bg-black/95 text-[#f5f5f1] backdrop-blur lg:hidden">
           <div className="flex h-16 items-center justify-between px-4 sm:px-6">
             <div className="flex items-center gap-3">
-              <CapriLinksLogo variant="minimal" tone="gold" size="sm" />
+              <Link href="/" className="block w-10 shrink-0" aria-label="CapriLinks home">
+                <CapriLinksSymbolLogo />
+              </Link>
               <div>
                 <p className="text-sm font-semibold text-[#f5f5f1]">Internal Admin Portal</p>
                 <p className="text-xs text-[#716d66]">Restricted operations console</p>
@@ -173,9 +185,14 @@ export function AdminShell({
         {mobileOpen ? (
           <div className="fixed inset-0 z-50 lg:hidden">
             <button type="button" className="absolute inset-0 bg-black/70" onClick={() => setMobileOpen(false)} aria-label="Close admin navigation" />
-            <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#090909] shadow-2xl shadow-black">
+            <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#0b0b09] shadow-2xl shadow-black">
               <div className="flex items-center justify-between border-b border-[#232323] p-4">
-                <div><CapriLinksLogo variant="horizontal" tone="gold" size="sm" /><p className="mt-2 text-xs text-[#716d66]">Internal console</p></div>
+                <div>
+                  <Link href="/" className="block w-36 overflow-hidden rounded-lg" aria-label="CapriLinks home" onClick={() => setMobileOpen(false)}>
+                    <CapriLinksHorizontalLogo presentation="navigation" />
+                  </Link>
+                  <p className="mt-2 text-xs text-[#716d66]">Internal console</p>
+                </div>
                 <button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1]" aria-label="Close admin navigation"><X className="h-4 w-4" aria-hidden /></button>
               </div>
               <div className="border-b border-[#232323] p-4"><Badge className="border-[#d8b15d]/30 bg-[#d8b15d]/10 text-[#efd18d]">Restricted</Badge><p className="mt-3 text-xs leading-5 text-[#716d66]">Organizations, activations, support, reliability, and analytics.</p></div>

@@ -2,6 +2,7 @@ export type PlatformRole = "platform_admin" | "operations" | "support" | "billin
 
 export type AdminCapability =
   | "profile_review"
+  | "profile_review_agent_manage"
   | "activation_manage"
   | "tenant_directory_view"
   | "subscription_manage"
@@ -17,6 +18,11 @@ export type AdminCapability =
 
 export const adminCapabilityRoles: Record<AdminCapability, readonly PlatformRole[]> = {
   profile_review: ["platform_admin", "operations"],
+  // Deliberately narrower than most other capabilities below: no support,
+  // billing_admin, or analyst access. Profile Review Agent findings are
+  // advisory-only and internal; only platform_admin/operations may view or
+  // act on them per the approved Phase 5 authorization.
+  profile_review_agent_manage: ["platform_admin", "operations"],
   activation_manage: ["platform_admin", "operations"],
   tenant_directory_view: ["platform_admin", "operations", "support", "billing_admin"],
   subscription_manage: ["platform_admin", "operations", "billing_admin"],
@@ -33,6 +39,7 @@ export const adminCapabilityRoles: Record<AdminCapability, readonly PlatformRole
 
 const adminRouteCapabilities: Array<[prefix: string, capability: AdminCapability]> = [
   ["/admin/business-profiles", "profile_review"],
+  ["/admin/profile-review-agent", "profile_review_agent_manage"],
   ["/admin/activations", "activation_manage"],
   ["/admin/subscriptions", "subscription_manage"],
   ["/admin/billing", "billing_manage"],
@@ -52,8 +59,11 @@ const adminRouteCapabilities: Array<[prefix: string, capability: AdminCapability
 
 export const adminNavigation = [
   { href: "/admin/business-profiles", label: "Profile Reviews", capability: "profile_review" as const },
+  { href: "/admin/profile-review-agent", label: "Profile Review Agent", capability: "profile_review_agent_manage" as const },
   { href: "/admin/activations", label: "Activations", capability: "activation_manage" as const },
   { href: "/admin/organizations", label: "Organizations", capability: "tenant_directory_view" as const },
+  { href: "/admin/locations", label: "Locations", capability: "tenant_directory_view" as const },
+  { href: "/admin/users", label: "Users", capability: "tenant_directory_view" as const },
   { href: "/admin/subscriptions", label: "Subscriptions", capability: "subscription_manage" as const },
   { href: "/admin/billing", label: "Billing", capability: "billing_manage" as const },
   { href: "/admin/support", label: "Support", capability: "support_manage" as const },
