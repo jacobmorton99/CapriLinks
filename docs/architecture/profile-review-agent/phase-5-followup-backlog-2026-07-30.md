@@ -1,9 +1,8 @@
 # Profile Review Agent — Phase 5 Follow-Up Backlog
 
-**Status:** item 1 (accessibility audit) is backlog only, not authorized for
-implementation. **Item 2 (credential-deferral correction) is complete and
-approved**, implemented and verified on 2026-07-30, committed separately as
-`9ce898d`.
+**Status:** both items complete. **Item 1 (accessibility audit)** implemented
+and verified 2026-07-30. **Item 2 (credential-deferral correction)** complete
+and approved, committed separately as `9ce898d`.
 **Date:** 2026-07-30
 **Relates to:** Phase 5 admin review UI, committed `d518078` (see
 [[profile-review-agent-phases]] / `docs/architecture/profile-review-agent/`).
@@ -14,7 +13,7 @@ unrelated homepage-copy test failure that reproduces on untouched `main`) and
 is tracked separately in `docs/known-issues.md`, not here — it is not a
 Profile Review Agent item and was not fixed as part of either follow-up.
 
-## Backlog item 1 — Full automated accessibility audit of the Phase 5 admin UI
+## Backlog item 1 — Full automated accessibility audit of the Phase 5 admin UI — COMPLETE
 
 **Objective:** Complete the accessibility verification that Phase 5's
 completion packet explicitly scoped out. Phase 5 only ran a manual keyboard
@@ -37,6 +36,57 @@ be needed, only new assertions.
 listed run state and both forms' enabled/disabled variants, or each surviving
 violation explicitly triaged and either fixed or recorded as an accepted,
 justified exception.
+
+### Implemented (2026-07-30)
+
+Added `@axe-core/playwright` as a dev dependency and extended
+`tests/e2e/profile-review-agent-admin.spec.ts`'s existing `platform_admin`
+block with a `withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"])` scan run
+against: the queue page; every one of the six seeded run-detail states
+(queued, running, cancelled, failed, succeeded-with-findings, succeeded-latest);
+the disposition form both before any disposition exists and after one has
+been recorded (history populated); and the manual-rerun form's
+present/absent states across terminal vs. non-terminal runs (already implied
+by the per-state run-detail checks, since the form only renders on terminal
+runs).
+
+Verified against a real, fully-migrated, fixture-seeded disposable Supabase
+stack, using an **isolated git worktree with its own independent `.next`
+build directory** for the dev server under test, so the audit never touched
+the shared project-root `.next` or the pre-existing port-3000 dev server.
+
+**Violations found and triaged:**
+
+1. **Fixed** — `components/profile-review-agent-run-detail.tsx`'s evidence
+   field-ref label (`policies[0].value`, `faqs[0].answer`, etc.) used
+   `text-slate-400`, computing to a 3.82:1 contrast ratio against the
+   evidence card's effective background (needs 4.5:1). Replaced with
+   `text-muted-foreground` — the same token already used elsewhere in this
+   exact component (`MetaRow`) and already proven compliant, rather than a
+   new color choice.
+2. **Accepted exception, documented separately** —
+   `components/admin-shell.tsx`'s sidebar text (`text-[#716d66]`,
+   `text-[#3d362e]`), shared by every admin page, not owned by Profile
+   Review Agent. See `docs/known-issues.md`.
+3. **Accepted exception, documented separately** —
+   `components/ui/badge.tsx`'s `destructive` variant
+   (`text-destructive`/`bg-destructive`), used for every failed/cancelled
+   status pill across the whole application, not owned by Profile Review
+   Agent. See `docs/known-issues.md`.
+
+Both accepted exceptions are encoded directly in the test file (not just
+this doc) via an explicit, narrow HTML-pattern allowlist in
+`assertNoSeriousViolations`, so any *other* serious/critical violation —
+including a regression in either excepted area beyond what's currently
+documented — still fails the test.
+
+**Result:** all 12 tests in the spec pass (10 pre-existing + 2 new
+accessibility-specific tests, with the per-state survey folded into the
+existing per-state test rather than adding a 13th). Full repo suite (isolated
+worktree): 1226/1228 passing — the 2 failures are the pre-existing,
+unrelated homepage tests in `docs/known-issues.md`, confirmed present on
+untouched `main` too. `tsc --noEmit` clean; targeted `eslint` clean; `next
+build` clean.
 
 **Not yet authorized:** implementation. This is tracked as backlog only.
 

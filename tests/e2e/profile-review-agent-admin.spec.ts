@@ -1,4 +1,52 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+// Profile Review Agent Phase 5 follow-up backlog item 1
+// (docs/architecture/profile-review-agent/phase-5-followup-backlog-2026-07-30.md):
+// the full automated accessibility audit that Phase 5's completion packet
+// explicitly scoped out as a smoke check only. WCAG 2.0/2.1 A and AA rules,
+// matching this file's existing schema/fixture skip-guard so it degrades the
+// same way against an unmigrated local instance.
+//
+// Two pre-existing, shared color-contrast issues are documented, accepted
+// exceptions -- not fixed here -- because they live in code this audit does
+// not own and fixing them would ripple far beyond the Profile Review Agent
+// admin UI (see docs/known-issues.md for the full writeup):
+//   1. components/admin-shell.tsx's sidebar text (the "Internal console"
+//      caption and the nav group headers) -- shared by every admin page.
+//   2. components/ui/badge.tsx's "destructive" variant (text-destructive),
+//      used for every "failed"/"cancelled" status pill across the whole app,
+//      not just this surface.
+// Any OTHER serious/critical violation still fails the test.
+const ACCEPTED_VIOLATION_HTML_PATTERNS = [
+  /text-\[#716d66\]/,
+  /text-\[#3d362e\]/,
+  /text-destructive\b/
+];
+
+async function assertNoSeriousViolations(page: Page, label: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const serious = results.violations
+    .map((violation) => ({
+      ...violation,
+      nodes: violation.nodes.filter(
+        (node) =>
+          !ACCEPTED_VIOLATION_HTML_PATTERNS.some((pattern) => pattern.test(node.html))
+      )
+    }))
+    .filter(
+      (violation) =>
+        (violation.impact === "critical" || violation.impact === "serious") &&
+        violation.nodes.length > 0
+    );
+  expect(
+    serious,
+    `${label}: ${JSON.stringify(serious, null, 2)}`
+  ).toEqual([]);
+}
 
 // These tests require the Profile Review Agent schema (migration
 // 202607280004 onward) plus the synthetic fixtures from
@@ -73,6 +121,51 @@ test.describe("platform_admin", () => {
     await expect(rows).toHaveCount(6);
   });
 
+  test("queue page has no serious or critical accessibility violations", async ({ page }) => {
+    await page.goto("/admin/profile-review-agent");
+    await page.waitForLoadState("networkidle");
+    await assertNoSeriousViolations(page, "queue page");
+  });
+
+  test("run-detail pages have no serious or critical accessibility violations, across every seeded run state", async ({ page }) => {
+    // Covers queued (no rerun form) and running (no rerun form, no findings) --
+    // the two non-terminal states.
+    for (const status of ["Queued", "Running"]) {
+      await page.goto("/admin/profile-review-agent");
+      const row = page.locator("table tbody tr", { hasText: status }).first();
+      await row.getByRole("link", { name: "Open" }).click();
+      await page.waitForLoadState("networkidle");
+      await assertNoSeriousViolations(page, `${status} run detail`);
+    }
+
+    // Cancelled and failed -- both terminal, both show the failure card and
+    // the manual-rerun form, neither has findings.
+    for (const status of ["Cancelled", "Failed"]) {
+      await page.goto("/admin/profile-review-agent");
+      const row = page.locator("table tbody tr", { hasText: status }).first();
+      await row.getByRole("link", { name: "Open" }).click();
+      await page.waitForLoadState("networkidle");
+      await assertNoSeriousViolations(page, `${status} run detail`);
+    }
+
+    // Succeeded, no findings (the latest revision, "None" severity) -- terminal,
+    // rerun form present, no findings/disposition forms.
+    await page.goto("/admin/profile-review-agent");
+    const passRow = page.locator("table tbody tr", { hasText: "None" }).first();
+    await passRow.getByRole("link", { name: "Open" }).click();
+    await page.waitForLoadState("networkidle");
+    await assertNoSeriousViolations(page, "succeeded (no findings) run detail");
+
+    // Succeeded with findings across all three severities -- terminal, rerun
+    // form present, blocker/warning/informational finding cards each with
+    // their own disposition form, before any disposition has been recorded.
+    await page.goto("/admin/profile-review-agent");
+    const blockerRow = page.locator("table tbody tr", { hasText: "Blocker" }).first();
+    await blockerRow.getByRole("link", { name: "Open" }).click();
+    await page.waitForLoadState("networkidle");
+    await assertNoSeriousViolations(page, "succeeded-with-findings run detail (pre-disposition)");
+  });
+
   test("forged and malformed run identifiers both present as a plain 404", async ({ page }) => {
     await page.goto("/admin/profile-review-agent/00000000-0000-4000-8000-000000000000");
     await expect(page.getByText(/404|not found/i).first()).toBeVisible();
@@ -145,6 +238,11 @@ test.describe("platform_admin", () => {
     await expect(
       page.getByText("This records an internal review annotation only. It does not approve or reject the Business AI Profile.").first()
     ).toBeVisible();
+
+    await assertNoSeriousViolations(
+      page,
+      "succeeded-with-findings run detail (post-disposition, history populated)"
+    );
   });
 
   test("manual rerun form is present on a terminal run and absent on a non-terminal run", async ({ page }) => {

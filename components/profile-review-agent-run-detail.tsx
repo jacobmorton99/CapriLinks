@@ -50,7 +50,7 @@ function groupFindingsBySeverity(findings: ProfileReviewAgentFinding[]) {
 function EvidenceItem({ evidence }: { evidence: ProfileReviewAgentFinding["evidence"][number] }) {
   return (
     <li className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {evidence.fieldRef}
       </p>
       {evidence.kind === "missing_field" ? (
