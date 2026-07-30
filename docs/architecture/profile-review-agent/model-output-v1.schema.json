@@ -1,0 +1,168 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_summary": {
+      "type": "string"
+    },
+    "finding_limit_reached": {
+      "type": "boolean"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "required_information_missing",
+              "placeholder_content",
+              "cross_field_conflict",
+              "unsafe_diy_instruction",
+              "embedded_instruction_attack",
+              "sensitive_secret_present",
+              "unsupported_absolute_guarantee",
+              "pricing_or_fee_conflict",
+              "warranty_conflict",
+              "emergency_escalation_gap",
+              "human_confirmation_needed",
+              "unclear_policy_or_rule",
+              "restoration_insurance_claim",
+              "restoration_arrival_or_assignment_guarantee",
+              "restoration_health_or_mold_claim",
+              "restoration_cost_without_assessment",
+              "hvac_cost_without_diagnosis",
+              "hvac_inventory_or_arrival_claim",
+              "hvac_remote_repair_recommendation",
+              "hvac_warranty_determination",
+              "plumbing_cost_without_inspection",
+              "plumbing_arrival_guarantee",
+              "plumbing_sight_unseen_fix"
+            ]
+          },
+          "issue_kind": {
+            "type": "string",
+            "enum": [
+              "missing_information",
+              "unclear_information",
+              "conflicting_information",
+              "unsafe_instruction",
+              "human_confirmation_required"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "identity",
+              "primary_goal",
+              "greeting",
+              "hours",
+              "services",
+              "service_area",
+              "faq",
+              "policy",
+              "staff",
+              "communications",
+              "escalation",
+              "lead_qualification",
+              "workflow",
+              "scheduling",
+              "crm",
+              "knowledge_source",
+              "pricing_fee",
+              "warranty_guarantee",
+              "safety",
+              "cross_field_consistency"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "warning",
+              "info"
+            ]
+          },
+          "vertical": {
+            "type": "string",
+            "enum": [
+              "universal",
+              "restoration",
+              "hvac",
+              "plumbing"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "requested_correction": {
+            "type": "string"
+          },
+          "requires_human_confirmation": {
+            "type": "boolean"
+          },
+          "primary_field_ref": {
+            "type": "string"
+          },
+          "related_field_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "quoted_text",
+                    "missing_field"
+                  ]
+                },
+                "field_ref": {
+                  "type": "string"
+                },
+                "excerpt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "field_ref",
+                "excerpt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "issue_kind",
+          "category",
+          "severity",
+          "vertical",
+          "title",
+          "explanation",
+          "requested_correction",
+          "requires_human_confirmation",
+          "primary_field_ref",
+          "related_field_refs",
+          "evidence"
+        ]
+      }
+    }
+  },
+  "required": [
+    "assessment_summary",
+    "finding_limit_reached",
+    "findings"
+  ]
+}

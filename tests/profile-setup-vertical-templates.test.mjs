@@ -178,25 +178,12 @@ test("the module's header explicitly documents the guidance-vs-fact distinction 
   assert.doesNotMatch(src, /ai_knowledge_sources\.insert|from\("ai_knowledge_sources"\)\.insert/);
 });
 
-// ─── ISOLATION: NO PRODUCTION PROFILE OR RUNTIME BEHAVIOR CHANGES ─────────────────
-// Phase 1 ships zero integration points. This is the test that would fail if
-// that were ever silently violated — a deliberate tripwire, not a formality.
-//
-// THIS IS A PHASE 1 GUARD, NOT A PERMANENT ARCHITECTURAL RULE. It is
-// deliberately blunt ("nothing may import this module at all") because
-// nothing should import it yet. Once a later phase intentionally wires
-// components/onboarding-form.tsx (or wherever the confirmation UI lands) to
-// lib/profile-setup, this test's premise becomes false by design and it
-// must be REPLACED — not deleted, not loosened — with a narrower permanent
-// boundary test proving the actual invariant that matters:
-// unconfirmed/suggested facts can never reach `business_ai_profiles.
-// approved_revision_id`, `ai_knowledge_sources`, or the live answer engine
-// without explicit customer confirmation in between. The goal was never
-// "nothing may import this module" — it's "template suggestions cannot
-// silently become business facts." See the Phase 2 identity spike section
-// of the plan (snug-mixing-sutherland.md) for when this swap happens.
+// ─── PERMANENT ISOLATION: TEMPLATE GUIDANCE NEVER BECOMES PROFILE FACT ───────────
+// Phase 3 introduces a Profile Review Agent, but it reviews the submitted
+// profile snapshot. It must not import suggestion templates and silently turn
+// generic vertical guidance into tenant facts, findings, or provider input.
 
-test("no existing profile, onboarding, runtime, or pre-screen file imports lib/profile-setup — Phase 1 is fully isolated", async () => {
+test("profile, onboarding, live-answer, and Profile Review Agent surfaces never import suggestion templates", async () => {
   const filesToCheck = [
     ["lib", "profile.ts"],
     ["lib", "profile-schema.ts"],
@@ -206,12 +193,20 @@ test("no existing profile, onboarding, runtime, or pre-screen file imports lib/p
     ["components", "onboarding-form.tsx"],
     ["lib", "ai-front-desk", "answer-engine.ts"],
     ["lib", "ai-front-desk", "inbound-answer.ts"],
-    ["lib", "profile-prescreen", "vertical-rules.mjs"],
-    ["lib", "profile", "prescreen.ts"]
+    ["lib", "profile-review-agent", "input.mjs"],
+    ["lib", "profile-review-agent", "rules.mjs"],
+    ["lib", "profile-review-agent", "prompt.mjs"],
+    ["lib", "profile-review-agent", "runtime.mjs"],
+    ["lib", "profile-review-agent", "submission.ts"],
+    ["lib", "profile-review-agent", "worker.ts"]
   ];
   for (const parts of filesToCheck) {
     const src = await readSource(...parts);
-    assert.doesNotMatch(src, /profile-setup/, `${parts.join("/")} must not reference lib/profile-setup yet (Phase 1 is isolated)`);
+    assert.doesNotMatch(
+      src,
+      /profile-setup|VERTICAL_TEMPLATES|getVerticalTemplate/,
+      `${parts.join("/")} must not promote profile-setup suggestions into runtime facts`
+    );
   }
 });
 

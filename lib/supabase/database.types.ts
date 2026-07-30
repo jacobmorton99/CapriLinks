@@ -489,6 +489,97 @@ export type Database = {
           },
         ]
       }
+      customer_activation_approvals: {
+        Row: {
+          approved_at: string
+          approved_by: string
+          business_ai_profile_id: string
+          configuration_hash: string
+          configuration_snapshot: Json
+          id: string
+          location_id: string
+          managed_activation_id: string
+          organization_id: string
+          phone_routing_setup_id: string
+          profile_revision_id: string
+          statement_version: string
+          target_subscription_id: string
+        }
+        Insert: {
+          approved_at?: string
+          approved_by: string
+          business_ai_profile_id: string
+          configuration_hash: string
+          configuration_snapshot: Json
+          id?: string
+          location_id: string
+          managed_activation_id: string
+          organization_id: string
+          phone_routing_setup_id: string
+          profile_revision_id: string
+          statement_version: string
+          target_subscription_id: string
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string
+          business_ai_profile_id?: string
+          configuration_hash?: string
+          configuration_snapshot?: Json
+          id?: string
+          location_id?: string
+          managed_activation_id?: string
+          organization_id?: string
+          phone_routing_setup_id?: string
+          profile_revision_id?: string
+          statement_version?: string
+          target_subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_activation_approvals_managed_activation_id_fkey"
+            columns: ["managed_activation_id"]
+            isOneToOne: false
+            referencedRelation: "managed_activations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_activation_approvals_revision_tenant_fk"
+            columns: [
+              "profile_revision_id",
+              "business_ai_profile_id",
+              "organization_id",
+              "location_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "business_ai_profile_revisions"
+            referencedColumns: [
+              "id",
+              "business_ai_profile_id",
+              "organization_id",
+              "location_id",
+            ]
+          },
+          {
+            foreignKeyName: "customer_activation_approvals_subscription_tenant_fk"
+            columns: ["target_subscription_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "customer_activation_approvals_phone_setup_tenant_fk"
+            columns: [
+              "phone_routing_setup_id",
+              "organization_id",
+              "location_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "phone_routing_setups"
+            referencedColumns: ["id", "organization_id", "location_id"]
+          },
+        ]
+      }
       business_ai_profile_revisions: {
         Row: {
           ai_prescreen: Json | null
@@ -4665,6 +4756,36 @@ export type Database = {
           },
         ]
       }
+      website_funnel_events: {
+        Row: {
+          created_at: string
+          event_name: string
+          id: string
+          path: string | null
+          plan_slug: string | null
+          session_id: string | null
+          worker_role_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_name: string
+          id?: string
+          path?: string | null
+          plan_slug?: string | null
+          session_id?: string | null
+          worker_role_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          id?: string
+          path?: string | null
+          plan_slug?: string | null
+          session_id?: string | null
+          worker_role_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -5139,6 +5260,46 @@ export type Database = {
         Args: { business_name: string; location_name: string; org_name: string }
         Returns: Json
       }
+      customer_activation_configuration_hash: {
+        Args: { target_activation_id: string }
+        Returns: string
+      }
+      customer_activation_configuration_snapshot: {
+        Args: { target_activation_id: string }
+        Returns: Json
+      }
+      customer_approve_managed_activation: {
+        Args: {
+          accepted_statement_version: string
+          expected_configuration_hash: string
+          target_activation_id: string
+        }
+        Returns: {
+          approved_at: string
+          approved_by: string
+          business_ai_profile_id: string
+          configuration_hash: string
+          configuration_snapshot: Json
+          id: string
+          location_id: string
+          managed_activation_id: string
+          organization_id: string
+          phone_routing_setup_id: string
+          profile_revision_id: string
+          statement_version: string
+          target_subscription_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "customer_activation_approvals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      get_customer_activation_approval_context: {
+        Args: { target_activation_id: string }
+        Returns: Json
+      }
       create_lead: {
         Args: {
           target_location_id: string
@@ -5479,6 +5640,13 @@ export type Database = {
           display_name: string
           role: Database["public"]["Enums"]["organization_role"]
           user_id: string
+        }[]
+      }
+      list_managed_activation_customer_approval_statuses: {
+        Args: never
+        Returns: {
+          activation_id: string
+          current_customer_approved: boolean
         }[]
       }
       list_organization_invitations: {
@@ -6158,6 +6326,23 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      submit_business_ai_profile_revision_with_review_queue: {
+        Args: {
+          actor_user_id: string
+          application_gate_confirmed: boolean
+          target_environment: Database["public"]["Enums"]["feature_flag_environment"]
+          target_revision_id: string
+        }
+        Returns: string | null
+      }
+      request_profile_review_agent_rerun: {
+        Args: {
+          reason: string
+          target_manual_request_id: string
+          target_run_id: string
+        }
+        Returns: string
+      }
       sync_ai_knowledge_sources: {
         Args: { target_organization_id: string; target_location_id: string }
         Returns: Json
@@ -6391,6 +6576,7 @@ export type Database = {
         | "communication_manage"
         | "ai_front_desk_manage"
         | "role_lab_manage"
+        | "profile_review_agent_manage"
       ai_knowledge_health: "missing" | "incomplete" | "needs_review" | "ready" | "stale"
       ai_knowledge_source_origin: "business_ai_profile" | "manual" | "website" | "imported"
       ai_knowledge_source_status: "active" | "archived"
@@ -6748,6 +6934,7 @@ export const Constants = {
         "communication_manage",
         "ai_front_desk_manage",
         "role_lab_manage",
+        "profile_review_agent_manage",
       ],
       ai_knowledge_health: ["missing", "incomplete", "needs_review", "ready", "stale"],
       ai_knowledge_source_origin: ["business_ai_profile", "manual", "website", "imported"],

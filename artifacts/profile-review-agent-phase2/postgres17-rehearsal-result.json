@@ -1,0 +1,94 @@
+{
+    "generated_at_utc":  "2026-07-28T20:40:04.6658881Z",
+    "scope":  "disposable-local-only",
+    "production_accessed":  false,
+    "staging_accessed":  false,
+    "persistent_supabase_project_accessed":  false,
+    "image":  "public.ecr.aws/supabase/postgres@sha256:9faa7279bcf1fd6834e65dc876b11e39cb53030bcb3d653beb7e5668200acbb5",
+    "postgres_version":  "17.6",
+    "migration_count":  72,
+    "frozen_prefix_count":  68,
+    "phase2_suffix_count":  4,
+    "versions_unique":  true,
+    "frozen_manifest_sha256":  "e8ab85662a47234f5b8dd851cc8c51ad48f106c2cd2749e387cbbabc8e78c354",
+    "phase2_manifest_sha256":  "f16c7d028bdf360e7d3335d80b4e58ff4252e72290186c0304c5f56416a9fb05",
+    "phase2_migrations":  [
+                              {
+                                  "name":  "202607280003_profile_review_agent_capability.sql",
+                                  "sha256":  "e35d7a7c93014ee0581ac07d9339eff2e59488bfb76807ad118d10862c06fb89"
+                              },
+                              {
+                                  "name":  "202607280004_profile_review_agent_foundation.sql",
+                                  "sha256":  "a651a35e249f30985fc703240889a46b9fb4d389b10650fb30395a196c3bef2f"
+                              },
+                              {
+                                  "name":  "202607280005_legacy_ai_prescreen_archive_foundation.sql",
+                                  "sha256":  "35281342d2a43e6c2b88229c086d06300ca660081d7f9cab3592c4f9e49f29f5"
+                              },
+                              {
+                                  "name":  "202607280006_legacy_ai_prescreen_archive_execute.sql",
+                                  "sha256":  "213aa5f85bb07c86f45eef362d5b8eaf3caccfcaddcfb448ed0e30f010ab4dd7"
+                              }
+                          ],
+    "ordinal_positions":  {
+                              "subscription_status_preflight":  21,
+                              "unusual_email_preflight_0040":  25,
+                              "observability_foundation":  26,
+                              "billing_write_lock":  68,
+                              "phase2_capability":  69,
+                              "phase2_foundation":  70,
+                              "legacy_archive_foundation":  71,
+                              "legacy_archive_execute":  72
+                          },
+    "database_shadow_gates_enabled_after_migration":  0,
+    "automatic_agent_triggers_installed":  0,
+    "created_agent_runs_after_migration":  0,
+    "active_pro_catalog_rows":  0,
+    "billing_writes_remained_locked":  true,
+    "side_effect_fingerprint_sha256":  "a333abded3e4f07d04912b06df2ff293ff31618065592c4b0ff4bc9636aca0a8",
+    "skip_locked_session_b_elapsed_ms":  135,
+    "gate_close_waited_for_claim_ms":  5774,
+    "archive_sabotage_failed_before_clear":  true,
+    "archive_sabotage_forward_retry_passed":  true,
+    "representative_legacy_archive":  {
+                                          "verified":  true,
+                                          "completed":  true,
+                                          "source_rows":  4,
+                                          "archived_rows":  4,
+                                          "source_digest":  "26a921802bfac0a9d11e3e463754a15e211c8c6861c989f2396efd69b5ff36e8",
+                                          "verified_rows":  4,
+                                          "archive_digest":  "26a921802bfac0a9d11e3e463754a15e211c8c6861c989f2396efd69b5ff36e8",
+                                          "remaining_source_rows":  0
+                                      },
+    "no_legacy_repeat":  {
+                             "source_rows":  0,
+                             "archived_rows":  0,
+                             "archive_batches":  1,
+                             "pending_migrations":  0,
+                             "raw_repeat_changed_batch_count":  false
+                         },
+    "sabotage_failure_rollback":  {
+                                      "source_rows_intact":  4,
+                                      "archive_rows_after_failure":  0,
+                                      "failed_version_history_rows":  0,
+                                      "archive_batches_after_failure":  0
+                                  },
+    "sabotage_forward_recovery":  {
+                                      "source_rows":  4,
+                                      "archived_rows":  4,
+                                      "source_digest":  "26a921802bfac0a9d11e3e463754a15e211c8c6861c989f2396efd69b5ff36e8",
+                                      "archive_digest":  "26a921802bfac0a9d11e3e463754a15e211c8c6861c989f2396efd69b5ff36e8",
+                                      "remaining_source_rows":  0,
+                                      "migration_history_rows":  1
+                                  },
+    "focused_database_assertions":  102,
+    "scenarios":  {
+                      "fresh_install":  "passed",
+                      "production_baseline_upgrade":  "passed",
+                      "representative_legacy":  "passed",
+                      "no_legacy_and_repeat":  "passed",
+                      "overlapping_multi_tenant_and_concurrency":  "passed",
+                      "archive_sabotage_and_recovery":  "passed"
+                  },
+    "result":  "passed"
+}

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://caprilinks.com/schemas/profile-review-agent/model-input-v1.schema.json",
+  "title": "CapriLinks Profile Review Agent model input v1",
+  "description": "The internal-identifier-free, provider-facing projection of a normalized Business AI Profile snapshot. Organization, location, revision, run, actor, and credential identifiers are deliberately excluded.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "input_schema_version": {
+      "const": "caprilinks.profile_review.model_input.v1"
+    },
+    "verticals": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "enum": [
+          "restoration",
+          "hvac",
+          "plumbing"
+        ]
+      }
+    },
+    "profile_fields": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "A JSON Pointer into the immutable normalized snapshot, for example /faqs/0/answer."
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "business_identity",
+              "primary_goal",
+              "greeting",
+              "hours",
+              "services",
+              "service_areas",
+              "faqs",
+              "policies",
+              "staff",
+              "communication_rules",
+              "escalation_rules",
+              "lead_qualification_rules",
+              "workflow_rules",
+              "scheduling_rules",
+              "crm_rules",
+              "knowledge_sources"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "value_state": {
+            "type": "string",
+            "enum": [
+              "present",
+              "missing",
+              "empty_collection",
+              "redacted_secret"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "The profile value. Missing and empty-collection sentinels use an empty string. Detected secrets use [REDACTED_SECRET]."
+          }
+        },
+        "required": [
+          "ref",
+          "section",
+          "label",
+          "value_state",
+          "value"
+        ]
+      }
+    },
+    "deterministic_findings": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Trusted findings already produced by local rules. The model must not duplicate them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "finding_key": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "issue_kind": {
+            "type": "string",
+            "enum": [
+              "missing_information",
+              "unclear_information",
+              "conflicting_information",
+              "unsafe_instruction",
+              "human_confirmation_required"
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "warning",
+              "info"
+            ]
+          },
+          "primary_field_ref": {
+            "type": "string"
+          },
+          "related_field_refs": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "finding_key",
+          "code",
+          "issue_kind",
+          "category",
+          "severity",
+          "primary_field_ref",
+          "related_field_refs"
+        ]
+      }
+    }
+  },
+  "required": [
+    "input_schema_version",
+    "verticals",
+    "profile_fields",
+    "deterministic_findings"
+  ]
+}
