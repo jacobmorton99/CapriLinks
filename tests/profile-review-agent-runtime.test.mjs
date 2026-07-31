@@ -15,6 +15,7 @@ import {
   prepareProfileReviewInput
 } from "../lib/profile-review-agent/input.mjs";
 import {
+  CATEGORY_SECTIONS,
   validateProfileReviewModelOutput
 } from "../lib/profile-review-agent/output.mjs";
 import {
@@ -175,20 +176,21 @@ test("runtime configuration fails closed and production cannot open the applicat
 test("configuration fingerprints are stable and change with every reviewed model contract change", () => {
   const configuration = makeRuntimeConfiguration().configuration;
   const baseline = computeConfigurationFingerprint(configuration);
-  // Phase 6B-R3 and the follow-up prompt correction each intentionally
+  // Phase 6B-R3 and both follow-up prompt corrections each intentionally
   // changed this golden hash, when PROFILE_REVIEW_OUTPUT_SCHEMA_VERSION and
-  // then PROFILE_REVIEW_PROMPT_VERSION were bumped to v2. Updating a hash
-  // lock here is expected and correct whenever a versioned contract input
-  // deliberately changes -- the same discipline used for the migration-order
-  // hash locks elsewhere in this project.
+  // then PROFILE_REVIEW_PROMPT_VERSION were bumped to v2, then again when
+  // PROFILE_REVIEW_PROMPT_VERSION was bumped to v3 (the CATEGORY RULES
+  // correction). Updating a hash lock here is expected and correct whenever
+  // a versioned contract input deliberately changes -- the same discipline
+  // used for the migration-order hash locks elsewhere in this project.
   assert.equal(
     baseline,
-    "453ec3d0571354b77fdabb474c44aac59a5398d08a0d1789ac30b1feb0ca4b67"
+    "6172168545bcedf67c0933f72e2f41864af6a293857f6a9a4928ac29e34102bb"
   );
   assert.equal(computeConfigurationFingerprint({ ...configuration }), baseline);
 
   for (const [key, value] of [
-    ["promptVersion", "caprilinks.profile_review.prompt.v1"],
+    ["promptVersion", "caprilinks.profile_review.prompt.v2"],
     ["rulesVersion", "caprilinks.profile_review.rules.v2"],
     ["requestedModel", "gpt-5.6-sol"],
     ["outputSchemaVersion", "caprilinks.profile_review.model_output.v1"]
@@ -207,7 +209,7 @@ test("configuration fingerprints are stable and change with every reviewed model
 test("runtime prompt exactly matches the approved versioned prompt document", async () => {
   const documented = await readFile(
     new URL(
-      "../docs/architecture/profile-review-agent/system-prompt-v2.md",
+      "../docs/architecture/profile-review-agent/system-prompt-v3.md",
       import.meta.url
     ),
     "utf8"
@@ -2318,6 +2320,10 @@ test("the same finding with an unrelated primary field fails", async () => {
   });
   assert.equal(outcome.status, "failed");
   assert.equal(outcome.classification, "evidence_validation_failed");
+  assert.equal(
+    lastCall(repository, "fail")[4].safeDetail.code,
+    "finding_0_category_field_semantics"
+  );
   assert.equal(callNames(repository).includes("complete"), false);
 });
 
@@ -2412,6 +2418,123 @@ test("evidence citing text from a different, unlinked field fails", async () => 
   assert.equal(outcome.status, "failed");
   assert.equal(outcome.classification, "evidence_validation_failed");
   assert.equal(callNames(repository).includes("complete"), false);
+});
+
+// Phase 6B-R4 finding_0_category_field_semantics investigation: the live
+// failure traced to the model choosing a valid taxonomy category whose
+// permitted sections (CATEGORY_SECTIONS, output.mjs) were never stated
+// anywhere the model could see them -- neither the prompt nor the output
+// schema explains which sections a category permits. The correction adds a
+// compact, locked category-to-section table to the prompt instead of
+// changing CATEGORY_SECTIONS, category_field_semantics, the output schema,
+// or the input schema. This test proves the prompt's table is not just
+// present but exactly matches the enforced validator, so the two can never
+// silently drift apart.
+test("every prompt category-to-section entry exactly matches CATEGORY_SECTIONS", () => {
+  const match = PROFILE_REVIEW_SYSTEM_PROMPT.match(
+    /CATEGORY RULES\n\n[\s\S]*?sections by category:\n\n([\s\S]*?)\n\nFor conflicting_information/
+  );
+  assert.ok(match, "CATEGORY RULES table must be present in the prompt");
+  const lines = match[1].split("\n").filter((line) => line.trim() !== "");
+  const parsed = {};
+  for (const line of lines) {
+    const lineMatch = line.match(/^([a-z_]+): (.+)$/);
+    assert.ok(lineMatch, `unparseable category rule line: ${line}`);
+    const [, category, value] = lineMatch;
+    parsed[category] = value === "unrestricted" ? null : value.split(", ");
+  }
+  const expectedCategories = Object.keys(CATEGORY_SECTIONS).sort();
+  assert.deepEqual(
+    Object.keys(parsed).sort(),
+    expectedCategories,
+    "every category must appear exactly once, with no extras and none missing"
+  );
+  for (const category of expectedCategories) {
+    assert.deepEqual(
+      parsed[category],
+      CATEGORY_SECTIONS[category] === null
+        ? null
+        : [...CATEGORY_SECTIONS[category]],
+      category
+    );
+  }
+});
+
+test("a model response matching the deterministic finding's exact pairing reaches succeeded", async () => {
+  const source = makeClaimedSource({
+    profileOverrides: {
+      // No vertical-flavored wording anywhere (business_name, services), so
+      // no vertical is detected -- mirrors the real Phase 6B-R4-final live
+      // fixture exactly, which is what produced the universal
+      // unsupported_absolute_guarantee code rather than one of the
+      // vertical-specific guarantee codes.
+      business_name: "Synthetic Universal Co",
+      services: [{ name: "Consultations" }],
+      policies: [
+        {
+          name: "Pricing",
+          description: "We guarantee the lowest price on every job."
+        }
+      ]
+    }
+  });
+  const prepared = prepareProfileReviewInput(source);
+  const deterministic = prepared.deterministicFindings.find(
+    (finding) => finding.code === "unsupported_absolute_guarantee"
+  );
+  assert.ok(
+    deterministic,
+    "fixture must trigger the deterministic unsupported_absolute_guarantee rule"
+  );
+  // This is exactly the pairing CapriLinks' own deterministic engine already
+  // produced for this fixture during the real Phase 6B-R4 live call
+  // (confirmed via the admin RPC) -- category pricing_fee, field
+  // /policies/0/description. The model finding below copies that same
+  // pairing rather than hand-typing new values, so this test fails loudly if
+  // the deterministic rule's own output ever drifts from what it asserts.
+  assert.equal(deterministic.category, "pricing_fee");
+  assert.equal(deterministic.primary_field_ref, "/policies/0/description");
+
+  const rule = PROFILE_REVIEW_FINDING_RULES.unsupported_absolute_guarantee;
+  const finding = makeSemanticPolicyFinding({
+    code: deterministic.code,
+    issue_kind: rule.issueKinds[0],
+    category: deterministic.category,
+    severity: rule.severities[1],
+    vertical: rule.verticals[0],
+    primary_field_ref: deterministic.primary_field_ref,
+    related_field_refs: [],
+    evidence: [
+      {
+        kind: "quoted_text",
+        field_ref: deterministic.primary_field_ref,
+        excerpt: "We guarantee the lowest price on every job."
+      }
+    ]
+  });
+  assert.ok(validateFindingTaxonomy(finding), "fixture must itself be taxonomy-valid");
+
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(makeModelOutput([finding]))
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  // The model finding copies the deterministic finding's pairing exactly, so
+  // "Do not duplicate a deterministic finding" (already enforced by
+  // output.mjs, unchanged here) correctly folds it away as a duplicate --
+  // modelFindingCount is 0, not 1. The run still reaches succeeded because
+  // the deterministic finding alone is a valid, non-empty combined-findings
+  // result; this is the behavior this test exists to lock in.
+  assert.equal(outcome.status, "succeeded");
+  assert.equal(outcome.deterministicFindingCount, 1);
+  assert.equal(outcome.modelFindingCount, 0);
+  assert.equal(callNames(repository).filter((name) => name === "complete").length, 1);
 });
 
 test("provider and validation failures become terminal visible failures with no retry or partial completion", async () => {
