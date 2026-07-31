@@ -1,6 +1,6 @@
 import "server-only";
 
-import outputSchema from "@/docs/architecture/profile-review-agent/model-output-v1.schema.json";
+import outputSchema from "@/docs/architecture/profile-review-agent/model-output-v2.schema.json";
 
 import {
   executeOpenAiProfileReviewRequest

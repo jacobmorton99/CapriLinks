@@ -27,8 +27,11 @@ test("repository has the frozen 68, Phase 2 four, and Phase 3A correction", asyn
   const names = await migrationNames();
   const versions = names.map((name) => name.split("_", 1)[0]);
 
-  assert.equal(names.length, 73);
-  assert.equal(new Set(versions).size, 73);
+  // Phase 6B-R3 appended one migration (202607310001) after the Phase 3A
+  // correction to complete the model-output v1->v2 contract transition;
+  // every earlier position and hash below is unchanged.
+  assert.equal(names.length, 74);
+  assert.equal(new Set(versions).size, 74);
   assert.equal(
     names[20],
     "202606150002_subscription_status_preflight_values.sql"
@@ -54,6 +57,10 @@ test("repository has the frozen 68, Phase 2 four, and Phase 3A correction", asyn
   assert.equal(
     names[72],
     "202607280007_profile_review_agent_runtime_safety_corrections.sql"
+  );
+  assert.equal(
+    names[73],
+    "202607310001_profile_review_agent_output_schema_v2.sql"
   );
   assert.ok(
     !names.includes(

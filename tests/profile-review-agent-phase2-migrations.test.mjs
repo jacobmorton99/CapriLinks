@@ -44,7 +44,10 @@ test("frozen prefix and Phase 2 suffix are independently ordered and hash locked
   const frozen = await readManifest("frozen-68-migration-order.sha256");
   const phase2 = await readManifest("phase2-migration-order.sha256");
 
-  assert.equal(names.length, 73);
+  // Phase 6B-R3 appended one migration (202607310001) after the Phase 3A
+  // correction to complete the model-output v1->v2 contract transition;
+  // the frozen prefix and Phase 2 suffix below are unchanged.
+  assert.equal(names.length, 74);
   assert.equal(frozen.length, 68);
   assert.equal(phase2.length, 4);
   assert.deepEqual(
@@ -58,6 +61,10 @@ test("frozen prefix and Phase 2 suffix are independently ordered and hash locked
   assert.equal(
     names[72],
     "202607280007_profile_review_agent_runtime_safety_corrections.sql"
+  );
+  assert.equal(
+    names[73],
+    "202607310001_profile_review_agent_output_schema_v2.sql"
   );
   // This package's ownership stops at "this repository's exact 73-migration
   // ledger is ordered and hash-locked as declared." Whether a *separate*,

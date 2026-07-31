@@ -51,14 +51,17 @@ test("historical Phase 3 retains the exact hash-locked first 72 migrations", asy
   const phase2 = await readManifest("phase2-migration-order.sha256");
   const expected = [...frozen, ...phase2];
 
-  assert.equal(names.length, 73);
+  // Phase 6B-R3 appended one migration (202607310001) after the Phase 3A
+  // correction to complete the model-output v1->v2 contract transition;
+  // the historical first-72 slice checked below is unchanged.
+  assert.equal(names.length, 74);
   assert.equal(frozen.length, 68);
   assert.equal(phase2.length, 4);
   assert.deepEqual(
     expected.map(({ name }) => name),
     names.slice(0, 72)
   );
-  assert.equal(new Set(names.map((name) => name.split("_", 1)[0])).size, 73);
+  assert.equal(new Set(names.map((name) => name.split("_", 1)[0])).size, 74);
 
   assert.equal(
     names[20],
@@ -82,6 +85,10 @@ test("historical Phase 3 retains the exact hash-locked first 72 migrations", asy
   assert.equal(
     names[72],
     "202607280007_profile_review_agent_runtime_safety_corrections.sql"
+  );
+  assert.equal(
+    names[73],
+    "202607310001_profile_review_agent_output_schema_v2.sql"
   );
 
   for (const { name, hash } of expected) {

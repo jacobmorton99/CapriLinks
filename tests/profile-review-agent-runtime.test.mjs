@@ -29,7 +29,9 @@ import {
   executeOpenAiProfileReviewRequest
 } from "../lib/profile-review-agent/providers/openai-transport.mjs";
 import {
-  deriveProfileReviewRecommendation
+  PROFILE_REVIEW_FINDING_RULES,
+  deriveProfileReviewRecommendation,
+  validateFindingTaxonomy
 } from "../lib/profile-review-agent/rules.mjs";
 import {
   processProfileReviewClaim,
@@ -172,16 +174,22 @@ test("runtime configuration fails closed and production cannot open the applicat
 test("configuration fingerprints are stable and change with every reviewed model contract change", () => {
   const configuration = makeRuntimeConfiguration().configuration;
   const baseline = computeConfigurationFingerprint(configuration);
+  // Phase 6B-R3: this golden hash intentionally changed when
+  // PROFILE_REVIEW_OUTPUT_SCHEMA_VERSION was bumped to v2 (model-output-v2
+  // schema). Updating a hash lock here is expected and correct whenever a
+  // versioned contract input deliberately changes -- the same discipline
+  // used for the migration-order hash locks elsewhere in this project.
   assert.equal(
     baseline,
-    "0e5999b0c8d07fedc471b144854c63e015706b477bbe0a6fed861311e0283cfc"
+    "755eac8b542e0381b5654a771a5dbd15bdfc1c33c8ec31a2cfcf959cad145ed2"
   );
   assert.equal(computeConfigurationFingerprint({ ...configuration }), baseline);
 
   for (const [key, value] of [
     ["promptVersion", "caprilinks.profile_review.prompt.v2"],
     ["rulesVersion", "caprilinks.profile_review.rules.v2"],
-    ["requestedModel", "gpt-5.6-sol"]
+    ["requestedModel", "gpt-5.6-sol"],
+    ["outputSchemaVersion", "caprilinks.profile_review.model_output.v1"]
   ]) {
     assert.notEqual(
       computeConfigurationFingerprint({
@@ -2062,6 +2070,128 @@ test("worker completes a combined deterministic and semantic review atomically",
   const submitted = lastCall(repository, "complete")[4].submittedFindings;
   assert.ok(submitted.some((finding) => finding.source === "deterministic"));
   assert.ok(submitted.some((finding) => finding.source === "model"));
+});
+
+// Phase 6B-R3 (docs/architecture/profile-review-agent/model-output-v2.schema.json):
+// both live Phase 6B attempts hit an under-constrained model contract, not
+// this validator -- the second returned a code paired with a taxonomy the
+// locked PROFILE_REVIEW_FINDING_RULES table does not allow. These four
+// tests lock in the surrounding success/failure behavior the new schema is
+// meant to make easier for the model to hit, without changing any of it.
+test("a model finding using one of its code's actual locked taxonomy combinations completes as succeeded", async () => {
+  const rule = PROFILE_REVIEW_FINDING_RULES.human_confirmation_needed;
+  const finding = makeSemanticPolicyFinding({
+    code: "human_confirmation_needed",
+    issue_kind: rule.issueKinds[0],
+    category: rule.categories[0],
+    severity: rule.severities[1],
+    vertical: rule.verticals[0],
+    requires_human_confirmation: true,
+    primary_field_ref: "/business_name",
+    related_field_refs: [],
+    evidence: [
+      {
+        kind: "quoted_text",
+        field_ref: "/business_name",
+        excerpt: "Synthetic restoration profile"
+      }
+    ]
+  });
+  assert.ok(validateFindingTaxonomy(finding), "fixture must itself be taxonomy-valid");
+
+  const source = makeClaimedSource();
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(makeModelOutput([finding]))
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  assert.equal(outcome.status, "succeeded");
+  assert.equal(outcome.modelFindingCount, 1);
+  assert.equal(callNames(repository).filter((name) => name === "complete").length, 1);
+});
+
+test("a valid zero-findings response with a consistent clean summary succeeds", async () => {
+  const source = makeClaimedSource();
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(
+      makeModelOutput([], {
+        assessment_summary:
+          "This review did not surface anything beyond what was already supplied."
+      })
+    )
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  assert.equal(outcome.status, "succeeded");
+  assert.equal(outcome.modelFindingCount, 0);
+  assert.equal(callNames(repository).filter((name) => name === "complete").length, 1);
+});
+
+test("a summary claiming problems while returning zero findings remains rejected (locks in the second live Phase 6B failure)", async () => {
+  const source = makeClaimedSource();
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(
+      makeModelOutput([], {
+        assessment_summary: "Issues were identified during this review."
+      })
+    )
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.classification, "evidence_validation_failed");
+  assert.equal(callNames(repository).includes("complete"), false);
+});
+
+test("a queued run created under the v1 output schema is not dispatched under the changed v2 contract", async () => {
+  // assertClaim's own claim_contract check compares claim.output_schema_version
+  // directly against the current PROFILE_REVIEW_OUTPUT_SCHEMA_VERSION constant,
+  // so a stale v1 claim is rejected even before the later runtime-configuration
+  // comparison would run -- classification tenant_integrity_failed, not
+  // configuration_missing. Thanks to the Phase 6B-R1 fix, that rejection is
+  // safely persisted as "failed" rather than left running.
+  const source = makeClaimedSource();
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  let constructed = 0;
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({
+      source,
+      configuration,
+      overrides: {
+        output_schema_version: "caprilinks.profile_review.model_output.v1"
+      }
+    }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => {
+      constructed += 1;
+      return makeFakeProvider();
+    }
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.classification, "tenant_integrity_failed");
+  assert.equal(constructed, 0, "the provider must never be constructed for a stale-contract claim");
+  assert.equal(callNames(repository).includes("loadClaimedSource"), false);
+  assert.equal(callNames(repository).filter((name) => name === "fail").length, 1);
 });
 
 test("provider and validation failures become terminal visible failures with no retry or partial completion", async () => {
