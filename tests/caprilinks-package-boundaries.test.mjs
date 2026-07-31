@@ -14,19 +14,25 @@ async function readSource(...parts) {
   return readFile(path.join(root, ...parts), "utf8");
 }
 
-test("internal plan codes map explicitly to canonical package slugs, including annual variants", async () => {
+test("internal plan codes map explicitly to canonical package slugs by price lineage, including annual variants", async () => {
   const src = await readSource("lib", "package-identity.ts");
+  // communication_hub (old $399 tier) is retired from the public ladder — maps
+  // to no current public package, not silently relabeled as new Standard.
+  for (const code of ["communication_hub", "communication_hub_monthly", "communication_hub_annual"]) {
+    assert.match(src, new RegExp(`${code}: null`));
+  }
+  // Price-lineage mapping (reconciliation doc §2): old Pro (ai_front_desk) is
+  // now Standard's position; old Pro+ (ai_business_operations) is now Pro's.
   for (const [code, slug] of [
-    ["communication_hub_monthly", "standard"],
-    ["communication_hub_annual", "standard"],
-    ["ai_front_desk_monthly", "pro"],
-    ["ai_front_desk_annual", "pro"],
-    ["ai_business_operations_monthly", "pro_plus"],
-    ["ai_business_operations_annual", "pro_plus"]
+    ["ai_front_desk_monthly", "standard"],
+    ["ai_front_desk_annual", "standard"],
+    ["ai_business_operations_monthly", "pro"],
+    ["ai_business_operations_annual", "pro"]
   ]) {
     assert.match(src, new RegExp(`${code}: "${slug}"`));
   }
   assert.doesNotMatch(src, /includes\("pro"\)/);
+  assert.doesNotMatch(src, /: "pro_plus"/);
 });
 
 test("customer access is location-scoped, catalog-consistent, and fails closed", async () => {

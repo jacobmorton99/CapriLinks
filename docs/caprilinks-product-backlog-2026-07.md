@@ -14,7 +14,9 @@
 
 ### P0.1 — Integrate and lock the centralized public product contract
 
-- **Objective:** Review, merge, and protect the current-worktree central catalog and public-site implementation so Standard, Pro, and Pro+ have one presentation source, correct prices, approved roles, bounded claims, and real CTA destinations.
+> **Amended 2026-07-27:** package names/count and Worker roster changed per [`caprilinks-phase0-reconciliation-2026-07.md`](./caprilinks-phase0-reconciliation-2026-07.md) §2–§3. Everywhere below, read "Standard, Pro, and Pro+" as "Standard, Pro, and Enterprise," and "Pro+ routes to `/contact`" as "Enterprise routes to `/contact`"; Standard and Pro are both self-serve. The objective, technical dependencies, and acceptance-criteria discipline (one presentation source, correct prices, bounded claims, real CTA destinations) are unchanged and still govern.
+
+- **Objective:** Review, merge, and protect the current-worktree central catalog and public-site implementation so Standard, Pro, and Enterprise have one presentation source, correct prices, approved roles, bounded claims, and real CTA destinations.
 - **Customer impact:** Customers see one coherent product model and cannot accidentally enter self-serve Pro+ or receive contradictory capability/pricing information.
 - **Technical dependencies:** Current `pricingPlans`/`getPricingPlan` work, public route review, responsive/browser review, the final combined worktree, and an approved source vector as a separate external brand deliverable.
 - **Affected modules:** `lib/site-data.ts`; `app/page.tsx`; `app/packages/page.tsx`; `app/pricing/page.tsx`; `app/setup/page.tsx`; `app/get-started/page.tsx`; `app/solutions/page.tsx`; `app/how-it-works/page.tsx`; `components/public-shell.tsx`; `components/worker-system-explorer.tsx`; public consistency tests.
