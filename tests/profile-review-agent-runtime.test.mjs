@@ -2589,22 +2589,64 @@ test("an untrusted database binding blocks reconciliation, claims, and provider 
   assert.equal(providerConstructed, 0);
 });
 
-test("a direct claim invocation rejects an untrusted database binding before any repository access", async () => {
+// Phase 6B-R1 (post-claim failure containment): a claimed run whose
+// database binding turns out to be untrusted used to let the resulting
+// exception escape uncaught, leaving the run stuck "running" forever with
+// no failure record. It must now resolve to a safely persisted "failed"
+// outcome instead, with the provider never constructed.
+test("a post-claim database-binding trust failure is safely persisted as failed, not left running", async () => {
   const source = makeClaimedSource();
   const untrusted = makeRuntimeConfiguration({
     NEXT_PUBLIC_SUPABASE_URL: "https://production.invalid"
   });
   const repository = makeFakeRepository(source);
-  await assert.rejects(
-    processProfileReviewClaim({
-      claim: makeClaim({ source }),
-      repository,
-      getRuntimeConfiguration: () => untrusted,
-      createProvider: () => makeFakeProvider()
-    }),
-    expectRuntimeError("configuration_missing")
-  );
-  assert.deepEqual(repository.calls, []);
+  let providerConstructed = 0;
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source }),
+    repository,
+    getRuntimeConfiguration: () => untrusted,
+    createProvider: () => {
+      providerConstructed += 1;
+      return makeFakeProvider();
+    }
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.classification, "configuration_missing");
+  assert.equal(outcome.providerCalled, false);
+  assert.equal(providerConstructed, 0);
+  assert.equal(callNames(repository).filter((name) => name === "fail").length, 1);
+  assert.equal(callNames(repository).includes("complete"), false);
+  assert.equal(callNames(repository).includes("loadClaimedSource"), false);
+});
+
+// Same failure point, but the persistence layer itself cannot confirm the
+// write (e.g. the lease was already reclaimed elsewhere). The outcome must
+// be the honest "persistence_unconfirmed", never a false "failed" and
+// never a second provider call.
+test("when the fail-write cannot be confirmed after a database-binding trust failure, the outcome is persistence_unconfirmed", async () => {
+  const source = makeClaimedSource();
+  const untrusted = makeRuntimeConfiguration({
+    NEXT_PUBLIC_SUPABASE_URL: "https://production.invalid"
+  });
+  const repository = makeFakeRepository(source);
+  repository.fail = async (...args) => {
+    repository.calls.push(["fail", ...args]);
+    throw new Error("lease already reclaimed by another worker");
+  };
+  let providerConstructed = 0;
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source }),
+    repository,
+    getRuntimeConfiguration: () => untrusted,
+    createProvider: () => {
+      providerConstructed += 1;
+      return makeFakeProvider();
+    }
+  });
+  assert.equal(outcome.status, "persistence_unconfirmed");
+  assert.equal(outcome.classification, "configuration_missing");
+  assert.equal(providerConstructed, 0);
+  assert.equal(callNames(repository).filter((name) => name === "fail").length, 1);
 });
 
 test("forged source tenant, profile, revision, location, version, and hash values fail before input persistence", async () => {
@@ -2637,36 +2679,53 @@ test("forged source tenant, profile, revision, location, version, and hash value
   }
 });
 
+// Phase 6B-R1 (post-claim failure containment): assertClaim's own
+// validation runs before the try/catch that used to be the only fail-write
+// mechanism, so every one of these used to escape uncaught, leaving the
+// run stuck "running" with no record of why. Each case now resolves to
+// the outcome that matches whether a safe fail-write was possible:
+// "failed" when run_id/lease_token are still trustworthy (contract, hash,
+// and model mismatches), "interrupted" when the claim's own lease is
+// unavailable (assertClaim marks this leaveForLeaseRecovery, matching the
+// existing in-flight lease-loss semantics elsewhere in this file), or
+// "persistence_unconfirmed" when even run_id itself cannot be trusted
+// enough to safely target a fail-write.
 test("forged claim contract, lease, identity, hash, and environment values cannot reach the provider", async () => {
   const source = makeClaimedSource();
   const invalidBeforeIo = [
-    ["contract_version", "attacker.contract.v99"],
-    ["lease_expires_at", "not-a-date"],
-    ["lease_expires_at", "2000-01-01T00:00:00.000Z"],
-    ["run_id", "not-a-uuid"],
-    ["input_snapshot_sha256", "not-a-sha256"],
-    ["requested_model", "gpt-5.6-sol"]
+    ["contract_version", "attacker.contract.v99", "failed", "tenant_integrity_failed"],
+    ["lease_expires_at", "not-a-date", "interrupted", "lease_expired"],
+    ["lease_expires_at", "2000-01-01T00:00:00.000Z", "interrupted", "lease_expired"],
+    ["run_id", "not-a-uuid", "persistence_unconfirmed", "tenant_integrity_failed"],
+    ["input_snapshot_sha256", "not-a-sha256", "failed", "tenant_integrity_failed"],
+    ["requested_model", "gpt-5.6-sol", "failed", "tenant_integrity_failed"]
   ];
-  for (const [key, value] of invalidBeforeIo) {
+  for (const [key, value, expectedStatus, expectedClassification] of invalidBeforeIo) {
     const repository = makeFakeRepository(source);
     let providerConstructed = 0;
-    await assert.rejects(
-      processProfileReviewClaim({
-        claim: makeClaim({ source, overrides: { [key]: value } }),
-        repository,
-        getRuntimeConfiguration: () => makeRuntimeConfiguration(),
-        createProvider: () => {
-          providerConstructed += 1;
-          return makeFakeProvider();
-        }
-      }),
-      (error) =>
-        error instanceof ProfileReviewRuntimeError &&
-        (error.classification === "tenant_integrity_failed" ||
-          error.classification === "lease_expired")
-    );
+    const outcome = await processProfileReviewClaim({
+      claim: makeClaim({ source, overrides: { [key]: value } }),
+      repository,
+      getRuntimeConfiguration: () => makeRuntimeConfiguration(),
+      createProvider: () => {
+        providerConstructed += 1;
+        return makeFakeProvider();
+      }
+    });
+    assert.equal(outcome.status, expectedStatus, key);
+    assert.equal(outcome.classification, expectedClassification, key);
+    assert.equal(outcome.providerCalled, false, key);
     assert.equal(providerConstructed, 0, key);
-    assert.deepEqual(repository.calls, [], key);
+    assert.equal(callNames(repository).includes("loadClaimedSource"), false, key);
+    assert.equal(callNames(repository).includes("complete"), false, key);
+    // "failed" must carry exactly one fail-write; the other two outcomes
+    // must not write anything (an unowned lease or an unidentifiable claim
+    // is left alone rather than risking a write to the wrong row).
+    assert.equal(
+      callNames(repository).filter((name) => name === "fail").length,
+      expectedStatus === "failed" ? 1 : 0,
+      key
+    );
   }
 
   const environmentRepository = makeFakeRepository(source);
@@ -2690,6 +2749,36 @@ test("forged claim contract, lease, identity, hash, and environment values canno
     callNames(environmentRepository).includes("loadClaimedSource"),
     false
   );
+});
+
+// Same failure point as the "forged claim contract..." cases above (a
+// still-identifiable claim failing assertClaim's own validation), but the
+// fail-write itself cannot be confirmed. Must resolve to the honest
+// persistence_unconfirmed, never a false "failed" and never a retry.
+test("when the fail-write cannot be confirmed after a claim-validation failure, the outcome is persistence_unconfirmed", async () => {
+  const source = makeClaimedSource();
+  const repository = makeFakeRepository(source);
+  repository.fail = async (...args) => {
+    repository.calls.push(["fail", ...args]);
+    throw new Error("lease already reclaimed by another worker");
+  };
+  let providerConstructed = 0;
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({
+      source,
+      overrides: { contract_version: "attacker.contract.v99" }
+    }),
+    repository,
+    getRuntimeConfiguration: () => makeRuntimeConfiguration(),
+    createProvider: () => {
+      providerConstructed += 1;
+      return makeFakeProvider();
+    }
+  });
+  assert.equal(outcome.status, "persistence_unconfirmed");
+  assert.equal(outcome.classification, "tenant_integrity_failed");
+  assert.equal(providerConstructed, 0);
+  assert.equal(callNames(repository).filter((name) => name === "fail").length, 1);
 });
 
 test("lease expiration before provider start never constructs a provider", async () => {
