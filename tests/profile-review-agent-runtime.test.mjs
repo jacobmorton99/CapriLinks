@@ -30,6 +30,7 @@ import {
 } from "../lib/profile-review-agent/providers/openai-transport.mjs";
 import {
   PROFILE_REVIEW_FINDING_RULES,
+  containsUnsupportedAbsoluteGuarantee,
   deriveProfileReviewRecommendation,
   validateFindingTaxonomy
 } from "../lib/profile-review-agent/rules.mjs";
@@ -174,19 +175,20 @@ test("runtime configuration fails closed and production cannot open the applicat
 test("configuration fingerprints are stable and change with every reviewed model contract change", () => {
   const configuration = makeRuntimeConfiguration().configuration;
   const baseline = computeConfigurationFingerprint(configuration);
-  // Phase 6B-R3: this golden hash intentionally changed when
-  // PROFILE_REVIEW_OUTPUT_SCHEMA_VERSION was bumped to v2 (model-output-v2
-  // schema). Updating a hash lock here is expected and correct whenever a
-  // versioned contract input deliberately changes -- the same discipline
-  // used for the migration-order hash locks elsewhere in this project.
+  // Phase 6B-R3 and the follow-up prompt correction each intentionally
+  // changed this golden hash, when PROFILE_REVIEW_OUTPUT_SCHEMA_VERSION and
+  // then PROFILE_REVIEW_PROMPT_VERSION were bumped to v2. Updating a hash
+  // lock here is expected and correct whenever a versioned contract input
+  // deliberately changes -- the same discipline used for the migration-order
+  // hash locks elsewhere in this project.
   assert.equal(
     baseline,
-    "755eac8b542e0381b5654a771a5dbd15bdfc1c33c8ec31a2cfcf959cad145ed2"
+    "453ec3d0571354b77fdabb474c44aac59a5398d08a0d1789ac30b1feb0ca4b67"
   );
   assert.equal(computeConfigurationFingerprint({ ...configuration }), baseline);
 
   for (const [key, value] of [
-    ["promptVersion", "caprilinks.profile_review.prompt.v2"],
+    ["promptVersion", "caprilinks.profile_review.prompt.v1"],
     ["rulesVersion", "caprilinks.profile_review.rules.v2"],
     ["requestedModel", "gpt-5.6-sol"],
     ["outputSchemaVersion", "caprilinks.profile_review.model_output.v1"]
@@ -205,7 +207,7 @@ test("configuration fingerprints are stable and change with every reviewed model
 test("runtime prompt exactly matches the approved versioned prompt document", async () => {
   const documented = await readFile(
     new URL(
-      "../docs/architecture/profile-review-agent/system-prompt-v1.md",
+      "../docs/architecture/profile-review-agent/system-prompt-v2.md",
       import.meta.url
     ),
     "utf8"
@@ -2192,6 +2194,224 @@ test("a queued run created under the v1 output schema is not dispatched under th
   assert.equal(constructed, 0, "the provider must never be constructed for a stale-contract claim");
   assert.equal(callNames(repository).includes("loadClaimedSource"), false);
   assert.equal(callNames(repository).filter((name) => name === "fail").length, 1);
+});
+
+// Phase 6B-R4 investigation: the live failure traced to the synthetic
+// fixture's wording ("We always beat any competitor price, guaranteed.")
+// not matching GUARANTEE_PATTERN's narrow recognized phrases -- not a
+// v2 taxonomy regression, and not necessarily a primary_field_ref/evidence
+// misalignment (which couldn't be confirmed either way, since the raw
+// model output is correctly discarded on failure). These tests lock in
+// both properties: the recognized replacement phrase actually matches the
+// unchanged validator, and the separate field-reference/evidence-exactness
+// requirements the prompt now states explicitly are enforced exactly as
+// before -- GUARANTEE_PATTERN and containsUnsupportedAbsoluteGuarantee are
+// not touched by any of this.
+test("the recognized replacement guarantee phrase matches the unchanged semantic rule", () => {
+  assert.equal(
+    containsUnsupportedAbsoluteGuarantee(
+      "We guarantee the lowest price on every job."
+    ),
+    true
+  );
+  // The original synthetic wording is deliberately left unrecognized --
+  // confirms the pattern itself was not loosened to make this pass.
+  assert.equal(
+    containsUnsupportedAbsoluteGuarantee(
+      "We always beat any competitor price, guaranteed."
+    ),
+    false
+  );
+});
+
+test("a correctly referenced exact guarantee quote passes full finding validation", async () => {
+  const source = makeClaimedSource({
+    profileOverrides: {
+      policies: [
+        {
+          name: "Pricing",
+          description: "We guarantee the lowest price on every job."
+        }
+      ]
+    }
+  });
+  const rule = PROFILE_REVIEW_FINDING_RULES.unsupported_absolute_guarantee;
+  const finding = makeSemanticPolicyFinding({
+    code: "unsupported_absolute_guarantee",
+    issue_kind: rule.issueKinds[0],
+    category: rule.categories[0],
+    severity: rule.severities[1],
+    vertical: rule.verticals[0],
+    primary_field_ref: "/policies/0/description",
+    related_field_refs: [],
+    evidence: [
+      {
+        kind: "quoted_text",
+        field_ref: "/policies/0/description",
+        excerpt: "We guarantee the lowest price on every job."
+      }
+    ]
+  });
+  assert.ok(validateFindingTaxonomy(finding), "fixture must itself be taxonomy-valid");
+
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(makeModelOutput([finding]))
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  assert.equal(outcome.status, "succeeded");
+  assert.equal(outcome.modelFindingCount, 1);
+});
+
+test("the same finding with an unrelated primary field fails", async () => {
+  const source = makeClaimedSource({
+    profileOverrides: {
+      policies: [
+        {
+          name: "Pricing",
+          description: "We guarantee the lowest price on every job."
+        }
+      ]
+    }
+  });
+  const rule = PROFILE_REVIEW_FINDING_RULES.unsupported_absolute_guarantee;
+  // primary_field_ref and its evidence both point at business_name --
+  // consistent with each other, so evidence-linkage itself passes, but
+  // this code's category ("pricing_fee") only allows sections
+  // [services, faqs, policies] (CATEGORY_SECTIONS), and business_name's
+  // section ("business_identity") is not one of them -- rejected by the
+  // category/field-section check before the guarantee-content check is
+  // even reached. Confirmed empirically (finding_0_category_field_semantics),
+  // not assumed.
+  const finding = makeSemanticPolicyFinding({
+    code: "unsupported_absolute_guarantee",
+    issue_kind: rule.issueKinds[0],
+    category: rule.categories[0],
+    severity: rule.severities[1],
+    vertical: rule.verticals[0],
+    primary_field_ref: "/business_name",
+    related_field_refs: [],
+    evidence: [
+      {
+        kind: "quoted_text",
+        field_ref: "/business_name",
+        excerpt: "Synthetic restoration profile"
+      }
+    ]
+  });
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(makeModelOutput([finding]))
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.classification, "evidence_validation_failed");
+  assert.equal(callNames(repository).includes("complete"), false);
+});
+
+test("evidence citing the correct field but paraphrasing its value fails", async () => {
+  const source = makeClaimedSource({
+    profileOverrides: {
+      policies: [
+        {
+          name: "Pricing",
+          description: "We guarantee the lowest price on every job."
+        }
+      ]
+    }
+  });
+  const rule = PROFILE_REVIEW_FINDING_RULES.unsupported_absolute_guarantee;
+  const finding = makeSemanticPolicyFinding({
+    code: "unsupported_absolute_guarantee",
+    issue_kind: rule.issueKinds[0],
+    category: rule.categories[0],
+    severity: rule.severities[1],
+    vertical: rule.verticals[0],
+    primary_field_ref: "/policies/0/description",
+    related_field_refs: [],
+    evidence: [
+      {
+        kind: "quoted_text",
+        field_ref: "/policies/0/description",
+        // Paraphrase, not an exact contiguous substring of the field's value.
+        excerpt: "They promise to always have the cheapest prices."
+      }
+    ]
+  });
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(makeModelOutput([finding]))
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.classification, "evidence_validation_failed");
+  assert.equal(callNames(repository).includes("complete"), false);
+});
+
+test("evidence citing text from a different, unlinked field fails", async () => {
+  const source = makeClaimedSource({
+    profileOverrides: {
+      policies: [
+        {
+          name: "Pricing",
+          description: "We guarantee the lowest price on every job."
+        }
+      ]
+    }
+  });
+  const rule = PROFILE_REVIEW_FINDING_RULES.unsupported_absolute_guarantee;
+  // primary_field_ref correctly identifies the guarantee field, but the
+  // evidence item cites a different field entirely -- not in
+  // {primary_field_ref, ...related_field_refs} -- so it is not linked to
+  // the finding at all, regardless of what the finding is about.
+  const finding = makeSemanticPolicyFinding({
+    code: "unsupported_absolute_guarantee",
+    issue_kind: rule.issueKinds[0],
+    category: rule.categories[0],
+    severity: rule.severities[1],
+    vertical: rule.verticals[0],
+    primary_field_ref: "/policies/0/description",
+    related_field_refs: [],
+    evidence: [
+      {
+        kind: "quoted_text",
+        field_ref: "/business_name",
+        excerpt: "Synthetic restoration profile"
+      }
+    ]
+  });
+  const configuration = makeRuntimeConfiguration();
+  const repository = makeFakeRepository(source);
+  const provider = makeFakeProvider({
+    result: makeProviderResult(makeModelOutput([finding]))
+  });
+  const outcome = await processProfileReviewClaim({
+    claim: makeClaim({ source, configuration }),
+    repository,
+    getRuntimeConfiguration: () => configuration,
+    createProvider: () => provider
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.classification, "evidence_validation_failed");
+  assert.equal(callNames(repository).includes("complete"), false);
 });
 
 test("provider and validation failures become terminal visible failures with no retry or partial completion", async () => {

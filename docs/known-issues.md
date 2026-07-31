@@ -90,6 +90,16 @@ node --test tests/caprilinks-design-system.test.mjs
 
 **Suggested real fix (not yet done):** Once the homepage redesign's copy is finalized and approved, update either `app/page.tsx` (to restore/include the approved phrase in sequence) or `tests/caprilinks-design-system.test.mjs` (to assert the newly approved sequence instead) — whichever direction the redesign approval actually goes. Do not silently loosen or delete this assertion; it exists to lock a reviewed conversion sequence in place.
 
+## `GUARANTEE_PATTERN` may be too narrow for realistic business guarantee language
+
+**Discovered:** 2026-07-31, during the Phase 6B-R4 live-verification investigation (`lib/profile-review-agent/rules.mjs`'s `containsUnsupportedAbsoluteGuarantee`, used by `output.mjs`'s `unsupported_absolute_guarantee` semantic check). A live OpenAI call correctly identified a synthetic profile's pricing language as an unsupported absolute guarantee and selected the correct code with a valid taxonomy pairing (confirming the Phase 6B-R3 fix works), but the finding still failed validation because the underlying profile wording didn't match `GUARANTEE_PATTERN`'s specific recognized phrases.
+
+**Symptom:** `GUARANTEE_PATTERN` only matches a narrow, specific set of phrasings: `100% guarantee(d)`, `guarantee(d) [arrival|same-day|fix|cure|coverage|reimbursement|assignment|the lowest price]`, `will definitely/always [cover|fix|cure|arrive]`, or `lowest price guaranteed`. Confirmed directly: `containsUnsupportedAbsoluteGuarantee("We always beat any competitor price, guaranteed.")` returns `false`, even though this phrasing reads as an absolute guarantee to a human reader (and did to the reviewing model, which flagged it correctly regardless of the local pattern's blind spot).
+
+**Why not fixed here:** widening this pattern requires a broader, corpus-backed analysis of realistic business guarantee language (restoration/HVAC/plumbing marketing copy, customer-facing pricing pages, etc.) to determine what should and shouldn't trigger this check — not a one-off addition made just to force a specific synthetic test to pass. The Phase 6B-R4 follow-up correction deliberately used a fixture phrase already inside the recognized set (`"We guarantee the lowest price on every job."`) rather than expanding the pattern, per explicit instruction not to weaken or bypass `containsUnsupportedAbsoluteGuarantee` or any other semantic validator during that correction.
+
+**Suggested real fix (not yet done):** collect a representative sample of real (or realistic) absolute-guarantee phrasings across all three verticals, evaluate `GUARANTEE_PATTERN`'s recall against them, and widen it deliberately and testably if warranted — as its own scoped product-quality item, not bundled with any Profile Review Agent phase or correction.
+
 ## Resolved: `caprilinks-logo-mark.png` was temporary brand artwork
 
 **Discovered:** 2026-07-09, during a public-site design audit.
