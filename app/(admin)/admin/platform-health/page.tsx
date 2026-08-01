@@ -39,7 +39,7 @@ export default async function AdminPlatformHealthPage() {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-semibold text-slate-900">Platform Health</h1>
         <p className="mt-1 text-sm text-slate-500">Internal service health signals in operational language.</p>

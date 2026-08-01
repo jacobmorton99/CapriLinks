@@ -241,7 +241,7 @@ export async function beginCustomerCallIntakeTestAction(
     if (!user) return { message: "Authentication required.", error: true };
     const admin = createAdminClient();
     const context = await getStandardCallIntakeContext(admin, workspace.current.locationId);
-    if (!context || !context.readiness.standardEntitled) return { message: "Call Intake Specialist is not included for this location.", error: true };
+    if (!context || !context.readiness.standardEntitled) return { message: "AI Receptionist is not included for this location.", error: true };
     if (!providerConfigured()) return { message: "CapriLinks is still completing the provider connection for this test.", error: true };
     if (!context.readiness.profileActive || !context.readiness.routingVerified || !context.revisionRow) {
       return { message: "Finish the approved profile and missed-call routing checks before starting a live test.", error: true };

@@ -130,6 +130,30 @@ export async function getAdminUsers() {
 
 // ─── ACTIVATIONS ──────────────────────────────────────────────────────────────
 
+const REQUIRED_VERIFICATION_SCENARIOS = [
+  "no_answer",
+  "caller_id",
+  "voicemail_conflict",
+  "team_notification",
+  "lead_creation",
+  "rollback"
+];
+const MUST_PASS_VERIFICATION_SCENARIOS = new Set([
+  "no_answer",
+  "caller_id",
+  "team_notification",
+  "lead_creation",
+  "rollback"
+]);
+const ELIGIBLE_SUBSCRIPTION_STATUSES = new Set(["trialing", "active", "past_due"]);
+
+function textPresent(value: string | null | undefined) {
+  return Boolean(value?.trim());
+}
+function hasSnapshot(value: unknown) {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length);
+}
+
 export async function getAdminActivations(input: { profileRevisionId?: string } = {}) {
   const supabase = await adminClient();
   let activationsQuery = supabase
@@ -148,7 +172,17 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
   const organizationIds = [...new Set(activations.map((item) => item.organization_id))];
   const locationIds = [...new Set(activations.map((item) => item.location_id))];
   const revisionIds = [...new Set(activations.map((item) => item.profile_revision_id))];
-  const [orgsResult, locationsResult, subsResult, plansResult, profilesResult, revisionsResult, phoneSetupsResult, servicesResult] = await Promise.all([
+  const [
+    orgsResult,
+    locationsResult,
+    subsResult,
+    plansResult,
+    profilesResult,
+    revisionsResult,
+    phoneSetupsResult,
+    servicesResult,
+    customerApprovalStatusesResult
+  ] = await Promise.all([
     supabase.from("organizations").select("id,name").in("id", organizationIds),
     supabase.from("locations").select("id,name").in("id", locationIds),
     supabase.from("subscriptions").select("id,organization_id,location_id,scope,status,plan_code,billing_plan_id,entitlements,grace_period_ends_at,updated_at").in("organization_id", organizationIds),
@@ -156,7 +190,8 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
     supabase.from("business_ai_profiles").select("location_id,profile_health,profile_strength").in("location_id", locationIds),
     supabase.from("business_ai_profile_revisions").select("id,status,approved_at").in("id", revisionIds),
     supabase.from("phone_routing_setups").select("id,location_id,status,destination_endpoint_id,forwarding_method,instruction_version,instruction_snapshot,rollback_instructions").in("location_id", locationIds),
-    supabase.from("activated_services").select("organization_id,location_id,profile_revision_id,subscription_id,service_type,status").in("location_id", locationIds)
+    supabase.from("activated_services").select("organization_id,location_id,profile_revision_id,subscription_id,service_type,status").in("location_id", locationIds),
+    supabase.rpc("list_managed_activation_customer_approval_statuses")
   ]);
   if (orgsResult.error) throw orgsResult.error;
   if (locationsResult.error) throw locationsResult.error;
@@ -196,6 +231,12 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
     });
   }
   const revisionById = new Map((revisionsResult.data ?? []).map((revision) => [revision.id, revision]));
+  const customerApprovalByActivationId = new Map(
+    (customerApprovalStatusesResult.data ?? []).map((item) => [
+      item.activation_id,
+      item.current_customer_approved
+    ])
+  );
   const setupByLocation = new Map((phoneSetupsResult.data ?? []).map((setup) => [setup.location_id, setup]));
   const endpointById = new Map((endpointsResult.data ?? []).map((endpoint) => [endpoint.id, endpoint]));
   const verificationsBySetup = new Map<string, NonNullable<typeof verificationsResult.data>>();
@@ -205,38 +246,24 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
     verificationsBySetup.set(verification.phone_routing_setup_id, rows);
   }
 
-  const requiredScenarios = [
-    "no_answer",
-    "caller_id",
-    "voicemail_conflict",
-    "team_notification",
-    "lead_creation",
-    "rollback"
-  ];
-  const mustPassScenarios = new Set([
-    "no_answer",
-    "caller_id",
-    "team_notification",
-    "lead_creation",
-    "rollback"
-  ]);
-  const eligibleStatuses = new Set(["trialing", "active", "past_due"]);
-  const textPresent = (value: string | null | undefined) => Boolean(value?.trim());
-  const hasSnapshot = (value: unknown) => Boolean(
-    value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length
-  );
+  // Each row needs an exact matched subscription, a validated entitlement shape, a
+  // bound service, verified phone routing, and fresh verification evidence before it
+  // can go live. The helpers below each resolve one of those checks in isolation;
+  // the final map() only composes their results into readyToActivate.
+  type ActivationRow = (typeof activations)[number];
+  type SubscriptionRow = NonNullable<typeof subsResult.data>[number];
+  type PlanRow = NonNullable<typeof plansResult.data>[number];
 
-  return activations.map((a) => {
-    const prof = profileByLocation.get(a.location_id);
+  function resolveExactTargetSubscription(activation: ActivationRow) {
     const targetSubscription = (subsResult.data ?? []).find(
-      (subscription) => subscription.id === a.target_subscription_id
+      (subscription) => subscription.id === activation.target_subscription_id
     );
     const targetPlan = targetSubscription?.billing_plan_id
-      ? planById.get(targetSubscription.billing_plan_id)
+      ? planById.get(targetSubscription.billing_plan_id) ?? null
       : null;
     const targetScopeMatches = Boolean(
       targetSubscription && (
-        (targetSubscription.scope === "location" && targetSubscription.location_id === a.location_id) ||
+        (targetSubscription.scope === "location" && targetSubscription.location_id === activation.location_id) ||
         (targetSubscription.scope === "organization" && targetSubscription.location_id === null)
       )
     );
@@ -244,44 +271,56 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
       targetSubscription?.scope === "organization" && targetPlan?.package === "ai_business_operations"
     );
     const subscription = targetSubscription && targetPlan &&
-      targetSubscription.organization_id === a.organization_id &&
+      targetSubscription.organization_id === activation.organization_id &&
       targetPlan.plan_code === targetSubscription.plan_code &&
       targetPlan.scope === targetSubscription.scope &&
       targetScopeMatches && !legacyOrganizationProPlus
       ? targetSubscription
       : null;
+    return { subscription, targetPlan };
+  }
+
+  function isPaymentReady(subscription: SubscriptionRow | null) {
     const graceActive = Boolean(
       subscription?.status !== "past_due" ||
       (subscription.grace_period_ends_at && new Date(subscription.grace_period_ends_at).getTime() > Date.now())
     );
-    const paymentReady = Boolean(subscription && eligibleStatuses.has(subscription.status) && graceActive);
+    return Boolean(subscription && ELIGIBLE_SUBSCRIPTION_STATUSES.has(subscription.status) && graceActive);
+  }
+
+  function hasValidRuntimeEntitlement(subscription: SubscriptionRow | null, targetPlan: PlanRow | null) {
     const entitlementRecord = subscription?.entitlements && typeof subscription.entitlements === "object" && !Array.isArray(subscription.entitlements)
       ? subscription.entitlements as Record<string, unknown>
       : {};
     const cumulativeShapeValid = entitlementRecord.ai_front_desk !== true || entitlementRecord.communication_hub === true;
     const operationsShapeValid = entitlementRecord.ai_business_operations !== true ||
       (entitlementRecord.communication_hub === true && entitlementRecord.ai_front_desk === true);
-    const hasRuntimeEntitlement = Boolean(
+    return Boolean(
       targetPlan?.package && entitlementRecord[targetPlan.package] === true &&
       cumulativeShapeValid && operationsShapeValid
     );
+  }
+
+  function isTargetServiceReady(activation: ActivationRow, targetPlan: PlanRow | null, subscription: SubscriptionRow | null) {
     const targetService = (servicesResult.data ?? []).find((service) =>
-      service.organization_id === a.organization_id &&
-      service.location_id === a.location_id &&
+      service.organization_id === activation.organization_id &&
+      service.location_id === activation.location_id &&
       service.service_type === targetPlan?.package
     );
-    const targetServiceReady = Boolean(
+    return Boolean(
       targetService && ["setup", "active"].includes(targetService.status) &&
       targetService.subscription_id === subscription?.id &&
-      (targetService.status === "active" || targetService.profile_revision_id === a.profile_revision_id)
+      (targetService.status === "active" || targetService.profile_revision_id === activation.profile_revision_id)
     );
+  }
 
-    const setup = setupByLocation.get(a.location_id);
-    const endpoint = setup?.destination_endpoint_id ? endpointById.get(setup.destination_endpoint_id) : null;
+  function resolvePhoneConfiguration(activation: ActivationRow) {
+    const setup = setupByLocation.get(activation.location_id) ?? null;
+    const endpoint = setup?.destination_endpoint_id ? endpointById.get(setup.destination_endpoint_id) ?? null : null;
     const exactActiveDestination = Boolean(
       endpoint &&
-      endpoint.organization_id === a.organization_id &&
-      endpoint.location_id === a.location_id &&
+      endpoint.organization_id === activation.organization_id &&
+      endpoint.location_id === activation.location_id &&
       endpoint.channel === "phone" &&
       endpoint.status === "active"
     );
@@ -294,9 +333,17 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
       textPresent(setup.rollback_instructions) &&
       exactActiveDestination
     );
+    return { setup, endpoint, exactActiveDestination, phoneConfigurationReady };
+  }
+
+  function resolveVerificationReadiness(
+    activation: ActivationRow,
+    setup: ReturnType<typeof resolvePhoneConfiguration>["setup"],
+    subscription: SubscriptionRow | null
+  ) {
     const verifications = setup ? verificationsBySetup.get(setup.id) ?? [] : [];
     const failedVerification = verifications.some((item) => item.status === "failed");
-    const targetRevision = revisionById.get(a.profile_revision_id);
+    const targetRevision = revisionById.get(activation.profile_revision_id);
     const profileRevisionApproved = targetRevision?.status === "approved" && Boolean(targetRevision.approved_at);
     const evidenceFreshAfter = subscription && targetRevision?.approved_at
       ? Math.max(
@@ -304,17 +351,34 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
           new Date(targetRevision.approved_at).getTime()
         )
       : Number.POSITIVE_INFINITY;
-    const satisfiedScenarios = requiredScenarios.filter((scenario) => verifications.some((item) => {
+    const satisfiedScenarios = REQUIRED_VERIFICATION_SCENARIOS.filter((scenario) => verifications.some((item) => {
       if (item.scenario !== scenario) return false;
       if (!item.verified_at || new Date(item.verified_at).getTime() < evidenceFreshAfter) return false;
       if (item.status === "passed") {
         return Boolean(item.evidence && typeof item.evidence === "object" && Object.keys(item.evidence).length);
       }
-      return !mustPassScenarios.has(scenario) && item.status === "not_applicable" && textPresent(item.notes);
+      return !MUST_PASS_VERIFICATION_SCENARIOS.has(scenario) && item.status === "not_applicable" && textPresent(item.notes);
     }));
-    const verificationReady = !failedVerification && satisfiedScenarios.length === requiredScenarios.length;
+    return {
+      profileRevisionApproved,
+      verificationReady: !failedVerification && satisfiedScenarios.length === REQUIRED_VERIFICATION_SCENARIOS.length,
+      verifiedScenarioCount: satisfiedScenarios.length
+    };
+  }
+
+  return activations.map((a) => {
+    const prof = profileByLocation.get(a.location_id);
+    const { subscription, targetPlan } = resolveExactTargetSubscription(a);
+    const paymentReady = isPaymentReady(subscription);
+    const hasRuntimeEntitlement = hasValidRuntimeEntitlement(subscription, targetPlan);
+    const targetServiceReady = isTargetServiceReady(a, targetPlan, subscription);
+    const { setup, endpoint, exactActiveDestination, phoneConfigurationReady } = resolvePhoneConfiguration(a);
+    const { profileRevisionApproved, verificationReady, verifiedScenarioCount } = resolveVerificationReadiness(a, setup, subscription);
+    const customerApproved =
+      customerApprovalByActivationId.get(a.id) === true;
+
     const readyToActivate = a.status === "activation_pending" && paymentReady && hasRuntimeEntitlement && targetServiceReady &&
-      profileRevisionApproved && phoneConfigurationReady && verificationReady;
+      profileRevisionApproved && phoneConfigurationReady && verificationReady && customerApproved;
 
     return {
       id: a.id,
@@ -341,8 +405,9 @@ export async function getAdminActivations(input: { profileRevisionId?: string } 
       phoneRoutingStatus: setup?.status ?? null,
       phoneConfigurationReady,
       verificationReady,
-      verifiedScenarioCount: satisfiedScenarios.length,
-      requiredScenarioCount: requiredScenarios.length,
+      customerApproved,
+      verifiedScenarioCount,
+      requiredScenarioCount: REQUIRED_VERIFICATION_SCENARIOS.length,
       readyToActivate
     };
   });

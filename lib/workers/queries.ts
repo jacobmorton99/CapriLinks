@@ -13,18 +13,26 @@ export async function getAdminWorkerRegistryView() {
       .select("id,role_id,status")
       .not("role_id", "is", null)
       .in("status", ["open", "investigating"]),
+    // mode+status here (not just for display) drive provenLive below — a
+    // synthetic pass never counts as live proof, only a real provider-backed
+    // call that actually passed does.
     admin.from("role_lab_runs")
-      .select("id,role_id,status,created_at")
+      .select("id,role_id,status,mode,created_at")
       .order("created_at", { ascending: false })
       .limit(200)
   ]);
   if (incidentsResult.error) throw incidentsResult.error;
   if (runsResult.error) throw runsResult.error;
-  return workerRegistry.map((worker) => ({
-    ...worker,
-    openIncidents: (incidentsResult.data ?? []).filter((incident) => incident.role_id === worker.roleId).length,
-    latestRun: (runsResult.data ?? []).find((run) => run.role_id === worker.roleId) ?? null
-  }));
+  return workerRegistry.map((worker) => {
+    const runsForWorker = (runsResult.data ?? []).filter((run) => run.role_id === worker.roleId);
+    return {
+      ...worker,
+      openIncidents: (incidentsResult.data ?? []).filter((incident) => incident.role_id === worker.roleId).length,
+      latestRun: runsForWorker[0] ?? null,
+      // Real-time, not stored: recomputed from actual run history on every load.
+      provenLive: runsForWorker.some((run) => run.mode === "provider_backed" && run.status === "passed")
+    };
+  });
 }
 
 export async function getRoleLabView(locationId?: string) {

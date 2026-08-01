@@ -46,7 +46,7 @@ export default async function AdminCrawlJobDetailPage({
   const showFetchResults = job.crawlStatus === "processing" && Boolean(job.firecrawlJobId);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
