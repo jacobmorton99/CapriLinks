@@ -126,7 +126,10 @@ test("homepage uses authoritative package, location, usage, boundary, and journe
 
   for (const authority of [
     "pricingPlans",
-    "PackageWorkerRoster",
+    // WorkerRoster is the approved shared roster renderer. PackageWorkerRoster
+    // was rejected: it rendered per-Worker availability badges, which the
+    // customer-facing doctrine bans.
+    "WorkerRoster",
     "PUBLIC_CUSTOMER_JOURNEY",
     "PER_LOCATION_RULE",
     "ORDER_USAGE_DISCLOSURES",
@@ -134,11 +137,42 @@ test("homepage uses authoritative package, location, usage, boundary, and journe
   ]) {
     assert.match(page, new RegExp(authority));
   }
+  assert.doesNotMatch(page, /PackageWorkerRoster|WorkerAvailabilityBadge/);
   assert.match(page, /pricingPlans\.map\(\(plan\) =>/);
   assert.match(page, /PUBLIC_CUSTOMER_JOURNEY\.map\(\(stage, index\) =>/);
-  assert.match(page, /href=\{`\/setup\?plan=\$\{plan\.slug\}`\}/);
-  assert.match(page, /Review \{plan\.name\}/);
+  // Acquisition path follows the internal commercial control: only a
+  // self-serve package may reach /setup; the rest route to a conversation.
+  assert.match(page, /plan\.selfServe \? `\/setup\?plan=\$\{plan\.slug\}` : `\/contact\?interest=\$\{plan\.slug\}`/);
+  assert.match(page, /Get Started with \$\{plan\.name\}/);
+  assert.match(page, /Talk to Sales About Pro/);
   assert.doesNotMatch(page, /testimonial|trusted by \d|spots remaining|limited time/i);
+});
+
+test("the public journey is four customer steps, with the seven internal stages kept internal", async () => {
+  const [journey, page] = await Promise.all([
+    source("lib/customer-journey.ts"),
+    source("app/page.tsx")
+  ]);
+  const publicBlock = journey.slice(
+    journey.indexOf("PUBLIC_CUSTOMER_JOURNEY"),
+    journey.indexOf("PUBLIC_JOURNEY_FOOTNOTE")
+  );
+  const titles = [...publicBlock.matchAll(/title: "([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(titles, [
+    "Choose Your Package",
+    "Set Up Your Business",
+    "Review and Test",
+    "Activate CapriLinks"
+  ]);
+  // Operational stages the customer does not perform must not be marketed.
+  assert.doesNotMatch(publicBlock, /Experience CapriLinks|Approve Activation|Go Live/);
+  assert.doesNotMatch(page, /Seven clear stages|seven stages/i);
+  assert.match(page, /From signup to live in four steps\./);
+  // The internal progression is retained for DB/admin/support tracking.
+  assert.match(journey, /INTERNAL_ACTIVATION_STAGES/);
+  for (const stage of ["Package selected", "Payment confirmed", "Configuration verified", "Live"]) {
+    assert.match(journey, new RegExp(stage));
+  }
 });
 
 test("active application surfaces do not use the deprecated raster logo", async () => {

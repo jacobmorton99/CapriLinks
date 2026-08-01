@@ -1,204 +1,392 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRight, Check, MapPin, Phone, ShieldCheck } from "lucide-react";
 
+import { PackageSelectLink } from "@/components/package-select-link";
+import { WorkerRoster } from "@/components/worker-roster";
 import { PublicFooter, PublicNav } from "@/components/public-shell";
-import { PackageWorkerSummary } from "@/components/package-worker-summary";
-import { WorkerSystemExplorer } from "@/components/worker-system-explorer";
-import { pricingPlans, type PlanSlug } from "@/lib/site-data";
+import {
+  ORDER_USAGE_DISCLOSURES,
+  PER_LOCATION_RULE,
+  PUBLIC_CUSTOMER_JOURNEY,
+  PUBLIC_JOURNEY_FOOTNOTE
+} from "@/lib/customer-journey";
+import { pricingPlans } from "@/lib/site-data";
+import type { WorkerDefinition } from "@/lib/workers/registry";
 
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
-  title: "AI Workers Built Around Your Business | CapriLinks",
+  title: "Virtual Front Office for Businesses That Serve Customers | CapriLinks",
   description:
-    "CapriLinks deploys connected AI Workers across customer communication, lead handling, follow-up, scheduling, CRM support, and business workflows."
+    "CapriLinks is a managed virtual front office built from five defined AI Worker roles, with clear package assignments, responsibilities, and human-control boundaries."
 };
 
-const outcomes = [
-  ["Be available", "Answer and recover", "Calls, messages, after-hours demand, and missed opportunities stay connected."],
-  ["Understand demand", "Capture and qualify", "Workers collect the context needed to separate real opportunities from noise."],
-  ["Follow through", "Route and continue", "The right person receives the request, and follow-up does not depend on memory."],
-  ["Move operations", "Schedule and automate", "Higher-level Workers can support scheduling, CRM updates, and repeatable workflows."]
-] as const;
+const workerOverview: readonly WorkerDefinition[] =
+  pricingPlans.find((plan) => plan.slug === "pro")?.workers ?? [];
 
-// Worker names below are the five founder-locked canonical Workers
-// (docs/caprilinks-phase0-reconciliation-2026-07.md §3, lib/workers/registry.ts).
-// Older per-capability titles (Front Desk Worker, Missed Call Worker, Lead
-// Worker, Task Worker, and similar) are retired from customer-facing copy.
-const solutions = [
+const profileRows = [
   {
-    index: "01",
-    title: "Help customers reach the business.",
-    body: "Answer after a missed call, capture the callback essentials, and give customers a professional next step when the team is unavailable.",
-    workers: ["AI Receptionist"],
-    href: "/solutions/communication-hub"
+    title: "Approved business knowledge",
+    body: "Services, hours, policies, locations, staff, and reviewed sources shape every response."
   },
   {
-    index: "02",
-    title: "Turn contact into a qualified opportunity.",
-    body: "Collect the request, confirm the details, and support customers already in the business with approved answers and routine resolution.",
-    workers: ["AI Receptionist", "AI Customer Care Representative"],
-    href: "/solutions/ai-front-desk"
+    title: "Communication boundaries",
+    body: "Tone, approved answers, collection rules, and “never promise” limits stay explicit."
   },
   {
-    index: "03",
-    title: "Keep work from stalling after contact.",
-    body: "Continue approved follow-up, coordinate CRM and task handoffs, and route work to the right person.",
-    workers: ["AI Follow-Up Representative", "AI Office Manager", "AI Dispatcher"],
-    href: "/solutions/ai-business-operations"
+    title: "Routing and escalation",
+    body: "Location, urgency, team ownership, and verified handoff paths determine where work goes."
+  },
+  {
+    title: "Customer approval",
+    body: "You review responsibilities, responses, escalation, and handoff behavior before activation."
   }
 ] as const;
 
-const profilePrinciples = [
-  ["Business-specific knowledge", "Services, FAQs, policies, locations, staff, and source priorities shape how Workers respond.", "Grounded"],
-  ["Communication rules", "Tone, handoff behavior, approved answers, and ‘never promise’ boundaries stay defined.", "Controlled"],
-  ["Operational routing", "Hours, locations, team roles, urgency, and escalation determine where the work goes.", "Connected"],
-  ["Human oversight", "Workers can hand off, alert, or stop when a decision belongs to a real person.", "Available"]
+const fitFacts = [
+  {
+    icon: MapPin,
+    label: "Built for customer-serving businesses",
+    value: "For businesses where calls, requests, scheduling, and follow-up directly shape the customer experience."
+  },
+  {
+    icon: Phone,
+    label: "Starting channel",
+    value: "The verified public capability begins with an approved inbound phone path. Messaging is not advertised as launch-ready."
+  },
+  {
+    icon: ShieldCheck,
+    label: "System connections",
+    value: "No booking, transfer, CRM, scheduling, or dispatch action is claimed until a real connection and approval path exist."
+  },
+  {
+    icon: Check,
+    label: "Activation control",
+    value: "Configuration, testing, internal verification, and your approval happen before go-live."
+  }
 ] as const;
 
-// Partial, not a full Record<PlanSlug, ...>: pricingPlans only ever contains
-// standard/pro/enterprise entries at runtime, but PlanSlug's type also
-// includes the retired "pro_plus" (kept only for lib/workers/registry.ts's
-// legacy entries -- docs/caprilinks-phase0-reconciliation-2026-07.md §2).
-// The fallback below covers that case defensively without inventing display
-// copy for a package that is never actually rendered here.
-const planHighlights: Partial<Record<PlanSlug, { heading: string; body: string; linkLabel: string }>> = {
-  standard: {
-    heading: "Your front desk and customer care team",
-    body: "Standard includes the AI Receptionist for first contact and intake, and the AI Customer Care Representative for questions and routine resolution after that first conversation.",
-    linkLabel: "Get started with Standard"
+const faqs = [
+  {
+    question: "What is an AI Worker?",
+    answer:
+      "An AI Worker is a defined business role in the CapriLinks virtual front office. Each role owns a different part of customer-facing work, with its responsibilities and boundaries stated up front."
   },
-  pro: {
-    heading: "Your complete five-Worker front office",
-    body: "Pro adds the AI Follow-Up Representative, AI Office Manager, and AI Dispatcher on top of Standard — a full team from first contact through completed work.",
-    linkLabel: "Talk to sales about Pro"
+  {
+    question: "Which Workers come with Standard and Pro?",
+    answer:
+      "Standard includes the AI Receptionist and AI Customer Care Representative. Pro includes everything in Standard and adds the AI Follow-Up Representative, AI Office Manager, and AI Dispatcher."
   },
-  enterprise: {
-    heading: "Contract-defined operations",
-    body: "Worker responsibilities, integrations, and customer activation are scoped and confirmed in writing to fit your organization's structure.",
-    linkLabel: "Talk to us about Enterprise"
+  {
+    question: "What requires business approval or a person?",
+    answer:
+      "Prices, diagnoses, availability, appointments, transfers, service commitments, exceptions, and any action without a verified tool or approval path stay with an authorized person."
+  },
+  {
+    question: "Does CapriLinks replace employees?",
+    answer:
+      "No. CapriLinks gives specific digital responsibilities to clearly bounded Workers. People still own judgment, commitments, exceptions, physical work, and every action that is not verified and approved."
+  },
+  {
+    question: "Does payment make the Workers live immediately?",
+    answer:
+      "No. Payment begins managed setup. CapriLinks configures the included Workers, you review and test them, internal verification is completed, and you authorize activation."
+  },
+  {
+    question: "How do locations, included usage, and overages work?",
+    answer:
+      "The monthly subscription and any activation fee apply to one location. The exact included allowance and any overage unit and rate are shown in the order you review before payment."
   }
-};
+] as const;
 
 export default function LandingPage() {
   return (
     <div className={styles.site}>
       <PublicNav homepage />
+
       <main id="main-content">
         <section className={styles.hero}>
           <div className={`${styles.wrap} ${styles.heroGrid}`}>
             <div className={styles.heroCopy}>
-              <p className={styles.heroPill}><i aria-hidden />A connected workforce of AI Workers</p>
-              <h1>AI Workers built around<span>how your business runs.</span></h1>
-              <p className={styles.heroLead}>CapriLinks connects AI Workers to customer communication and daily operations, helping teams respond, follow through, and keep work moving.</p>
-              <div className={styles.actions}>
-                <Link href="#solutions" className={`${styles.button} ${styles.buttonGold}`}>Explore solutions</Link>
-                <Link href="#profile" className={styles.button}>See the Worker system</Link>
+              <div
+                className={styles.heroWordmark}
+                aria-label="CapriLinks — Connections That Elevate"
+                data-testid="homepage-wordmark-lockup"
+              >
+                <div className={styles.heroWordmarkName} aria-hidden="true">
+                  <span>CAPRI</span>
+                  <strong>LINKS</strong>
+                </div>
+                <div className={styles.heroWordmarkRule} aria-hidden="true">
+                  <i />
+                </div>
+                <span className={styles.heroWordmarkTagline} aria-hidden="true">
+                  Connections That Elevate
+                </span>
               </div>
-              <div className={styles.heroNotes}>
-                <span>Built from your business rules</span>
-                <span>Connected across locations and teams</span>
-                <span>Human control stays in place</span>
+              <h1>Your virtual front office, built around your business.</h1>
+              <p
+                className={styles.heroLead}
+                data-testid="homepage-product-definition"
+                aria-label="What CapriLinks provides"
+              >
+                CapriLinks gives your business defined AI Workers for first contact, customer care,
+                follow-up, digital administration, and service coordination—with clear responsibilities
+                and human-control boundaries shown before you buy.
+              </p>
+              <div className={styles.heroActions}>
+                <Link href="/packages#package-demo" className={`${styles.btn} ${styles.btnGold}`}>
+                  See Your AI Front Office in Action
+                  <ArrowRight aria-hidden />
+                </Link>
+                <Link href="/packages" className={styles.quietLink}>
+                  Compare Standard and Pro
+                  <ArrowRight aria-hidden />
+                </Link>
+              </div>
+              <p className={styles.heroActionNote}>
+                See a bounded customer scenario before creating an account.
+              </p>
+              <div className={styles.heroFacts} aria-label="Key buying facts">
+                <div>
+                  <span>Built for</span>
+                  <b>Businesses that serve customers</b>
+                </div>
+                <div>
+                  <span>Starting price</span>
+                  <b>$599/month per location</b>
+                </div>
+                <div>
+                  <span>Human control</span>
+                  <b>Review, test, and approve</b>
+                </div>
               </div>
             </div>
-            <div id="worker-system" className={styles.systemPanel}><WorkerSystemExplorer /></div>
           </div>
 
           <div className={styles.outcomeStrip}>
-            <div className={`${styles.wrap} ${styles.outcomeGrid}`}>
-              {outcomes.map(([eyebrow, title, body]) => (
-                <article key={eyebrow} className={styles.outcomeCard}>
-                  <span>{eyebrow}</span><b>{title}</b><p>{body}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="solutions" className={styles.section}>
-          <div className={styles.wrap}>
-            <header className={styles.sectionHead}>
-              <p className={styles.eyebrow}>Solutions</p>
-              <h2>Start with the problem. Add the right Workers.</h2>
-              <p>CapriLinks is not one narrow feature. It is a flexible Worker system that can support the customer-facing and operational gaps holding a business back.</p>
-            </header>
-            <div className={styles.solutions}>
-              {solutions.map((solution) => (
-                <Link key={solution.index} href={solution.href} className={styles.solution}>
-                  <span className={styles.solutionIndex}>{solution.index}</span>
-                  <h3>{solution.title}</h3>
-                  <p>{solution.body}</p>
-                  <span className={styles.workerChips}>
-                    {solution.workers.map((worker) => <span key={worker} className={styles.workerChip}>{worker}</span>)}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="profile" className={styles.section}>
-          <div className={`${styles.wrap} ${styles.profileGrid}`}>
-            <article className={styles.profileCopy}>
-              <div>
-                <p className={styles.eyebrow}>The CapriLinks advantage</p>
-                <h2>One business profile keeps every Worker aligned.</h2>
-                <p>Workers do not operate from generic prompts. They use the business&apos;s approved services, hours, policies, people, locations, escalation paths, and communication rules as one connected source of truth.</p>
+            <div className={`${styles.wrap} ${styles.workerOffer}`}>
+              <div className={styles.workerOfferIntro}>
+                <span>Five defined roles</span>
+                <h2>One coordinated virtual front office, with a clear owner for each responsibility.</h2>
+                <p>
+                  The Worker model explains who owns each part of the customer journey, so responsibility
+                  never falls between people or systems.
+                </p>
               </div>
-              <Link href="#deployment" className={`${styles.button} ${styles.buttonGold}`}>Choose your deployment depth</Link>
-            </article>
-            <div className={styles.profileBoard}>
-              {profilePrinciples.map(([title, body, state], index) => (
-                <article key={title} className={styles.profileRow}>
-                  <span className={styles.profileIndex}>0{index + 1}</span>
-                  <h3>{title}</h3><p>{body}</p><span className={styles.profileState}>{state}</span>
-                </article>
-              ))}
+              <div className={`${styles.outcomeGrid} ${styles.processGrid}`}>
+                {workerOverview.map((worker, index) => (
+                  <div key={worker.roleId} className={styles.outcomeCard}>
+                    <span>0{index + 1} · AI Worker</span>
+                    <b>{worker.publicTitle}</b>
+                    <p>{worker.ownershipStatement}</p>
+                    <small>{worker.publicClaim}</small>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section id="deployment" className={styles.section}>
-          <div className={styles.wrap}>
-            <header className={styles.sectionHead}>
-              <p className={styles.eyebrow}>Packages</p>
-              <h2>Choose your team. Every package is a complete, working front office.</h2>
-              <p>Each package includes its full Worker roster from day one. Activation for your specific business follows managed review and testing.</p>
-            </header>
-            <div className={styles.deploymentGrid}>
-              {pricingPlans.map((plan) => {
-                const detail = planHighlights[plan.slug] ?? planHighlights.standard;
-                if (!detail) return null;
+        <section className={styles.section} id="profile">
+          <div className={`${styles.wrap} ${styles.profileSection}`}>
+            <div className={styles.profileCopy}>
+              <div>
+                <span>The operating layer</span>
+                <h2>Your virtual front office runs on the business rules you approve.</h2>
+                <p>
+                  CapriLinks learns your services, hours, policies, people, qualification rules,
+                  escalation paths, and communication boundaries. That approved operating knowledge
+                  guides every Worker responsibility and keeps the experience tied to how your
+                  business actually runs.
+                </p>
+              </div>
+              <Link href="/how-it-works" className={styles.textLink}>
+                See the review and approval process
+                <ArrowRight aria-hidden />
+              </Link>
+            </div>
+
+            <div className={styles.profileBoard}>
+              {profileRows.map((row, index) => (
+                <div key={row.title} className={styles.profileRow}>
+                  <div className={styles.profileIndex}>0{index + 1}</div>
+                  <div>
+                    <h3>{row.title}</h3>
+                    <p>{row.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={`${styles.wrap} ${styles.fitBand}`}>
+            <div className={styles.fitIntro}>
+              <span>Know the fit early</span>
+              <h3>Clear requirements before an account or payment.</h3>
+            </div>
+            <div className={styles.fitGrid}>
+              {fitFacts.map((fact) => {
+                const Icon = fact.icon;
                 return (
-                  <article key={plan.slug} className={styles.deploymentCard}>
-                    <div className={styles.deploymentTop}>
-                      <h3>{plan.name}</h3>
-                      <p>
-                        {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly.replace("/mo", "")}
-                        {plan.commercialStatus === "managed_release" ? <><br /><span>/ month</span></> : null}
-                      </p>
-                    </div>
-                    <h4>{detail.heading}</h4><p>{detail.body}</p>
-                    <PackageWorkerSummary plan={plan} tone="dark" compact />
-                    <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : `/contact?interest=${plan.slug}`}>{detail.linkLabel} →</Link>
-                  </article>
+                  <div key={fact.label} className={styles.fitFact}>
+                    <Icon aria-hidden />
+                    <span>{fact.label}</span>
+                    <p>{fact.value}</p>
+                  </div>
                 );
               })}
             </div>
           </div>
         </section>
 
-        <section id="contact" className={styles.finalCta}>
-          <div className={`${styles.wrap} ${styles.finalInner}`}>
-            <h2>Build the workforce<span>your business needs next.</span></h2>
-            <p>CapriLinks helps identify the gaps, deploy the right AI Workers, connect them to how the business actually operates, and keep people in control.</p>
-            <div className={styles.finalActions}>
-              <Link href="/packages" className={`${styles.button} ${styles.buttonGold}`}>Find your solution</Link>
-              <Link href="/contact" className={styles.button}>Talk to CapriLinks</Link>
+        <section className={styles.section} id="deployment">
+          <div className={styles.wrap}>
+            <div className={styles.sectionHead}>
+              <div className={styles.eyebrow}>Packages &amp; Pricing</div>
+              <h2>Choose how much front-office responsibility CapriLinks takes on.</h2>
+              <p>
+                Standard includes the AI Receptionist and AI Customer Care Representative. Pro adds the
+                AI Follow-Up Representative, AI Office Manager, and AI Dispatcher. Expand each Worker to
+                see what it owns, its responsibilities, and the actions that stay with your people.
+              </p>
+            </div>
+
+            <div className={styles.deploymentGrid}>
+              {pricingPlans.map((plan) => (
+                <article key={plan.slug} className={styles.deployment}>
+                  <div className={styles.deploymentTop}>
+                    <div>
+                      <span>
+                        {plan.slug === "enterprise"
+                          ? "AI Receptionist + scoped Workers"
+                          : plan.callerRole}
+                      </span>
+                      <h3>{plan.name}</h3>
+                    </div>
+                    {!plan.selfServe ? <b>Reviewed path</b> : null}
+                  </div>
+                  <div className={styles.deploymentPrice}>
+                    <strong>
+                      {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}
+                      {plan.monthly.replace("/mo", "")}
+                    </strong>
+                    <span>/ month / location</span>
+                    <small>{plan.setup} one-time</small>
+                  </div>
+                  <div className={styles.deploymentWorkers}>
+                    <span>
+                      {plan.commercialStatus === "contract_defined" ? "Worker scope" : "Included AI Workers"}
+                    </span>
+                    {plan.commercialStatus === "contract_defined" ? (
+                      <p>Scoped and confirmed in your written engagement.</p>
+                    ) : (
+                      <WorkerRoster plan={plan} />
+                    )}
+                  </div>
+                  {/*
+                    Acquisition path follows the internal commercial control, never a
+                    uniform /setup link: only a self-serve package may reach checkout.
+                    Pro and Enterprise route to a scoped conversation instead.
+                  */}
+                  <PackageSelectLink
+                    planSlug={plan.slug}
+                    href={plan.selfServe ? `/setup?plan=${plan.slug}` : `/contact?interest=${plan.slug}`}
+                    className={plan.slug === "pro" ? `${styles.btn} ${styles.btnGold}` : styles.btn}
+                  >
+                    {plan.selfServe
+                      ? `Get Started with ${plan.name}`
+                      : plan.slug === "pro"
+                        ? "Talk to Sales About Pro"
+                        : "Contact Sales"}
+                    <ArrowRight aria-hidden />
+                  </PackageSelectLink>
+                </article>
+              ))}
+            </div>
+
+            <div className={styles.commercialDisclosure}>
+              <div>
+                <span>Per-location rule</span>
+                <p>{PER_LOCATION_RULE}</p>
+              </div>
+              <div>
+                <span>Included usage</span>
+                <p>{ORDER_USAGE_DISCLOSURES.includedUsage}</p>
+              </div>
+              <div>
+                <span>Overage rules</span>
+                <p>{ORDER_USAGE_DISCLOSURES.overage}</p>
+              </div>
             </div>
           </div>
         </section>
+
+        <section className={`${styles.section} ${styles.journeySection}`} id="journey">
+          <div className={styles.wrap}>
+            <div className={styles.sectionHead}>
+              <div className={styles.eyebrow}>Getting started</div>
+              <h2>From signup to live in four steps.</h2>
+              <p>
+                A guided path, not another account to configure alone. Nothing goes live until
+                you have reviewed it, tested it, and approved it.
+              </p>
+            </div>
+
+            <ol className={styles.journeyGrid}>
+              {PUBLIC_CUSTOMER_JOURNEY.map((stage, index) => (
+                <li key={stage.title}>
+                  <span>0{index + 1}</span>
+                  <h3>{stage.title}</h3>
+                  <p>{stage.description}</p>
+                </li>
+              ))}
+            </ol>
+
+            <p className={styles.journeyFootnote}>{PUBLIC_JOURNEY_FOOTNOTE}</p>
+          </div>
+        </section>
+
+        <section className={styles.section} id="questions">
+          <div className={`${styles.wrap} ${styles.faqLayout}`}>
+            <div className={styles.faqIntro}>
+              <div className={styles.eyebrow}>Before you choose</div>
+              <h2>The questions that should never be buried.</h2>
+              <p>CapriLinks earns trust by showing where each package starts, stops, and requires your approval.</p>
+            </div>
+            <div className={styles.faqList}>
+              {faqs.map((faq) => (
+                <details key={faq.question}>
+                  <summary>{faq.question}</summary>
+                  <p>{faq.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.final} id="contact">
+          <div className={`${styles.wrap} ${styles.finalInner}`}>
+            <div>
+              <span>See the operating difference</span>
+              <h2>
+                See how CapriLinks handles
+                <strong>a real customer scenario.</strong>
+              </h2>
+              <p>
+                Walk through the response, captured context, next action, and human-control boundary
+                for Standard, Pro, and Enterprise before you create an account.
+              </p>
+            </div>
+            <Link href="/packages#package-demo" className={`${styles.btn} ${styles.btnGold}`}>
+              See Your AI Front Office in Action
+              <ArrowRight aria-hidden />
+            </Link>
+          </div>
+        </section>
       </main>
+
       <PublicFooter />
     </div>
   );

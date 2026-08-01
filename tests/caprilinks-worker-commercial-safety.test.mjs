@@ -66,7 +66,11 @@ test("no customer-facing surface this pass touched exposes roadmap or build-stat
   }
 });
 
-test("homepage, pricing, packages, setup, and recommendation surfaces render the shared package-worker summary", async () => {
+test("every package surface renders a shared canonical roster component, never a bespoke one", async () => {
+  // Two approved shared renderers exist: PackageWorkerSummary (compact
+  // "what's included") and WorkerRoster (full per-Worker detail). A surface
+  // may use either, but must not hand-roll roster markup or reach for the
+  // rejected availability-badge roster, or Worker copy could drift.
   for (const parts of [
     ["app", "page.tsx"],
     ["app", "pricing", "page.tsx"],
@@ -75,7 +79,8 @@ test("homepage, pricing, packages, setup, and recommendation surfaces render the
     ["app", "get-started", "page.tsx"]
   ]) {
     const src = await readSource(...parts);
-    assert.match(src, /PackageWorkerSummary/, parts.join("/"));
+    assert.match(src, /PackageWorkerSummary|WorkerRoster/, parts.join("/"));
+    assert.doesNotMatch(src, /PackageWorkerRoster|WorkerAvailabilityBadge/, parts.join("/"));
   }
 });
 
