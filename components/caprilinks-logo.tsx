@@ -107,7 +107,7 @@ function Wordmark({
   return (
     <span className={cn("inline-flex min-w-0 flex-col", className)}>
       <span
-        className={cn("whitespace-nowrap font-sans font-light uppercase leading-none tracking-[0.34em]", SIZE[size].wordmark)}
+        className={cn("whitespace-nowrap font-sans font-bold uppercase leading-none tracking-[0.34em]", SIZE[size].wordmark)}
         style={{ color: primaryColor }}
       >
         CAPRI<span style={{ color: accentColor }}>LINKS</span>

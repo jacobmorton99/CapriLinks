@@ -1,6 +1,16 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 
+const capriLinksFontFamily = [
+  "var(--font-caprilinks)",
+  "Inter",
+  "ui-sans-serif",
+  "-apple-system",
+  "BlinkMacSystemFont",
+  '"Segoe UI"',
+  "sans-serif"
+];
+
 const config: Config = {
   darkMode: ["class"],
   content: [
@@ -45,6 +55,16 @@ const config: Config = {
         lg: "0.5rem",
         md: "calc(0.5rem - 2px)",
         sm: "calc(0.5rem - 4px)"
+      },
+      fontFamily: {
+        sans: capriLinksFontFamily,
+        serif: capriLinksFontFamily
+      },
+      fontWeight: {
+        normal: "var(--cl-font-weight-body)",
+        medium: "var(--cl-font-weight-emphasis)",
+        semibold: "var(--cl-font-weight-interface)",
+        bold: "var(--cl-font-weight-strong)"
       }
     }
   },
