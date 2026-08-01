@@ -1,23 +1,41 @@
-import type { WorkerDefinition } from "@/lib/workers/registry";
+import type { ProductPlan } from "@/lib/site-data";
+import { getProAddedWorkerDefinitions, type WorkerDefinition } from "@/lib/workers/registry";
 
 /**
  * Single reusable rendering of a package's canonical Worker roster — the
- * pricing page, the packages page, and the homepage all import this so the
- * Worker names, ownership statements, responsibilities, and limitations a
- * customer sees can never drift between surfaces. Content itself lives in
+ * pricing page and the packages page both import this so the Worker names,
+ * ownership statements, responsibilities, and limitations a customer sees
+ * can never drift between surfaces. Content itself lives in
  * lib/workers/registry.ts (each Worker's ownershipStatement/publicClaim/
  * responsibilities/limitations) and presents the canonical roster as
  * CapriLinks' complete product per the 2026-07-31 customer-facing website
  * doctrine — no build-status or availability label is rendered here.
+ *
+ * Pro's roster is cumulative (Standard's two Workers plus its own three);
+ * this renders a single "Standard included" line instead of repeating
+ * Standard's two Workers verbatim inside Pro's list.
  */
 
 export function WorkerRoster({
-  workers
+  plan
 }: {
-  workers: readonly WorkerDefinition[];
+  plan: ProductPlan;
 }) {
+  const isProTier = plan.slug === "pro";
+  const workers: readonly WorkerDefinition[] = isProTier
+    ? getProAddedWorkerDefinitions()
+    : (plan.workers as readonly WorkerDefinition[]);
+
   return (
     <ul className="space-y-4">
+      {isProTier ? (
+        <li className="border border-[#d7cbbb] bg-[#f8f2e8] p-4">
+          <p className="font-semibold text-[#100f0d]">Standard included</p>
+          <p className="mt-1 text-sm leading-6 text-[#5d554b]">
+            Everything in Standard&apos;s roster, plus the three Workers below.
+          </p>
+        </li>
+      ) : null}
       {workers.map((worker) => (
         <li key={worker.roleId} className="border border-[#d7cbbb] bg-white/50 p-4">
           <p className="font-semibold text-[#100f0d]">{worker.publicTitle}</p>

@@ -1,5 +1,5 @@
 import type { ProductPlan } from "@/lib/site-data";
-import type { WorkerDefinition } from "@/lib/workers/registry";
+import { getProAddedWorkerDefinitions, type WorkerDefinition } from "@/lib/workers/registry";
 
 type Tone = "light" | "dark" | "portal";
 
@@ -44,6 +44,13 @@ export function PackageWorkerSummary({
   compact?: boolean;
 }) {
   const styles = TONE_STYLES[tone];
+  // Pro's roster is cumulative (Standard's two Workers plus its own three) --
+  // showing all five here would repeat Standard's Workers verbatim. Say
+  // "Standard included" once instead of re-listing them.
+  const isProTier = plan.slug === "pro";
+  const displayWorkers: readonly WorkerDefinition[] = isProTier
+    ? getProAddedWorkerDefinitions()
+    : (plan.workers as readonly WorkerDefinition[]);
 
   return (
     <section className={`border ${styles.shell} ${compact ? "p-4" : "p-5"}`} aria-label={`${plan.name} Workers included`}>
@@ -53,7 +60,13 @@ export function PackageWorkerSummary({
 
       {plan.commercialStatus !== "contract_defined" ? (
         <div className="mt-3 grid gap-2">
-          {(plan.workers as readonly WorkerDefinition[]).map((worker) => (
+          {isProTier ? (
+            <div className={`border px-3 py-2 ${styles.row}`}>
+              <p className={`text-xs font-semibold ${styles.heading}`}>Standard included</p>
+              <p className={`mt-1 text-xs leading-5 ${styles.body}`}>Everything in Standard, plus:</p>
+            </div>
+          ) : null}
+          {displayWorkers.map((worker) => (
             <div key={worker.roleId} className={`border px-3 py-2 ${styles.row}`}>
               <p className={`text-xs font-semibold ${styles.heading}`}>{worker.publicTitle}</p>
               <p className={`mt-1 text-xs leading-5 ${styles.body}`}>{worker.ownershipStatement}</p>

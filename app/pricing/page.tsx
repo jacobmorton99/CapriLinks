@@ -106,7 +106,7 @@ export default function PricingPage() {
                 </ul>
                 <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Canonical Worker roster</p>
                 <div className="mt-3">
-                  <WorkerRoster workers={plan.workers} />
+                  <WorkerRoster plan={plan} />
                 </div>
                 <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
                   {plan.selfServe ? (

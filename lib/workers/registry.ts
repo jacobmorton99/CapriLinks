@@ -607,3 +607,13 @@ export function getWorkerDefinitionsForPackage(packageId: PlanSlug) {
 export function getImplementedWorkers() {
   return workerRegistry.filter((worker) => worker.currentStatus !== "not_started");
 }
+
+/**
+ * The three Workers Pro adds on top of Standard (Follow-Up, Office Manager,
+ * Dispatcher). Used where a Pro package's roster display should say
+ * "Everything in Standard, plus these three" rather than re-listing all five
+ * Workers, two of which are identical to Standard's own roster.
+ */
+export function getProAddedWorkerDefinitions() {
+  return getWorkerDefinitionsForPackage("pro").filter((worker) => worker.packageId !== "standard");
+}
