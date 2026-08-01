@@ -130,8 +130,12 @@ export async function profileEditorAction(
   }
   const existingRevision = mapRevision(revision as unknown as Record<string, unknown>);
   const packageSlug = planSlugFromCode(current.planCode) ?? "standard";
-  const includesPro = packageSlug === "pro" || packageSlug === "pro_plus";
-  const includesProPlus = packageSlug === "pro_plus";
+  // Pro now includes everything the earlier Pro+ tier did (AI Office Manager,
+  // AI Dispatcher), and Enterprise is "everything in Pro" --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3. This must match
+  // components/profile-editor.tsx's includesPro exactly, or the UI would
+  // show editable fields the server then silently discards.
+  const includesPro = packageSlug === "pro" || packageSlug === "enterprise";
 
   const businessInformation = serializeBusinessIdentity({
     businessName: String(formData.get("business_name") ?? "").trim(),
@@ -179,10 +183,10 @@ export async function profileEditorAction(
     lead_qualification_rules: includesPro
       ? lines(formData, "lead_qualification_rules")
       : existingRevision.leadQualificationRules,
-    workflow_rules: includesProPlus ? lines(formData, "workflow_rules") : existingRevision.workflowRules,
-    scheduling_rules: includesProPlus ? lines(formData, "scheduling_rules") : existingRevision.schedulingRules,
-    crm_rules: includesProPlus ? lines(formData, "crm_rules") : existingRevision.crmRules,
-    knowledge_sources: includesProPlus ? knowledgeSources : existingRevision.knowledgeSources,
+    workflow_rules: includesPro ? lines(formData, "workflow_rules") : existingRevision.workflowRules,
+    scheduling_rules: includesPro ? lines(formData, "scheduling_rules") : existingRevision.schedulingRules,
+    crm_rules: includesPro ? lines(formData, "crm_rules") : existingRevision.crmRules,
+    knowledge_sources: includesPro ? knowledgeSources : existingRevision.knowledgeSources,
     change_summary: String(formData.get("change_summary") ?? "")
   });
   if (saveError) return { message: saveError.message, error: true };

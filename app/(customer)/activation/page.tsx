@@ -65,7 +65,13 @@ function profileReadinessFields(revision: ProfileRevisionView, planCode: string 
     { label: "Communication rules", done: revision.communicationRules.length > 0 },
     { label: "Escalation & handoff rules", done: revision.escalationRules.length > 0 }
   ];
-  if (planSlug === "pro" || planSlug === "pro_plus") {
+  // Pro now includes everything the earlier Pro+ tier did (AI Office Manager,
+  // AI Dispatcher), and Enterprise is "everything in Pro" --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3 -- so both groups of
+  // fields below apply to the same non-Standard packages, not a separate
+  // deeper tier.
+  const includesPro = planSlug === "pro" || planSlug === "enterprise";
+  if (includesPro) {
     fields.push(
       { label: "AI Receptionist greeting", done: textPresent(revision.greeting) },
       { label: "Approved questions", done: revision.faqs.length > 0 },
@@ -73,7 +79,7 @@ function profileReadinessFields(revision: ProfileRevisionView, planCode: string 
       { label: "Qualification rules", done: revision.leadQualificationRules.length > 0 }
     );
   }
-  if (planSlug === "pro_plus") {
+  if (includesPro) {
     fields.push(
       { label: "Scoped follow-through rules", done: revision.workflowRules.length > 0 },
       { label: "Scheduling-support rules", done: revision.schedulingRules.length > 0 },

@@ -17,8 +17,12 @@ export async function createTaskAction(
   formData: FormData
 ): Promise<TaskActionState> {
   const { current } = await getCurrentWorkspace();
-  if (planSlugFromCode(current.planCode) !== "pro_plus") {
-    return { message: "Task management is available only in an approved Pro+ setup.", error: true };
+  // Task/CRM coordination is the AI Office Manager's responsibility, part of
+  // Pro itself (Enterprise includes everything in Pro) --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3.
+  const currentPlanSlug = planSlugFromCode(current.planCode);
+  if (currentPlanSlug !== "pro" && currentPlanSlug !== "enterprise") {
+    return { message: "Task management is available only in an approved Pro setup.", error: true };
   }
   const title = String(formData.get("title") ?? "").trim();
   const priority = String(formData.get("priority") ?? "normal");
@@ -57,8 +61,12 @@ export async function updateTaskAction(
   formData: FormData
 ): Promise<TaskActionState> {
   const { current } = await getCurrentWorkspace();
-  if (planSlugFromCode(current.planCode) !== "pro_plus") {
-    return { message: "Task management is available only in an approved Pro+ setup.", error: true };
+  // Task/CRM coordination is the AI Office Manager's responsibility, part of
+  // Pro itself (Enterprise includes everything in Pro) --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3.
+  const currentPlanSlug = planSlugFromCode(current.planCode);
+  if (currentPlanSlug !== "pro" && currentPlanSlug !== "enterprise") {
+    return { message: "Task management is available only in an approved Pro setup.", error: true };
   }
 
   const taskId = String(formData.get("task_id") ?? "").trim();

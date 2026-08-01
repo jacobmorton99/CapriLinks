@@ -37,7 +37,11 @@ export default async function TasksPage({
   searchParams: Promise<{ cursor?: string; pageSize?: string; q?: string; status?: string; create?: string; success?: string }>;
 }) {
   const { current } = await getCurrentWorkspace();
-  if (planSlugFromCode(current.planCode) !== "pro_plus") redirect("/forbidden");
+  // Task/CRM coordination is the AI Office Manager's responsibility, part of
+  // Pro itself (Enterprise includes everything in Pro) --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3.
+  const currentPlanSlug = planSlugFromCode(current.planCode);
+  if (currentPlanSlug !== "pro" && currentPlanSlug !== "enterprise") redirect("/forbidden");
 
   const params = await searchParams;
   const [data, leadsData] = await Promise.all([
@@ -148,7 +152,7 @@ export default async function TasksPage({
           description={
             data.search || data.statusFilter
               ? "Try a different search or status filter."
-              : "Create a manual task when your team needs one. Automated workflow tasks are available only through a separately scoped and approved Pro+ process."
+              : "Create a manual task when your team needs one. Automated workflow tasks are available only through a separately scoped and approved Pro process."
           }
         />
       )}

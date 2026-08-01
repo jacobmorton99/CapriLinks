@@ -23,8 +23,12 @@ export default async function SignupPage({
   }
 
   const { next, plan } = await searchParams;
-  if (plan === "pro_plus") redirect("/contact?interest=pro_plus");
-  const normalizedPlan = plan && ["standard", "pro"].includes(plan) ? plan : "standard";
+  // "pro_plus" is a retired legacy slug (docs/caprilinks-phase0-reconciliation-2026-07.md
+  // §2) kept here only as a defensive redirect for old links/bookmarks;
+  // "enterprise" is the current contact-only tier.
+  if (plan === "pro") redirect("/contact?interest=pro");
+  if (plan === "enterprise" || plan === "pro_plus") redirect("/contact?interest=enterprise");
+  const normalizedPlan = plan === "standard" ? plan : "standard";
   const fallbackNext = `/onboarding?plan=${normalizedPlan}`;
   return (
     <AuthCard

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { PublicPage } from "@/components/public-shell";
+import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
 import { Button } from "@/components/ui/button";
+import { WorkerRoster } from "@/components/worker-roster";
 import { pricingPlans } from "@/lib/site-data";
 
 const shared = [
@@ -20,10 +22,10 @@ export default function PackagesPage() {
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#c7a15d]">Packages</p>
             <h1 className="mt-5 font-serif text-5xl font-semibold leading-[1.05] tracking-normal text-[#f4efe7] md:text-6xl">
-              Choose the package that matches how your business handles customers.
+              Review the current managed release and the canonical package roster.
             </h1>
             <p className="mt-6 text-base leading-8 text-[#cfc6b8]">
-              Each package solves a different level of customer-work complexity. Pick the one that fits your business, then create your account and prepare your setup. You&apos;ll see full pricing before you pay anything.
+              Standard currently offers one managed AI Receptionist, with Customer Care planned. Pro preserves the five-Worker roster, but has four planned Workers and is not available for general purchase.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild variant="outline" className="border-[#c7a15d]/25 bg-transparent text-[#e8e0d2] hover:bg-[#c7a15d]/10 hover:text-white">
@@ -55,7 +57,7 @@ export default function PackagesPage() {
                 >
                   {highlight ? (
                     <span className="absolute right-5 top-5 border border-[#b58d45]/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9b7435]">
-                      Live answering
+                      Not currently available
                     </span>
                   ) : null}
                   <h2 className="font-serif text-3xl font-semibold">{plan.name}</h2>
@@ -65,13 +67,16 @@ export default function PackagesPage() {
                     <p className="text-4xl font-semibold tracking-tight">
                       {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly}
                     </p>
-                    <p className="mt-1 text-sm text-[#7d7469]">{plan.setup} one-time</p>
+                    <p className="mt-1 text-sm text-[#7d7469]">
+                      {plan.commercialStatus === "managed_release" ? `${plan.setup} one-time` : plan.setup}
+                    </p>
                   </div>
+                  <PackageAvailabilitySummary plan={plan} compact />
                   <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What it helps with</p>
                   <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.helpsWith}</p>
-                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Included outcome</p>
+                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Current offer and roster boundaries</p>
                   <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.outcome}</p>
-                  <ul className="mt-6 flex-1 space-y-3">
+                  <ul className="mt-6 space-y-3">
                     {plan.features.map((feature) => (
                       <li key={feature} className="flex items-start gap-3 text-sm text-[#2a241d]">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#b58d45]" aria-hidden />
@@ -79,15 +84,19 @@ export default function PackagesPage() {
                       </li>
                     ))}
                   </ul>
+                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Canonical Worker roster</p>
+                  <div className="mt-3 flex-1">
+                    <WorkerRoster workers={plan.workers} />
+                  </div>
                   <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
                     {plan.selfServe ? (
                       <Link href={`/setup?plan=${plan.slug}`}>
-                        Start {plan.name} Setup
+                        Review Current {plan.name} Offer
                         <ArrowRight className="h-4 w-4" aria-hidden />
                       </Link>
                     ) : (
-                      <Link href="/contact">
-                        Talk to Us
+                      <Link href={`/contact?interest=${plan.slug}`}>
+                        {plan.slug === "pro" ? "Register Interest in Pro" : "Talk to Us"}
                         <ArrowRight className="h-4 w-4" aria-hidden />
                       </Link>
                     )}
@@ -102,9 +111,9 @@ export default function PackagesPage() {
       <section className="border-y border-[#c7a15d]/10 bg-[#080807]">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-16 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:px-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Every Package</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Every Available Engagement</p>
             <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight text-[#f4efe7]">
-              The package changes the depth. The setup discipline stays the same.
+              Availability and activation are confirmed separately from roster ownership.
             </h2>
           </div>
           <div className="grid gap-px border border-[#c7a15d]/18 bg-[#c7a15d]/18 sm:grid-cols-2">

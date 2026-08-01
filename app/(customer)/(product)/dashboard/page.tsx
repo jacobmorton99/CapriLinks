@@ -33,7 +33,11 @@ export default async function DashboardPage() {
   const data = await getDashboardData();
   const currentPackageLabel = packageNameFromPlanCode(data.workspace.planCode);
   const currentPackageSlug = planSlugFromCode(data.workspace.planCode);
-  const isProPlus = currentPackageSlug === "pro_plus";
+  // AI Office Manager and AI Dispatcher (CRM/task/workflow coordination) are
+  // now part of Pro itself, not a separate higher tier
+  // (docs/caprilinks-phase0-reconciliation-2026-07.md §3); Enterprise includes
+  // everything in Pro.
+  const includesPro = currentPackageSlug === "pro" || currentPackageSlug === "enterprise";
 
   const hasProfile     = Boolean(data.profile);
   const activeServices = data.services.filter((s) => s.status === "active");
@@ -280,8 +284,8 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Pro+ operational tasks */}
-          {isProPlus ? <Card>
+          {/* Pro/Enterprise operational tasks */}
+          {includesPro ? <Card>
             <CardHeader>
               <CardTitle>Open Tasks</CardTitle>
               <CardDescription>Tasks ordered by priority.</CardDescription>
@@ -322,7 +326,7 @@ export default async function DashboardPage() {
   const metrics = [
     { label: "Messages today", value: String(data.metrics.conversationsToday), detail: "Customer messages received today", icon: MessageSquareText },
     { label: "New leads", value: String(data.metrics.newLeads), detail: "New contacts captured so far", icon: UsersRound },
-    ...(isProPlus
+    ...(includesPro
       ? [{ label: "Open tasks", value: String(data.metrics.openTasks), detail: "Tasks open or in progress", icon: CalendarCheck }]
       : []),
     { label: "Notifications", value: String(data.metrics.unreviewedNotifications), detail: "Items waiting for your attention", icon: BellDot }
@@ -393,7 +397,7 @@ export default async function DashboardPage() {
                   ? "Add business hours, services, service areas, and call-handling details to improve missed-call intake."
                   : currentPackageSlug === "pro"
                     ? "Add business hours, services, approved FAQs, and routing details to improve live intake."
-                    : "Add approved service knowledge, routing, handoff, and workflow details for the scoped Pro+ setup."}
+                    : "Add approved service knowledge, routing, handoff, and workflow details for the scoped Pro setup."}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild size="sm">
@@ -478,7 +482,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        {isProPlus ? <Card>
+        {includesPro ? <Card>
           <CardHeader>
             <CardTitle>Open Tasks</CardTitle>
             <CardDescription>Work ordered by priority and due date.</CardDescription>

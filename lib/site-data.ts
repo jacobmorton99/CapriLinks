@@ -155,6 +155,9 @@ export type ProductPlan = {
   workerRoles: string[];
   workers: ReturnType<typeof getWorkerDefinitionsForPackage>;
   selfServe: boolean;
+  commercialStatus: "managed_release" | "not_for_general_purchase" | "contract_defined";
+  availabilityHeadline: string;
+  availabilityDetail: string;
   recommendationTag: string;
   recommendationWhy: string;
 };
@@ -173,59 +176,64 @@ export const pricingPlans: ProductPlan[] = [
     name: "Standard",
     setup: "$299 setup",
     monthly: "$599/mo",
-    description: "The managed AI front desk — approved live answering and intake for new customers, plus care for customers already on the books.",
+    description: "A founding managed AI Receptionist release. Standard's canonical roster has two roles, but only the AI Receptionist is currently available.",
     publicFraming:
-      "Answers an approved inbound phone path, handles approved questions, collects and qualifies the request, supports configured booking or handoff, and notifies your team — then helps customers already in the business within the responsibilities approved during setup.",
+      "Standard's canonical roster contains the AI Receptionist and AI Customer Care Representative. The AI Receptionist is currently available through managed activation. Customer Care is planned and not currently available.",
     bestFor:
-      "Businesses that serve customers and need dependable inbound response and intake for new contacts, plus approved support for customers already on the books.",
+      "Businesses that want the current managed AI Receptionist service and understand that Customer Care remains a planned roster role.",
     helpsWith:
-      "Approved live answering, service intake, qualification, configured booking or handoff, team notification, and post-booking customer care.",
+      "A verified inbound phone path, approved question handling, intake detail capture, and saved call records through the AI Receptionist.",
     outcome:
-      "New and existing customers receive a prompt, business-approved response instead of depending on an owner or technician to interrupt active work.",
+      "The customer purchases the current managed AI Receptionist service, not two operating Worker runtimes. External business actions remain with the team.",
     features: [
-      "Live AI Receptionist for an approved inbound phone path",
-      "Approved question answering and service intake",
-      "Qualification, configured booking, and routing or transfer",
-      "Lead and customer record creation, team notification",
-      "AI Customer Care Representative for existing customers",
-      "Additional messaging channels scoped separately"
+      "Canonical roster: AI Receptionist and AI Customer Care Representative",
+      "Current release: AI Receptionist through managed activation",
+      "AI Customer Care Representative is planned and not currently available",
+      "Verified inbound phone intake using approved business information",
+      "No connected booking, transfer, lead-creation, or staff-notification tools"
     ],
     callerRole: "AI Receptionist",
     workerRoles: getWorkerDefinitionsForPackage("standard").map((worker) => worker.publicTitle),
     workers: getWorkerDefinitionsForPackage("standard"),
     selfServe: true,
-    recommendationTag: "Full front-desk coverage",
+    commercialStatus: "managed_release",
+    availabilityHeadline: "1 Worker currently available · 1 Worker planned",
+    availabilityDetail: "AI Receptionist is currently available through managed activation. AI Customer Care Representative is planned and not currently available.",
+    recommendationTag: "Managed AI Receptionist release",
     recommendationWhy:
-      "Choose Standard when you need consistent inbound response and customer care without ongoing follow-up automation or CRM and dispatch coordination."
+      "Choose Standard only for the current managed AI Receptionist service. Customer Care remains part of the canonical roster but is not an operating runtime today."
   },
   {
     slug: "pro",
     name: "Pro",
-    setup: "$799 setup",
-    monthly: "$1,499/mo",
-    description: "The AI Operations Team — everything in Standard, plus follow-up, CRM, task, and dispatch coordination that keeps work moving after the conversation.",
+    setup: "General purchase unavailable",
+    monthly: "Not currently available",
+    description: "A future five-Worker virtual front-office roster. Only the AI Receptionist is currently available; four Workers are planned.",
     publicFraming:
-      "Everything in Standard, plus configured follow-up and reactivation outreach, supported CRM and pipeline updates, task and reminder coordination, and approved dispatch and urgency routing.",
+      "Pro preserves the canonical five-Worker roster: the two Standard roles plus Follow-Up, Office Manager, and Dispatcher. Only the AI Receptionist is currently available through managed activation. The other four Workers are planned, and Pro is not currently available for general purchase.",
     bestFor:
-      "Growing businesses that need leads and customer work actively moved forward after the first conversation through approved follow-up and connected operating paths.",
+      "Businesses evaluating the future five-role operating model and willing to register interest while Pro remains unavailable for general purchase.",
     helpsWith:
-      "Lead and customer follow-up, reactivation, supported CRM updates, pipeline movement, task coordination, and approved dispatch routing.",
+      "Defining future ownership for customer care, pending conversations, digital administration, and service coordination without representing those planned Workers as operational.",
     outcome:
-      "Customers and opportunities keep moving toward booking and completion instead of going quiet after the first conversation.",
+      "The Pro roster documents a future operating model; it does not provide four additional production Worker runtimes today.",
     features: [
-      "Everything in Standard",
-      "AI Follow-Up Representative — reactivation, no-response and no-show recovery",
-      "AI Office Manager — supported CRM updates, pipeline, tasks, reminders",
-      "AI Dispatcher — approved urgency, routing, and escalation support",
-      "Connections and actions verified during managed activation"
+      "Canonical roster: all five Workers",
+      "1 Worker currently available: AI Receptionist",
+      "4 Workers planned: Customer Care, Follow-Up, Office Manager, and Dispatcher",
+      "No additional production Worker runtime is offered today",
+      "Pro is not currently available for general purchase"
     ],
     callerRole: "AI Receptionist",
     workerRoles: getWorkerDefinitionsForPackage("pro").map((worker) => worker.publicTitle),
     workers: getWorkerDefinitionsForPackage("pro"),
-    selfServe: true,
-    recommendationTag: "Follow-through and operations",
+    selfServe: false,
+    commercialStatus: "not_for_general_purchase",
+    availabilityHeadline: "1 Worker currently available · 4 Workers planned",
+    availabilityDetail: "AI Receptionist is the only currently available Worker. Customer Care, Follow-Up, Office Manager, and Dispatcher are planned. Pro is not currently available for general purchase.",
+    recommendationTag: "Not currently available",
     recommendationWhy:
-      "Choose Pro when your team needs help moving leads, jobs, and follow-up forward — not just answering the front desk."
+      "Register interest in Pro if the future five-role ownership model fits your needs. General purchase and the four planned runtimes are not available today."
   },
   {
     slug: "enterprise",
@@ -234,27 +242,30 @@ export const pricingPlans: ProductPlan[] = [
     monthly: "Contact Sales",
     description: "The custom commercial path for centralized, multi-location, or integration-heavy operations.",
     publicFraming:
-      "Centralized multi-location management, custom Worker responsibilities, advanced integrations, consolidated billing and reporting, and dedicated implementation — scoped and quoted, not self-serve.",
+      "Enterprise is a contract-defined path. Canonical roster ownership, production availability, integrations, activation, and pricing are scoped and confirmed in writing; no roster role is represented as operational by default.",
     bestFor:
       "Organizations that need centralized cross-location governance, custom integrations, or nonstandard operating requirements — not simply larger organizations or multi-location businesses by default.",
     helpsWith:
-      "Central corporate governance, shared knowledge with location overrides, cross-location analytics, consolidated billing, dedicated implementation, and custom reporting.",
+      "Defining requirements for centralized governance, location coverage, reporting, integrations, and implementation before any capability is commercially promised.",
     outcome:
-      "Complex, multi-step, or multi-location operations get a scoped, custom-implemented deployment instead of forcing Standard or Pro to stretch beyond one location's configuration.",
+      "A written scope distinguishes canonical roster roles, production availability, and customer-specific activation before purchase.",
     features: [
-      "Everything in Pro, per location",
-      "Centralized multi-location governance and reporting",
-      "Custom Worker responsibilities and advanced integrations",
-      "Consolidated billing and dedicated implementation",
+      "Canonical roster based on the five-Worker model",
+      "Worker availability confirmed in the written scope",
+      "Location governance, reporting, and integrations defined before purchase",
+      "Customer activation confirmed only after implementation and verification",
       "Scoped and quoted — no fixed public feature commitment"
     ],
     callerRole: "AI Receptionist",
     workerRoles: getWorkerDefinitionsForPackage("enterprise").map((worker) => worker.publicTitle),
     workers: getWorkerDefinitionsForPackage("enterprise"),
     // Enterprise is a scoped commercial engagement, not self-serve checkout — a
-    // multi-location or corporate customer is never required to land here; Standard
-    // and Pro remain available per location. See reconciliation doc §2.
+    // multi-location or corporate customer is never required to land here. Standard
+    // remains the current managed release; Pro stays unavailable for general purchase.
     selfServe: false,
+    commercialStatus: "contract_defined",
+    availabilityHeadline: "Contract-defined roster and availability",
+    availabilityDetail: "Enterprise responsibilities, availability, integrations, and commercial terms are defined only in a confirmed engagement.",
     recommendationTag: "Centralized or custom operations",
     recommendationWhy:
       "Choose Enterprise when the organization needs centralized, custom, cross-location, or integration-heavy capabilities — not merely because it is a corporation or has multiple locations."

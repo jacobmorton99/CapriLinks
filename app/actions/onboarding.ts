@@ -12,7 +12,7 @@ function text(formData: FormData, key: string) {
 }
 
 function selectedPackage(value: string): "standard" | "pro" | null {
-  return value === "standard" || value === "pro" ? value : null;
+  return value === "standard" ? value : null;
 }
 
 export async function completeOnboardingSetupAction(
@@ -21,7 +21,7 @@ export async function completeOnboardingSetupAction(
 ): Promise<OnboardingActionState> {
   const setupPackage = selectedPackage(text(formData, "selected_package"));
   if (!setupPackage) {
-    return { message: "Pro+ requires a scoped setup call before account onboarding or payment.", error: true };
+    return { message: "Only the current managed Standard AI Receptionist release can enter onboarding. Pro and Enterprise require a conversation and cannot enter payment.", error: true };
   }
   const businessName = text(formData, "business_name");
   const phone = text(formData, "business_phone");
@@ -66,7 +66,7 @@ export async function completeOnboardingSetupAction(
   });
   if (setupError) return { message: setupError.message, error: true };
 
-  const result = setup as { selected_package?: "standard" | "pro" } | null;
+  const result = setup as { selected_package?: "standard" } | null;
   const completedPackage = selectedPackage(result?.selected_package ?? "");
   if (!completedPackage) {
     return { message: "Setup completed without a valid package selection.", error: true };

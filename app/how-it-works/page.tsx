@@ -13,7 +13,7 @@ const setupSteps = [
   {
     number: "02",
     title: "Choose the support level",
-    description: "Standard, Pro, and Pro+ define how much request capture, lead response, routing, and follow-up support you need."
+    description: "Standard, Pro, and Enterprise define how much request capture, lead response, routing, and follow-up support you need."
   },
   {
     number: "03",

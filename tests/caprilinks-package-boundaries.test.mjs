@@ -60,17 +60,26 @@ test("every customer access call supplies the current location", async () => {
 
 test("customer navigation exposes higher-tier surfaces only to their package", async () => {
   const src = await readSource("components", "customer-shell.tsx");
-  assert.match(src, /href: "\/ai-front-desk"[^\n]+packages: \["pro", "pro_plus"\]/);
-  assert.match(src, /href: "\/tasks"[^\n]+packages: \["pro_plus"\]/);
+  // Pro now includes AI Office Manager/AI Dispatcher (formerly Pro+ scope),
+  // and Enterprise is "everything in Pro" --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3.
+  assert.match(src, /href: "\/ai-front-desk"[^\n]+packages: \["pro", "enterprise"\]/);
+  assert.match(src, /href: "\/tasks"[^\n]+packages: \["pro", "enterprise"\]/);
   assert.match(src, /planSlugFromCode/);
 });
 
 test("profile setup uses exact plan identity and keeps Standard and Pro inside their behavior boundaries", async () => {
   const src = await readSource("components", "profile-editor.tsx");
-  assert.match(src, /return planSlugFromCode\(planCode\) \?\? "standard"/);
+  assert.match(src, /const slug = planSlugFromCode\(planCode\)/);
+  assert.match(src, /return slug === "pro" \|\| slug === "enterprise" \? slug : "standard"/);
   assert.match(src, /Standard is limited to callback essentials after a missed call/);
   assert.match(src, /setupPackage === "pro"/);
-  assert.match(src, /\{includesProPlus && \(\s*<Card>\s*<CardHeader>\s*<CardTitle[^>]*>Scheduling & booking preferences/);
+  // Pro now includes the full Advanced Operations section (workflow,
+  // scheduling, CRM, resources) unconditionally -- it is no longer a
+  // separate Pro+-only sub-tier within Pro --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3.
+  assert.doesNotMatch(src, /includesProPlus/);
+  assert.match(src, /<CardTitle className="text-sm font-semibold">Scheduling & booking preferences<\/CardTitle>/);
   assert.match(src, /Qualification & Handoff/);
   assert.doesNotMatch(src, /includes\("pro"\)/);
 });
@@ -87,8 +96,11 @@ test("profile server action preserves package-locked fields instead of trusting 
   assert.match(src, /planSlugFromCode\(current\.planCode\) \?\? "standard"/);
   assert.match(src, /faqs: includesPro \? faqs : existingRevision\.faqs/);
   assert.match(src, /lead_qualification_rules: includesPro/);
-  assert.match(src, /workflow_rules: includesProPlus/);
-  assert.match(src, /knowledge_sources: includesProPlus/);
+  // Must match components/profile-editor.tsx's includesPro exactly (Pro now
+  // includes workflow/CRM/knowledge-source fields unconditionally) --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3.
+  assert.match(src, /workflow_rules: includesPro \? lines\(formData, "workflow_rules"\) : existingRevision\.workflowRules/);
+  assert.match(src, /knowledge_sources: includesPro \? knowledgeSources : existingRevision\.knowledgeSources/);
 });
 
 test("launch confirmation wording is plan-aware and authorizes a reviewed route", async () => {
@@ -103,18 +115,22 @@ test("launch confirmation wording is plan-aware and authorizes a reviewed route"
   assert.doesNotMatch(action, /connect missed-call forwarding and place a test call/);
 });
 
-test("self-serve onboarding distinguishes Standard from Pro and rejects forged Pro+", async () => {
-  const [form, action, signup] = await Promise.all([
+test("self-serve onboarding permits only Standard and routes Pro to interest", async () => {
+  const [form, action, signup, onboarding] = await Promise.all([
     readSource("components", "onboarding-form.tsx"),
     readSource("app", "actions", "onboarding.ts"),
-    readSource("app", "signup", "page.tsx")
+    readSource("app", "signup", "page.tsx"),
+    readSource("app", "onboarding", "page.tsx")
   ]);
   assert.match(form, /standard: \[/);
   assert.match(form, /"Missed-call callback essentials"/);
-  assert.match(form, /pro: \[/);
-  assert.match(form, /"Live AI Receptionist"/);
-  assert.match(action, /Pro\+ requires a scoped setup call/);
-  assert.match(signup, /if \(plan === "pro_plus"\) redirect\("\/contact\?interest=pro_plus"\)/);
+  assert.match(action, /return value === "standard" \? value : null/);
+  assert.match(action, /Only the current managed Standard AI Receptionist release can enter onboarding/);
+  assert.match(signup, /if \(plan === "pro"\) redirect\("\/contact\?interest=pro"\)/);
+  assert.match(onboarding, /if \(plan === "pro"\) redirect\("\/contact\?interest=pro"\)/);
+  // "enterprise" is the current contact-only tier; "pro_plus" is kept only as
+  // a defensive redirect for old links (docs/caprilinks-phase0-reconciliation-2026-07.md §2).
+  assert.match(signup, /if \(plan === "enterprise" \|\| plan === "pro_plus"\) redirect\("\/contact\?interest=enterprise"\)/);
 });
 
 test("self-serve onboarding uses one server-checked allowlist for only the three approved initial verticals", async () => {
@@ -192,7 +208,8 @@ test("cancelled or failed Checkout sessions leave a tenant-checked resume path",
   assert.match(action, /\.eq\("organization_id", subscription\.organization_id\)/);
   assert.match(action, /\.eq\("status", "pending_payment"\)/);
   assert.match(action, /redirect\("\/billing\?payment=retry"\)/);
-  assert.match(page, /Resume secure checkout/);
+  assert.match(page, /Resume purchase of managed AI Receptionist service/);
+  assert.match(page, /PaymentAvailabilityDisclosure planCode=\{sub\.planCode\}/);
   assert.match(page, /payment === "cancelled"/);
 });
 
@@ -238,7 +255,7 @@ test("database package templates are cumulative across Standard, Pro, and Pro+",
   assert.match(sql, /where public\.activated_services\.status = 'active'/i);
 });
 
-test("tasks are gated to Pro+ in routes, actions, dashboards, and the database", async () => {
+test("tasks are gated to Pro/Enterprise in routes, actions, dashboards, and the database", async () => {
   const [listPage, detailPage, actions, dashboard, sql] = await Promise.all([
     readSource("app", "(customer)", "(product)", "tasks", "page.tsx"),
     readSource("app", "(customer)", "(product)", "tasks", "[taskId]", "page.tsx"),
@@ -246,10 +263,16 @@ test("tasks are gated to Pro+ in routes, actions, dashboards, and the database",
     readSource("app", "(customer)", "(product)", "dashboard", "page.tsx"),
     readSource("supabase", "migrations", "202607130005_cumulative_package_entitlements.sql")
   ]);
+  // Task/CRM coordination (AI Office Manager) is part of Pro itself now, not
+  // a separate Pro+ tier; Enterprise includes everything in Pro --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3. The app-level check
+  // still gates on the same real ai_business_operations plan code the
+  // database trigger below restricts to -- planSlugFromCode maps that code
+  // to "pro" (lib/package-identity.ts), so the two layers agree.
   for (const source of [listPage, detailPage, actions]) {
-    assert.match(source, /planSlugFromCode\(current\.planCode\) !== "pro_plus"/);
+    assert.match(source, /currentPlanSlug !== "pro" && currentPlanSlug !== "enterprise"/);
   }
-  assert.match(dashboard, /isProPlus \? <Card>/);
+  assert.match(dashboard, /includesPro \? <Card>/);
   assert.match(sql, /create trigger enforce_pro_plus_task_mutation/i);
   assert.match(sql, /before insert or update or delete on public\.tasks/i);
   assert.match(sql, /'ai_business_operations'/i);

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PublicFooter, PublicNav } from "@/components/public-shell";
+import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
 import { WorkerSystemExplorer } from "@/components/worker-system-explorer";
-import { pricingPlans } from "@/lib/site-data";
+import { pricingPlans, type PlanSlug } from "@/lib/site-data";
 
 import styles from "./home.module.css";
 
@@ -20,34 +21,31 @@ const outcomes = [
   ["Move operations", "Schedule and automate", "Higher-level Workers can support scheduling, CRM updates, and repeatable workflows."]
 ] as const;
 
+// Worker names below are the five founder-locked canonical Workers
+// (docs/caprilinks-phase0-reconciliation-2026-07.md §3, lib/workers/registry.ts).
+// Older per-capability titles (Front Desk Worker, Missed Call Worker, Lead
+// Worker, Task Worker, and similar) are retired from customer-facing copy.
 const solutions = [
   {
-    index: "01 / Access",
+    index: "01",
     title: "Help customers reach the business.",
-    body: "Answer calls, recover missed contact, continue by message, and give customers a professional next step when the team is unavailable.",
-    workers: ["Front Desk Worker", "Missed Call Worker", "Message Worker"],
+    body: "Answer after a missed call, capture the callback essentials, and give customers a professional next step when the team is unavailable.",
+    workers: ["AI Receptionist"],
     href: "/solutions/communication-hub"
   },
   {
-    index: "02 / Growth",
-    title: "Turn demand into usable opportunities.",
-    body: "Capture customer needs, qualify requests, preserve conversation context, and make ownership visible to the team.",
-    workers: ["Lead Worker", "Qualification Worker", "Knowledge Worker"],
+    index: "02",
+    title: "Turn contact into a qualified opportunity.",
+    body: "Collect the request, confirm the details, and support customers already in the business with approved answers and routine resolution.",
+    workers: ["AI Receptionist", "AI Customer Care Representative"],
     href: "/solutions/ai-front-desk"
   },
   {
-    index: "03 / Follow-through",
+    index: "03",
     title: "Keep work from stalling after contact.",
-    body: "Support callbacks, replies, reminders, handoffs, task creation, and the next action without relying on scattered notes or memory.",
-    workers: ["Follow-Up Worker", "Routing Worker", "Task Worker"],
+    body: "Continue approved follow-up, coordinate CRM and task handoffs, and route work to the right person.",
+    workers: ["AI Follow-Up Representative", "AI Office Manager", "AI Dispatcher"],
     href: "/solutions/ai-business-operations"
-  },
-  {
-    index: "04 / Operations",
-    title: "Connect communication to the systems behind it.",
-    body: "Move qualified work toward scheduling, CRM support, location-specific processes, and repeatable operational workflows.",
-    workers: ["Scheduling Worker", "CRM Worker", "Workflow Worker"],
-    href: "/solutions"
   }
 ] as const;
 
@@ -58,23 +56,29 @@ const profilePrinciples = [
   ["Human oversight", "Workers can hand off, alert, or stop when a decision belongs to a real person.", "Available"]
 ] as const;
 
-const planHighlights = {
+// Partial, not a full Record<PlanSlug, ...>: pricingPlans only ever contains
+// standard/pro/enterprise entries at runtime, but PlanSlug's type also
+// includes the retired "pro_plus" (kept only for lib/workers/registry.ts's
+// legacy entries -- docs/caprilinks-phase0-reconciliation-2026-07.md §2).
+// The fallback below covers that case defensively without inventing display
+// copy for a package that is never actually rendered here.
+const planHighlights: Partial<Record<PlanSlug, { heading: string; body: string; linkLabel: string }>> = {
   standard: {
-    heading: "Capture and visibility",
-    body: "Deploy Workers around missed-call recovery, customer replies, conversation history, team notifications, and lead capture.",
-    linkLabel: "Explore Standard"
+    heading: "Current managed AI Receptionist release",
+    body: "Standard has one Worker currently available through managed activation: AI Receptionist. AI Customer Care Representative remains in the package roster but is planned and not currently available.",
+    linkLabel: "Review current Standard offer"
   },
   pro: {
-    heading: "Conversation handling",
-    body: "Add Workers for approved answers, service intake, qualification, human handoff, and the AI voice front desk experience.",
-    linkLabel: "Explore Pro"
+    heading: "Future five-Worker roster",
+    body: "Pro has one Worker currently available and four planned Workers. Pro is not currently available for general purchase.",
+    linkLabel: "Register interest in Pro"
   },
-  pro_plus: {
-    heading: "Connected operations",
-    body: "Extend Workers into automatic follow-up, scheduling support, CRM support, and repeatable business workflows.",
-    linkLabel: "Talk about Pro+"
+  enterprise: {
+    heading: "Contract-defined operations",
+    body: "Roster roles, production availability, integrations, and customer activation are scoped and confirmed in writing; no Worker is operational by package name alone.",
+    linkLabel: "Talk to us about Enterprise"
   }
-} as const;
+};
 
 export default function LandingPage() {
   return (
@@ -157,21 +161,26 @@ export default function LandingPage() {
         <section id="deployment" className={styles.section}>
           <div className={styles.wrap}>
             <header className={styles.sectionHead}>
-              <p className={styles.eyebrow}>Deployment levels</p>
-              <h2>Start with what you need. Expand when you&apos;re ready.</h2>
-              <p>The plans define how deeply Workers can act across the business. They do not limit what CapriLinks stands for.</p>
+              <p className={styles.eyebrow}>Package roster and availability</p>
+              <h2>Start with the current managed release. Review planned expansion separately.</h2>
+              <p>Roster ownership, current production availability, and activation for an individual customer are separate states.</p>
             </header>
             <div className={styles.deploymentGrid}>
               {pricingPlans.map((plan) => {
-                const detail = planHighlights[plan.slug];
+                const detail = planHighlights[plan.slug] ?? planHighlights.standard;
+                if (!detail) return null;
                 return (
                   <article key={plan.slug} className={styles.deploymentCard}>
                     <div className={styles.deploymentTop}>
                       <h3>{plan.name}</h3>
-                      <p>{plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly.replace("/mo", "")}<br /><span>/ month</span></p>
+                      <p>
+                        {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly.replace("/mo", "")}
+                        {plan.commercialStatus === "managed_release" ? <><br /><span>/ month</span></> : null}
+                      </p>
                     </div>
                     <h4>{detail.heading}</h4><p>{detail.body}</p>
-                    <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : "/contact"}>{detail.linkLabel} →</Link>
+                    <PackageAvailabilitySummary plan={plan} tone="dark" compact />
+                    <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : `/contact?interest=${plan.slug}`}>{detail.linkLabel} →</Link>
                   </article>
                 );
               })}

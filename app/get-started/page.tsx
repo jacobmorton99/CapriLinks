@@ -5,12 +5,22 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { PublicPage } from "@/components/public-shell";
+import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
 import { Button } from "@/components/ui/button";
 import { getPricingPlan, type PlanSlug } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
+// "advanced_operations" is a quiz-internal tier, not a real package slug: Pro
+// now covers everything this tier describes (follow-up, CRM, scheduling
+// support, tasks, coordinated handoffs — docs/caprilinks-phase0-reconciliation-2026-07.md
+// §2/§3), so it resolves to "pro" in getRecommendation below, the same as the
+// middle tier. Enterprise is a distinct, contact-only, centralized/custom-need
+// tier this quiz does not attempt to recommend, so it (and the retired
+// "pro_plus" slug) is deliberately not part of this narrower union.
+type QuizTier = "standard" | "pro" | "advanced_operations";
+
 interface QuestionOption {
-  value: PlanSlug;
+  value: QuizTier;
   label: string;
   detail: string;
 }
@@ -33,13 +43,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Answer live and qualify callers",
-        detail: "Handle approved questions and service intake before routing the caller to your team."
+        label: "Review future Customer Care ownership",
+        detail: "Customer Care is in the Pro roster but is planned and not currently available."
       },
       {
-        value: "pro_plus",
-        label: "Continue approved work after the conversation",
-        detail: "Scope follow-up, reminders, scheduling or CRM support, tasks, and coordinated handoffs."
+        value: "advanced_operations",
+        label: "Discuss a future operating model",
+        detail: "Review planned follow-up, office-management, and dispatcher responsibilities; these runtimes are not available today."
       }
     ]
   },
@@ -54,13 +64,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "A live, business-approved conversation",
-        detail: "Answer approved questions, collect deeper intake, and assess urgency and fit."
+        label: "A future Customer Care conversation",
+        detail: "Review the planned Customer Care scope; that Worker is not currently available."
       },
       {
-        value: "pro_plus",
-        label: "A live conversation tied to a scoped next-step process",
-        detail: "Use live handling as the start of an agreed follow-through and handoff workflow."
+        value: "advanced_operations",
+        label: "A future connected operating process",
+        detail: "Discuss planned follow-through and handoff responsibilities without implying a current runtime."
       }
     ]
   },
@@ -75,13 +85,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Route the caller toward the right person",
-        detail: "Provide a clear human handoff after approved answers and qualification."
+        label: "Plan a future Customer Care handoff",
+        detail: "Review future handoff ownership; it is not part of the currently available service."
       },
       {
-        value: "pro_plus",
-        label: "Continue an approved operating process",
-        detail: "Scope reminders, follow-up, scheduling support, CRM support, updates, or tasks."
+        value: "advanced_operations",
+        label: "Plan a future operating process",
+        detail: "Review planned reminders, follow-up, office, dispatcher, or task responsibilities."
       }
     ]
   },
@@ -96,13 +106,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Deeper qualification and fit",
-        detail: "The team needs approved service intake and more context before taking over."
+        label: "Future deeper qualification and fit",
+        detail: "This requirement maps to planned Customer Care ownership, not a current production service."
       },
       {
-        value: "pro_plus",
-        label: "Context that supports a repeatable workflow",
-        detail: "The agreed process needs structured details for follow-up, updates, tasks, or handoffs."
+        value: "advanced_operations",
+        label: "Future structured workflow context",
+        detail: "This maps to planned Workers and requires a future scoped release."
       }
     ]
   },
@@ -117,13 +127,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "The AI handles approved answers, then hands off",
-        detail: "People take over when the caller reaches the right next step or needs a commitment."
+        label: "Plan approved Customer Care answers",
+        detail: "People retain approval, and the Customer Care Worker itself remains planned."
       },
       {
-        value: "pro_plus",
-        label: "People approve commitments within an agreed workflow",
-        detail: "The scoped process can coordinate work while people retain approval over commitments."
+        value: "advanced_operations",
+        label: "Define approvals for a future workflow",
+        detail: "Review planned responsibilities while people retain approval over commitments."
       }
     ]
   },
@@ -138,13 +148,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "We need live answers, qualification, and handoffs",
-        detail: "Callers benefit from an immediate approved response before our team takes over."
+        label: "We want future Customer Care capability",
+        detail: "This need maps to a planned Worker that is not currently available."
       },
       {
-        value: "pro_plus",
-        label: "We have repeatable follow-through across a growing operation",
-        detail: "Our locations or teams share scheduling, CRM, follow-up, task, or handoff requirements."
+        value: "advanced_operations",
+        label: "We are planning broader future operations",
+        detail: "Our requirements map to planned follow-up, office, dispatcher, or Customer Care Workers."
       }
     ]
   },
@@ -159,28 +169,31 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Approved answers, intake, and handoff preferences",
-        detail: "We can define what the AI may say, collect, qualify, and route."
+        label: "Future Customer Care rules",
+        detail: "We can define planned answers, intake, and handoff preferences for a later release."
       },
       {
-        value: "pro_plus",
-        label: "A process we are ready to scope together",
-        detail: "We can review follow-through requirements, systems, approvals, and custom integrations."
+        value: "advanced_operations",
+        label: "A future process we can scope",
+        detail: "We can discuss planned responsibilities and approvals without treating them as currently operational."
       }
     ]
   }
 ];
 
-const SCORE: Record<PlanSlug, number> = { standard: 1, pro: 2, pro_plus: 3 };
+const SCORE: Record<QuizTier, number> = { standard: 1, pro: 2, advanced_operations: 3 };
 
-function getRecommendation(answers: Record<string, PlanSlug>): PlanSlug {
+function getRecommendation(answers: Record<string, QuizTier>): PlanSlug {
   const values = Object.values(answers);
   if (!values.length) return "standard";
   // A required higher-tier behavior cannot be averaged away by simpler
   // answers elsewhere. Recommend the lowest package that covers the most
-  // advanced capability the customer explicitly selected.
+  // advanced capability the customer explicitly selected. Pro now covers
+  // everything "advanced_operations" describes (follow-up, CRM, scheduling
+  // support, tasks, coordinated handoffs), so both land on "pro" — this quiz
+  // does not attempt to recommend Enterprise, a distinct contact-only tier.
   const requiredTier = Math.max(...values.map((value) => SCORE[value]));
-  if (requiredTier === SCORE.pro_plus) return "pro_plus";
+  if (requiredTier === SCORE.advanced_operations) return "pro";
   if (requiredTier === SCORE.pro) return "pro";
   return "standard";
 }
@@ -188,7 +201,7 @@ function getRecommendation(answers: Record<string, PlanSlug>): PlanSlug {
 type Step = "questions" | "result";
 
 export default function GetStartedPage() {
-  const [answers, setAnswers] = useState<Record<string, PlanSlug>>({});
+  const [answers, setAnswers] = useState<Record<string, QuizTier>>({});
   const [step, setStep] = useState<Step>("questions");
 
   const answeredCount = Object.keys(answers).length;
@@ -226,8 +239,7 @@ export default function GetStartedPage() {
                 Find the right package for your business.
               </h1>
               <p className="mt-4 text-base leading-7 text-[#b8afa2]">
-                Answer 7 quick questions and we&apos;ll recommend whether Standard, Pro, or Pro+
-                is the best starting point for your team.
+                Answer 7 quick questions to review the current managed Standard offer or register interest in the future Pro roster. Pro is not currently available for general purchase.
               </p>
             </>
           ) : (
@@ -390,10 +402,11 @@ export default function GetStartedPage() {
 
 function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
   const plan = getPricingPlan(recommendation);
+  if (!plan) return null;
   const tagColor =
     plan.slug === "pro"
       ? "border-[#c7a15d]/40 bg-[#c7a15d]/10 text-[#d8b46f]"
-      : plan.slug === "pro_plus"
+      : plan.slug === "enterprise"
         ? "border-[#e8c87a]/50 bg-[#e8c87a]/15 text-[#e8c87a]"
         : "border-[#b8afa2]/40 bg-[#b8afa2]/10 text-[#b8afa2]";
   const nextSteps = plan.selfServe
@@ -428,15 +441,18 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
               <p className="mt-3 text-xl font-semibold text-[#f4efe7]">
                 {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly}
               </p>
-              <p className="text-xs text-[#b8afa2]">{plan.setup} one-time</p>
+              <p className="text-xs text-[#b8afa2]">
+                {plan.commercialStatus === "managed_release" ? `${plan.setup} one-time` : plan.setup}
+              </p>
             </div>
           </div>
           <p className="mt-4 text-sm leading-6 text-[#cfc6b8]">{plan.recommendationWhy}</p>
         </div>
 
         <div className="bg-[#f6f0e6] px-6 py-5">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">
-            What&apos;s included
+          <PackageAvailabilitySummary plan={plan} compact />
+          <p className="mb-4 mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">
+            Current offer and roster boundaries
           </p>
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {plan.features.map((feature) => (
@@ -467,8 +483,8 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
 
       <div className="flex flex-wrap gap-3">
         <Button asChild className="bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
-          <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : "/contact"}>
-            {plan.selfServe ? `Start ${plan.name} Setup` : "Talk to Us About Pro+"}
+          <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : `/contact?interest=${plan.slug}`}>
+            {plan.selfServe ? `Review Current ${plan.name} Offer` : plan.slug === "pro" ? "Register Interest in Pro" : `Talk to Us About ${plan.name}`}
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </Button>

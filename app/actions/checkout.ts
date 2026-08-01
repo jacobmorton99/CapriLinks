@@ -5,7 +5,17 @@ import { redirect } from "next/navigation";
 import { createStripeCheckoutSession, isStripeCheckoutCatalogConfigured } from "@/lib/billing/stripe-checkout";
 import { getPlanById } from "@/lib/billing/plans";
 import { buildAppUrl } from "@/lib/email/links";
+import { planSlugFromCode } from "@/lib/package-identity";
 import { createClient } from "@/lib/supabase/server";
+
+async function getChargeableStandardPlan(planId: string) {
+  const plan = await getPlanById(planId);
+  if (!plan) throw new Error("Billing plan is not available");
+  if (planSlugFromCode(plan.planCode) !== "standard") {
+    throw new Error("Only the current managed Standard AI Receptionist service is available for general checkout");
+  }
+  return plan;
+}
 
 async function createHostedCheckoutUrl(params: {
   planId: string;
@@ -13,8 +23,7 @@ async function createHostedCheckoutUrl(params: {
   organizationId: string;
   customerEmail?: string;
 }) {
-  const plan = await getPlanById(params.planId);
-  if (!plan) return null;
+  const plan = await getChargeableStandardPlan(params.planId);
 
   return createStripeCheckoutSession({
     planCode: plan.planCode,
@@ -38,6 +47,10 @@ export async function beginCheckoutAction(formData: FormData): Promise<void> {
   const locationId = formData.get("locationId") as string | null;
 
   if (!planId) throw new Error("planId is required");
+
+  // Validate the commercial package before creating any pending subscription.
+  // This keeps Pro and every unknown/retired plan out of both manual and hosted checkout.
+  await getChargeableStandardPlan(planId);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -135,9 +148,11 @@ export async function resumeCheckoutAction(formData: FormData): Promise<void> {
     .maybeSingle();
   if (!membership) throw new Error("Organization owner or admin access is required for this subscription");
 
-  if (!subscription.billing_plan_id || !isStripeCheckoutCatalogConfigured()) {
+  if (!subscription.billing_plan_id) {
     redirect("/billing?payment=manual");
   }
+  await getChargeableStandardPlan(subscription.billing_plan_id);
+  if (!isStripeCheckoutCatalogConfigured()) redirect("/billing?payment=manual");
 
   let checkoutUrl: string | null = null;
   try {

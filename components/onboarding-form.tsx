@@ -231,7 +231,7 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
               icon={<Sparkles className="h-4 w-4" aria-hidden />}
               title="AI System Preferences"
               description={normalizedPackage === "standard"
-                ? "Choose what the Call Intake Specialist should capture after your team misses a call."
+                ? "Choose what the AI Receptionist should capture after your team misses a call."
                 : "Choose what the live AI Receptionist should handle from approved business information before a human takes over."}
             />
             <div className="mt-5 space-y-5">

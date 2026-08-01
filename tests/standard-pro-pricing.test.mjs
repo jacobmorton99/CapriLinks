@@ -60,28 +60,27 @@ test("pricing migration does not touch annual plan variants", async () => {
 
 // ─── ACTIVE / SELECTABLE SPLIT (site data) ───────────────────────────────────
 
-test("pricingPlans marks Standard and Pro as self-serve, Pro+ as not", async () => {
+test("pricingPlans marks only Standard self-serve and keeps Pro unavailable", async () => {
   const src = await readSource("lib", "site-data.ts");
   const block = src.slice(src.indexOf("export const pricingPlans"));
   const planBlocks = block.split(/name: "/).slice(1);
   const standard = planBlocks.find((b) => b.startsWith("Standard"));
   const pro = planBlocks.find((b) => b.startsWith("Pro\""));
-  const proPlus = planBlocks.find((b) => b.startsWith("Pro+"));
-  assert.ok(standard && pro && proPlus, "all three plan blocks must be found");
+  const enterprise = planBlocks.find((b) => b.startsWith("Enterprise"));
+  assert.ok(standard && pro && enterprise, "all three plan blocks must be found");
   assert.match(standard, /selfServe: true/);
-  assert.match(pro, /selfServe: true/);
-  assert.match(proPlus, /selfServe: false/);
+  assert.match(pro, /selfServe: false/);
+  assert.match(pro, /commercialStatus: "not_for_general_purchase"/);
+  assert.match(enterprise, /selfServe: false/);
 });
 
-test("pricingPlans reflects the new dollar amounts", async () => {
+test("public pricing shows the current Standard amount and no purchasable Pro amount", async () => {
   const src = await readSource("lib", "site-data.ts");
-  assert.match(src, /monthly: "\$399\/mo"/);
-  assert.match(src, /setup: "\$0 setup"/);
   assert.match(src, /monthly: "\$599\/mo"/);
   assert.match(src, /setup: "\$299 setup"/);
-  assert.match(src, /monthly: "\$1,499\/mo"/);
-  assert.match(src, /monthlyPrefix: "From"/);
-  assert.match(src, /setup: "\$799 setup"/);
+  assert.match(src, /monthly: "Not currently available"/);
+  assert.match(src, /setup: "General purchase unavailable"/);
+  assert.doesNotMatch(src, /monthly: "\$1,499\/mo"/);
 });
 
 test("public package surfaces use the centralized product catalog", async () => {
@@ -121,25 +120,30 @@ test("public package surfaces do not repeat unsupported legacy capability claims
 
 // ─── CTA BEHAVIOR ─────────────────────────────────────────────────────────────
 
-test("packages page routes self-serve plans to /setup and Pro+ to /contact", async () => {
+test("packages page routes Standard to setup and Pro to interest", async () => {
   const src = await readSource("app", "packages", "page.tsx");
   assert.match(src, /plan\.selfServe \? \(/);
   assert.match(src, /href=\{`\/setup\?plan=\$\{plan\.slug\}`\}/);
-  assert.match(src, /href="\/contact">\s*\n\s*Talk to Us/);
+  assert.match(src, /href=\{`\/contact\?interest=\$\{plan\.slug\}`\}/);
+  assert.match(src, /Register Interest in Pro/);
 });
 
-test("pricing page routes self-serve plans to /setup and Pro+ to /contact", async () => {
+test("pricing page routes Standard to setup and Pro to interest", async () => {
   const src = await readSource("app", "pricing", "page.tsx");
   assert.match(src, /plan\.selfServe \? \(/);
   assert.match(src, /href=\{`\/setup\?plan=\$\{plan\.slug\}`\}/);
-  assert.match(src, /href="\/contact">\s*\n\s*Talk to Us/);
+  assert.match(src, /href=\{`\/contact\?interest=\$\{plan\.slug\}`\}/);
+  assert.match(src, /Register Interest in Pro/);
 });
 
-test("package-fit recommendation preserves the self-serve and contact-gated paths", async () => {
+test("package-fit recommendation preserves Standard setup and Pro interest paths", async () => {
   const src = await readSource("app", "get-started", "page.tsx");
   assert.match(src, /const plan = getPricingPlan\(recommendation\)/);
-  assert.match(src, /href=\{plan\.selfServe \? `\/setup\?plan=\$\{plan\.slug\}` : "\/contact"\}/);
-  assert.match(src, /plan\.selfServe \? `Start \$\{plan\.name\} Setup` : "Talk to Us About Pro\+"/);
+  assert.match(src, /href=\{plan\.selfServe \? `\/setup\?plan=\$\{plan\.slug\}` : `\/contact\?interest=\$\{plan\.slug\}`\}/);
+  // Enterprise superseded Pro+ as the contact-gated tier 2026-07-27
+  // (docs/caprilinks-phase0-reconciliation-2026-07.md §2); the CTA now names
+  // whichever plan was recommended instead of hardcoding a retired name.
+  assert.match(src, /Register Interest in Pro/);
 });
 
 test("package-fit questionnaire exposes progress and native radio semantics", async () => {
@@ -154,9 +158,10 @@ test("package-fit questionnaire exposes progress and native radio semantics", as
   assert.match(src, /onChange=\{\(\) =>/);
 });
 
-test("pricing page setup-fee caption does not say 'charged at signup' for non-self-serve plans", async () => {
+test("pricing page shows a setup fee only for the managed release", async () => {
   const src = await readSource("app", "pricing", "page.tsx");
-  assert.match(src, /plan\.selfServe \? ", confirmed before payment" : ", scoped on your call"/);
+  assert.match(src, /plan\.commercialStatus === "managed_release"/);
+  assert.match(src, /confirmed before payment/);
   assert.doesNotMatch(src, /charged at signup/);
 });
 
@@ -167,12 +172,13 @@ test("pricing cancellation FAQ defers to support and governing terms", async () 
   assert.doesNotMatch(src, /from your billing page|setup fee is non-refundable/i);
 });
 
-test("setup page defensively routes plan=pro_plus to Talk to Us instead of account creation", async () => {
+test("setup page routes non-purchasable plans to an interest conversation", async () => {
   const src = await readSource("app", "setup", "page.tsx");
   const ctaBlock = src.slice(src.indexOf('<div className="mt-6 flex flex-wrap gap-3">'));
   assert.match(ctaBlock, /planData\.selfServe \? \(/);
   assert.match(ctaBlock, /href=\{`\/signup\?plan=\$\{selectedPlan\}`\}/);
-  assert.match(ctaBlock, /href="\/contact">\s*\n\s*Talk to Us/);
+  assert.match(ctaBlock, /href=\{`\/contact\?interest=\$\{planData\.slug\}`\}/);
+  assert.match(ctaBlock, /Register Interest in Pro/);
 });
 
 test("setup page 'what happens next' steps differ for the contact-gated plan", async () => {

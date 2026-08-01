@@ -18,7 +18,7 @@ const serviceAreas = [
   },
   {
     title: "Organize next steps",
-    description: "Leads and agreed next steps stay connected to the customer request; Pro+ can add scoped task and reminder support.",
+    description: "Leads and agreed next steps stay connected to the customer request; Pro adds scoped task and reminder support.",
     icon: ListChecks
   },
   {

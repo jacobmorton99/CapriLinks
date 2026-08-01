@@ -25,7 +25,7 @@ type FaqRow = { id?: string; question: string; answer: string };
 type PolicyRow = { id?: string; policyType: string; policyCustom: string; description: string };
 type StaffRow = { id?: string; name: string; roleCategory: string; roleCustom: string; email: string; phone: string; notificationScope: string; isPrimary: boolean };
 type KnowledgeRow = { id?: string; name: string; sourceType: string; url: string };
-type SetupPackage = "standard" | "pro" | "pro_plus";
+type SetupPackage = "standard" | "pro" | "enterprise";
 
 function newRowId() {
   return crypto.randomUUID();
@@ -166,11 +166,17 @@ function decodeStaffRole(role: string): { roleCategory: string; roleCustom: stri
 }
 
 function normalizeSetupPackage(planCode: string | null | undefined): SetupPackage {
-  return planSlugFromCode(planCode) ?? "standard";
+  // planSlugFromCode's return type is the full PlanSlug union, which also
+  // includes the retired "pro_plus" (kept only for lib/workers/registry.ts's
+  // legacy entries). No real plan code maps to it anymore
+  // (lib/package-identity.ts), so it is treated the same as an unrecognized
+  // value here.
+  const slug = planSlugFromCode(planCode);
+  return slug === "pro" || slug === "enterprise" ? slug : "standard";
 }
 
 function setupPackageLabel(setupPackage: SetupPackage) {
-  if (setupPackage === "pro_plus") return "Pro+";
+  if (setupPackage === "enterprise") return "Enterprise";
   if (setupPackage === "pro") return "Pro";
   return "Standard";
 }
@@ -184,11 +190,13 @@ function setupBriefSections(setupPackage: SetupPackage): Array<readonly [string,
     ["Team Alerts", "Who needs to know when something important happens."]
   ];
 
+  // Pro now includes everything the earlier Pro+ tier did (AI Office Manager,
+  // AI Dispatcher — docs/caprilinks-phase0-reconciliation-2026-07.md §3), and
+  // Enterprise is "everything in Pro," so both extra setup sections below
+  // apply to any non-Standard package, not just a separate top tier.
   if (setupPackage !== "standard") {
     base.push(["Questions & Policies", "Approved answers and business rules for the AI Receptionist."]);
     base.push(["Qualification & Handoff", "Lead qualification, urgency, and handoff preferences."]);
-  }
-  if (setupPackage === "pro_plus") {
     base.push(["Advanced Operations", "Workflow, lead tracking, and business-resource setup."]);
   }
   return base;
@@ -257,8 +265,8 @@ const initialState: ProfileActionState = { message: "", error: false };
 export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisionView; planCode?: string | null }) {
   const [state, formAction, pending] = useActionState(profileEditorAction, initialState);
   const setupPackage = normalizeSetupPackage(planCode);
-  const includesPro = setupPackage === "pro" || setupPackage === "pro_plus";
-  const includesProPlus = setupPackage === "pro_plus";
+  const includesPro = setupPackage === "pro" || setupPackage === "enterprise";
+  const includesEnterprise = setupPackage === "enterprise";
   const primaryGoalOptions = setupPackage === "standard"
     ? PRIMARY_GOAL_OPTIONS.filter((option) => !["Answer common customer questions", "Capture appointment requests for team follow-up"].includes(option))
     : PRIMARY_GOAL_OPTIONS;
@@ -489,15 +497,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           <HF name="crm_rules" value={revision.crmRules.join("\n")} />
         </>
       )}
-      {setupPackage === "pro" && (
-        <>
-          <HF name="workflow_rules" value={revision.workflowRules.join("\n")} />
-          <HF name="scheduling_rules" value={revision.schedulingRules.join("\n")} />
-          <HF name="crm_rules" value={revision.crmRules.join("\n")} />
-          {!advancedOpen && <HF name="lead_qualification_rules" value={revision.leadQualificationRules.join("\n")} />}
-        </>
-      )}
-      {includesProPlus && !advancedOpen && (
+      {includesPro && !advancedOpen && (
         <>
           <HF name="lead_qualification_rules" value={revision.leadQualificationRules.join("\n")} />
           <HF name="workflow_rules" value={revision.workflowRules.join("\n")} />
@@ -816,7 +816,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
       ) : (
         <LockedPackageSection
           title="Approved Questions & Policies"
-          badge="Pro and Pro+"
+          badge="Pro and Enterprise"
           description="Standard is limited to callback essentials after a missed call. It does not answer detailed questions, quote, diagnose, or schedule; any existing reference content is preserved for review or a future package change."
         />
       )}
@@ -948,13 +948,11 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
             <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#b58d45]/40 bg-[#0b0a08] text-xs font-bold text-[#d8b46f]">G</span>
             <div>
               <div className="flex flex-wrap items-baseline gap-2">
-                <h2 className="font-serif text-xl font-semibold text-[#100f0d]">{includesProPlus ? "Advanced Operations" : "Qualification & Handoff"}</h2>
-                <Badge variant="outline" className="border-[#b58d45]/30 bg-[#f8f2e8] text-xs font-medium text-[#9b7435]">{includesProPlus ? "Pro+" : "Pro"}</Badge>
+                <h2 className="font-serif text-xl font-semibold text-[#100f0d]">Advanced Operations</h2>
+                <Badge variant="outline" className="border-[#b58d45]/30 bg-[#f8f2e8] text-xs font-medium text-[#9b7435]">{includesEnterprise ? "Enterprise" : "Pro"}</Badge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-[#6b6257]">
-                {includesProPlus
-                  ? "Scoped workflow, scheduling-support, CRM-support, and resource rules for a reviewed operating process."
-                  : "Lead qualification, urgency, and handoff preferences for the AI Receptionist."}
+                Lead qualification, scoped workflow, scheduling-support, CRM-support, and resource rules for a reviewed operating process.
               </p>
             </div>
           </div>
@@ -974,7 +972,6 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <textarea name="lead_qualification_rules" defaultValue={revision.leadQualificationRules.join("\n")} placeholder={"Customer mentions a specific service type or urgent need\nCustomer is contacting us for the first time\nCustomer asks for a quote or mentions a job over $500"} rows={4} className={TEXTAREA} />
               </CardContent>
             </Card>
-            {includesProPlus && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-semibold">What should happen after a customer reaches out?</CardTitle>
@@ -984,8 +981,6 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <textarea name="workflow_rules" defaultValue={revision.workflowRules.join("\n")} placeholder={"Create a follow-up task for every new lead within 24 hours\nSend a confirmation message after a service request is submitted\nNotify the manager for any after-hours urgent contacts"} rows={4} className={TEXTAREA} />
               </CardContent>
             </Card>
-            )}
-            {includesProPlus && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-semibold">Scheduling & booking preferences</CardTitle>
@@ -995,8 +990,6 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <textarea name="scheduling_rules" defaultValue={revision.schedulingRules.join("\n")} placeholder={"Always confirm the service address before booking\nDo not confirm appointment times — offer a callback window instead\nFor new customers, collect name, phone, and service type first"} rows={4} className={TEXTAREA} />
               </CardContent>
             </Card>
-            )}
-            {includesProPlus && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-semibold">How should leads be tracked?</CardTitle>
@@ -1006,8 +999,6 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <textarea name="crm_rules" defaultValue={revision.crmRules.join("\n")} placeholder={"Create a new lead record for every first-time customer contact\nTag quote requests as high priority\nRecord the service type and source for every new lead"} rows={4} className={TEXTAREA} />
               </CardContent>
             </Card>
-            )}
-            {includesProPlus && (
             <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="text-sm font-semibold">Helpful business links or documents</CardTitle>
@@ -1032,22 +1023,14 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 <AddBtn onClick={() => setSources(prev => [...prev, { id: newRowId(), name: "", sourceType: "", url: "" }])} label="Add resource" />
               </CardContent>
             </Card>
-            )}
           </div>
         )}
       </section>
       ) : (
         <LockedPackageSection
-          title="Qualification & Handoff"
-          badge="Pro and Pro+"
-          description="Standard collects callback essentials and basic urgency only. Deeper qualification and handoff preferences begin with Pro; scheduling, CRM, and workflow support remain Pro+ scope."
-        />
-      )}
-      {includesPro && !includesProPlus && (
-        <LockedPackageSection
           title="Advanced Operations"
-          badge="Pro+"
-          description="CRM-style tracking rules, business-resource review, and advanced workflow setup are only collected for Pro+ customers."
+          badge="Pro and Enterprise"
+          description="Standard collects callback essentials and basic urgency only. Qualification, handoff, scheduling, CRM, and workflow support begin with Pro."
         />
       )}
 

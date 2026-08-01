@@ -9,7 +9,7 @@ import { getCurrentWorkspace } from "@/lib/workspace";
 const PACKAGE_LABELS: Record<string, string> = {
   standard: "Standard",
   pro: "Pro",
-  pro_plus: "Pro+"
+  enterprise: "Enterprise"
 };
 
 const FLOW = [
@@ -36,7 +36,7 @@ const FLOW = [
 ];
 
 function normalizePackage(value: string | undefined) {
-  return value && value in PACKAGE_LABELS ? value : "standard";
+  return value === "standard" ? value : "standard";
 }
 
 export default async function OnboardingPage({
@@ -45,7 +45,11 @@ export default async function OnboardingPage({
   searchParams: Promise<{ plan?: string }>;
 }) {
   const { plan } = await searchParams;
-  if (plan === "pro_plus") redirect("/contact?interest=pro_plus");
+  // "pro_plus" is a retired legacy slug (docs/caprilinks-phase0-reconciliation-2026-07.md
+  // §2) kept here only as a defensive redirect for old links/bookmarks;
+  // "enterprise" is the current contact-only tier.
+  if (plan === "pro") redirect("/contact?interest=pro");
+  if (plan === "enterprise" || plan === "pro_plus") redirect("/contact?interest=enterprise");
   const { current } = await getCurrentWorkspace({ required: false });
   if (current) redirect("/billing");
   const selectedPackage = normalizePackage(plan);

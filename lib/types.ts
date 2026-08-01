@@ -1,7 +1,7 @@
 export type Organization = {
   id: string;
   name: string;
-  subscriptionPlan?: "Standard" | "Pro" | "Pro+";
+  subscriptionPlan?: "Standard" | "Pro" | "Enterprise";
   billingEmail?: string;
 };
 

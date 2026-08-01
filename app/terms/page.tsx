@@ -13,7 +13,7 @@ const sections = [
   },
   {
     title: "Description of Service",
-    body: "CapriLinks is a managed B2B SaaS platform that provides AI-assisted customer communication, lead capture, team alerts, and business profile management for service businesses. The service includes a managed setup process conducted by our team before activation. Service levels and features vary by subscription package (Standard, Pro, Pro+)."
+    body: "CapriLinks is a managed B2B SaaS platform that provides AI-assisted customer communication, lead capture, team alerts, and business profile management for service businesses. The service includes a managed setup process conducted by our team before activation. Service levels and features vary by subscription package (Standard, Pro, Enterprise)."
   },
   {
     title: "Subscriptions and Payment",

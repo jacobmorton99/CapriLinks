@@ -24,7 +24,11 @@ export default async function TaskDetailPage({
   searchParams: Promise<{ success?: string }>;
 }) {
   const { current } = await getCurrentWorkspace();
-  if (planSlugFromCode(current.planCode) !== "pro_plus") redirect("/forbidden");
+  // Task/CRM coordination is the AI Office Manager's responsibility, part of
+  // Pro itself (Enterprise includes everything in Pro) --
+  // docs/caprilinks-phase0-reconciliation-2026-07.md §3.
+  const currentPlanSlug = planSlugFromCode(current.planCode);
+  if (currentPlanSlug !== "pro" && currentPlanSlug !== "enterprise") redirect("/forbidden");
 
   const { taskId } = await params;
   const { success } = await searchParams;

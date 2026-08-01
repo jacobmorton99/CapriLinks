@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Clock3, CreditCard, FileText, Package } from "lucide-react";
 
 import { beginCheckoutAction, resumeCheckoutAction } from "@/app/actions/checkout";
+import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
 import { PortalPageHeader } from "@/components/portal-page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getBillingPlans, getOrgInvoices, getOrgSubscriptions } from "@/lib/billing";
 import { isStripeCheckoutCatalogConfigured } from "@/lib/billing/stripe-checkout";
 import { formatPortalDate } from "@/lib/portal/format";
-import { packageNameFromPlanCode } from "@/lib/package-identity";
+import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
+import { getPricingPlan } from "@/lib/site-data";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
 // Legacy manual action remains available as selectPlanAction in app/actions/billing.ts;
@@ -42,25 +44,45 @@ function subscriptionStatusIcon(status: string) {
   return <Clock3 className="h-4 w-4 text-slate-400" />;
 }
 
-const PACKAGE_LABELS: Record<string, string> = {
-  standard: "Standard",
-  pro: "Pro",
-  pro_plus: "Pro+"
-};
-
-function normalizePackage(value: string | undefined) {
-  return value && ["standard", "pro"].includes(value) ? value : null;
+function normalizePackage(value: string | undefined): "standard" | "pro" | null {
+  return value === "standard" ? value : null;
 }
 
-const PACKAGE_TO_BILLING_PACKAGE: Record<string, string> = {
-  standard: "communication_hub",
-  pro: "ai_front_desk",
-  pro_plus: "ai_business_operations"
-};
+function isChargeableStandardPlan(planCode: string | null | undefined) {
+  return planSlugFromCode(planCode) === "standard";
+}
 
+function PaymentAvailabilityDisclosure({ planCode }: { planCode: string | null | undefined }) {
+  const slug = planSlugFromCode(planCode);
+  const publicPlan = slug ? getPricingPlan(slug) : undefined;
+
+  if (!publicPlan) {
+    return <p className="mb-4 text-sm text-amber-700">This plan is not eligible for general checkout. Contact CapriLinks before any payment.</p>;
+  }
+
+  return (
+    <div className="mb-4 space-y-3">
+      <PackageAvailabilitySummary plan={publicPlan} tone="portal" compact />
+      {slug === "standard" ? (
+        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-medium leading-6 text-amber-900">
+          Only the AI Receptionist is currently available. AI Customer Care Representative is planned. You are purchasing the current managed Receptionist service, not two operating Worker runtimes.
+        </p>
+      ) : (
+        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-medium leading-6 text-amber-900">
+          Pro is not currently available for general purchase. This surface cannot start or resume Pro checkout.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Reuses the canonical plan-code <-> package-slug mapping (lib/package-identity.ts)
+// instead of a second, locally maintained map — the two drifted out of sync
+// with each other during the 2026-07-27 package reconciliation, which is
+// exactly the kind of duplication this avoids going forward.
 function planMatchesSelected(plan: { package: string; name: string }, selectedPackage: string | null) {
   if (!selectedPackage) return false;
-  return plan.package === PACKAGE_TO_BILLING_PACKAGE[selectedPackage];
+  return planSlugFromCode(plan.package) === selectedPackage;
 }
 
 export default async function BillingPage({
@@ -70,7 +92,8 @@ export default async function BillingPage({
 }) {
   const { plan, setup, payment } = await searchParams;
   const selectedPackage = normalizePackage(plan);
-  const selectedLabel = selectedPackage ? PACKAGE_LABELS[selectedPackage] : null;
+  const selectedPlanData = selectedPackage ? getPricingPlan(selectedPackage) : undefined;
+  const selectedLabel = selectedPlanData?.name ?? null;
   const { current } = await getCurrentWorkspace();
   const [subscriptions, invoices, plans] = await Promise.all([
     getOrgSubscriptions(current.organizationId),
@@ -119,13 +142,14 @@ export default async function BillingPage({
 
         {selectedLabel && setup === "ready" && (
           <Card className="overflow-hidden border-[#c7a15d]/30 bg-[#0b0a08] text-[#f4efe7]">
-            <CardContent className="grid gap-5 p-6 lg:grid-cols-[1fr_0.75fr] lg:items-center">
+            <CardContent className="grid gap-5 p-6 lg:grid-cols-[1fr_0.75fr] lg:items-start">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Review complete</p>
                 <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start {selectedLabel} activation.</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
-                  Your setup is ready to start. The payment path confirms the applicable recurring price, one-time setup fee, and timing before sending you to managed activation.
+                  Your setup is ready to start. Only the managed AI Receptionist service is currently purchasable; Customer Care remains planned.
                 </p>
+                {selectedPlanData ? <PackageAvailabilitySummary plan={selectedPlanData} tone="dark" compact /> : null}
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
                 <p className="text-sm font-semibold text-white">After payment</p>
@@ -226,12 +250,17 @@ export default async function BillingPage({
                         </p>
                       )}
                       {sub.status === "pending_payment" && !manualMode && (
-                        <form action={resumeCheckoutAction}>
-                          <input type="hidden" name="subscriptionId" value={sub.id} />
-                          <Button type="submit" size="sm" className="w-full">
-                            Resume secure checkout
-                          </Button>
-                        </form>
+                        <div>
+                          <PaymentAvailabilityDisclosure planCode={sub.planCode} />
+                          {isChargeableStandardPlan(sub.planCode) ? (
+                            <form action={resumeCheckoutAction}>
+                              <input type="hidden" name="subscriptionId" value={sub.id} />
+                              <Button type="submit" size="sm" className="w-full">
+                                Resume purchase of managed AI Receptionist service
+                              </Button>
+                            </form>
+                          ) : null}
+                        </div>
                       )}
                     </CardContent>
                   </Card>
@@ -312,16 +341,16 @@ export default async function BillingPage({
                           <Badge variant="outline">{titleCase(plan.billingInterval)}</Badge>
                           {planMatchesSelected(plan, selectedPackage) && <Badge variant="warning">Selected setup</Badge>}
                         </div>
-                        <p className="mb-4 text-sm leading-6 text-muted-foreground">
-                          A confirmed order starts managed activation. Phone routing, capability checks, and required evidence are reviewed separately before go-live.
-                        </p>
-                        <form action={beginCheckoutAction}>
-                          <input type="hidden" name="planId"     value={plan.id} />
-                          <input type="hidden" name="locationId" value={current.locationId} />
-                          <Button type="submit" size="sm" className="w-full">
-                            Start {packageNameFromPlanCode(plan.planCode, "Package")} Activation
-                          </Button>
-                        </form>
+                        <PaymentAvailabilityDisclosure planCode={plan.planCode} />
+                        {isChargeableStandardPlan(plan.planCode) ? (
+                          <form action={beginCheckoutAction}>
+                            <input type="hidden" name="planId" value={plan.id} />
+                            <input type="hidden" name="locationId" value={current.locationId} />
+                            <Button type="submit" size="sm" className="w-full">
+                              Purchase current managed AI Receptionist service
+                            </Button>
+                          </form>
+                        ) : null}
                       </CardContent>
                     </Card>
                   ))}
@@ -356,15 +385,15 @@ export default async function BillingPage({
                           <Badge variant="outline">{titleCase(plan.billingInterval)}</Badge>
                           {planMatchesSelected(plan, selectedPackage) && <Badge variant="warning">Selected setup</Badge>}
                         </div>
-                        <p className="mb-4 text-sm leading-6 text-muted-foreground">
-                          A confirmed order starts managed activation. Scope, location coverage, and required evidence are reviewed separately before go-live.
-                        </p>
-                        <form action={beginCheckoutAction}>
-                          <input type="hidden" name="planId" value={plan.id} />
-                          <Button type="submit" size="sm" className="w-full">
-                            Start {packageNameFromPlanCode(plan.planCode, "Package")} Activation
-                          </Button>
-                        </form>
+                        <PaymentAvailabilityDisclosure planCode={plan.planCode} />
+                        {isChargeableStandardPlan(plan.planCode) ? (
+                          <form action={beginCheckoutAction}>
+                            <input type="hidden" name="planId" value={plan.id} />
+                            <Button type="submit" size="sm" className="w-full">
+                              Purchase current managed AI Receptionist service
+                            </Button>
+                          </form>
+                        ) : null}
                       </CardContent>
                     </Card>
                   ))}

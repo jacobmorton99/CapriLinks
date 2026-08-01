@@ -77,7 +77,7 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Package Fit</p>
             <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight text-[#f4efe7]">
-              Standard, Pro, or Pro+ depends on request volume and handoff complexity.
+              Standard, Pro, or Enterprise depends on request volume and handoff complexity.
             </h2>
           </div>
           <Button asChild className="bg-[#d8b46f] px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">

@@ -42,6 +42,6 @@ export function packageNameFromPlanCode(planCode: string | null | undefined, fal
   return slug ? (getPricingPlan(slug)?.name ?? fallback) : fallback;
 }
 
-export function isSelfServePackageSlug(value: string | null | undefined): value is "standard" | "pro" {
-  return value === "standard" || value === "pro";
+export function isSelfServePackageSlug(value: string | null | undefined): value is "standard" {
+  return value === "standard";
 }
