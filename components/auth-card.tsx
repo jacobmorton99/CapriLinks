@@ -122,7 +122,7 @@ export function AuthCard({
       <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
         <section>
           <Link href="/" className="flex items-center gap-3">
-            <BrandLogo size="md" textClassName="text-base" />
+            <BrandLogo variant="horizontal" size="md" />
           </Link>
           <h1 className="mt-8 max-w-xl text-4xl font-medium uppercase leading-[0.94] tracking-[-0.055em] text-[#f5f5f1] sm:text-5xl">
             {hero.heading}

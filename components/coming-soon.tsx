@@ -2,11 +2,19 @@ import Link from "next/link";
 
 import { BrandLogo } from "@/components/brand-logo";
 
-export function ComingSoon({ title, description }: { title: string; description: string }) {
+export function ComingSoon({
+  title,
+  description,
+  showAdminLink = false
+}: {
+  title: string;
+  description: string;
+  showAdminLink?: boolean;
+}) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#050505] px-6 text-center text-[#f4efe7]">
+    <div className="brand-state-surface flex flex-col items-center justify-center px-6 text-center">
       <Link href="/" className="mb-8 flex items-center">
-        <BrandLogo size="md" />
+        <BrandLogo variant="primary" size="lg" />
       </Link>
       <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#c7a15d]">Coming Soon</p>
       <h1 className="mt-5 max-w-md font-serif text-3xl font-semibold leading-tight sm:text-4xl">{title}</h1>
@@ -17,6 +25,11 @@ export function ComingSoon({ title, description }: { title: string; description:
       >
         Back to homepage
       </Link>
+      {showAdminLink && (
+        <Link href="/admin/login" className="mt-3 text-xs text-[#5d554b] hover:text-[#b8afa2]">
+          Platform admin? Sign in here
+        </Link>
+      )}
     </div>
   );
 }

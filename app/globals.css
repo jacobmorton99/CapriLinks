@@ -4,10 +4,12 @@
 
 @layer base {
   :root {
-    --cl-bg: #060606;
-    --cl-panel: #0d0d0d;
-    --cl-panel-raised: #111111;
-    --cl-panel-soft: #161616;
+    --cl-bg: #000000;
+    --cl-panel: #0b0b09;
+    --cl-panel-raised: #12110e;
+    --cl-panel-soft: #181713;
+    --cl-panel-raised-hsl: 45 13% 6.3%;
+    --cl-dim-hsl: 38 5% 42.2%;
     --cl-text: #f5f5f1;
     --cl-muted: #a29f98;
     --cl-dim: #716d66;
@@ -15,21 +17,25 @@
     --cl-gold-highlight: #efd18d;
     --cl-border: #232323;
     --cl-border-strong: #35312c;
-    --background: 0 0% 2.4%;
+    --cl-radius-chip: 0.5rem;
+    --cl-radius-control: 1rem;
+    --cl-radius-surface: 1.5rem;
+    --cl-radius-overlay: 1.75rem;
+    --background: 0 0% 0%;
     --foreground: 60 17% 95%;
-    --card: 0 0% 5%;
+    --card: 60 10% 3.9%;
     --card-foreground: 60 17% 95%;
-    --popover: 0 0% 5%;
+    --popover: 45 13% 6.3%;
     --popover-foreground: 60 17% 95%;
     --primary: 40 61% 61%;
     --primary-foreground: 0 0% 7%;
-    --secondary: 0 0% 9%;
+    --secondary: 48 12% 8.4%;
     --secondary-foreground: 60 17% 95%;
-    --muted: 0 0% 9%;
+    --muted: 48 12% 8.4%;
     --muted-foreground: 40 4% 62%;
-    --accent: 40 61% 61%;
+    --accent: 42 75% 74.5%;
     --accent-foreground: 0 0% 7%;
-    --destructive: 0 63% 45%;
+    --destructive: 24 32% 42%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 14%;
     --input: 35 9% 20%;
@@ -40,7 +46,7 @@
   * { @apply border-border; }
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
   h1, h2, h3 { text-wrap: balance; }
@@ -59,35 +65,216 @@
 }
 
 @layer components {
-  .page-shell { @apply mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8; }
-  .page-shell-body { @apply mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-7 pt-6 sm:px-6 lg:px-8; }
+  .page-shell { @apply mx-auto flex w-full max-w-[1464px] flex-col gap-7 px-4 py-8 sm:px-6 lg:px-9 lg:py-10; }
+  .page-shell-body { @apply mx-auto flex w-full max-w-[1464px] flex-col gap-7 px-4 pb-8 pt-7 sm:px-6 lg:px-9 lg:pb-10; }
   .section-grid { @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3; }
-  .dark-panel { @apply rounded-xl border border-[#35312c] bg-[#0d0d0d] shadow-[0_24px_80px_rgba(0,0,0,0.38)]; }
-  .dark-panel-soft { @apply rounded-xl border border-[#232323] bg-[#111111] shadow-[0_14px_40px_rgba(0,0,0,0.25)]; }
+  .app-surface { @apply rounded-cl-surface border border-[#35312c] bg-card text-foreground shadow-[0_22px_64px_rgba(0,0,0,0.26)]; }
+  .app-surface-soft { @apply rounded-cl-surface border border-[#232323] bg-secondary text-foreground; }
+  .app-eyebrow { @apply text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-primary; }
+  .dark-panel { @apply rounded-cl-surface border border-[#35312c] bg-[#0d0d0d] shadow-[0_24px_80px_rgba(0,0,0,0.38)]; }
+  .dark-panel-soft { @apply rounded-cl-surface border border-[#232323] bg-[#111111] shadow-[0_14px_40px_rgba(0,0,0,0.25)]; }
   .surface-grid {
     background-image: linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
     background-size: 44px 44px;
   }
 }
 
-.public-site,
+.public-site {
+  color-scheme: dark;
+  background: #000;
+  color: var(--cl-text);
+}
+
+/* Shared public-page composition derived from the approved homepage. */
+.public-page {
+  min-height: 100vh;
+  overflow: clip;
+  background: #000;
+}
+
+.public-page > section {
+  position: relative;
+  border-color: rgba(216, 177, 93, .11) !important;
+  background: #000 !important;
+}
+
+.public-page > section:first-child > div {
+  width: min(1464px, calc(100% - 72px));
+  max-width: 1464px;
+  padding-top: clamp(6.5rem, 8vw, 8rem);
+  padding-bottom: clamp(6.5rem, 8vw, 8rem);
+}
+
+.public-page > section:first-child > div > .max-w-3xl {
+  max-width: 70rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.public-page > section:first-child > div.max-w-4xl {
+  max-width: 70rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.public-page > section:first-child > div > .max-w-3xl > .flex {
+  justify-content: center;
+}
+
+.public-page > section:first-child h1 {
+  max-width: 70rem;
+  font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(3.5rem, 6.3vw, 5.9rem);
+  font-weight: 590;
+  letter-spacing: -.035em !important;
+  line-height: .96 !important;
+}
+
+.public-page > section:first-child p[class*="uppercase"] {
+  color: var(--cl-gold) !important;
+  letter-spacing: .3em !important;
+}
+
+.public-page > section:not(:first-child) > div {
+  width: min(1464px, calc(100% - 72px));
+  max-width: 1464px;
+  padding-top: clamp(4.75rem, 7vw, 7rem);
+  padding-bottom: clamp(4.75rem, 7vw, 7rem);
+}
+
+.public-page h2 {
+  font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -.025em;
+}
+
+.public-page :is(article, div, a)[class*="rounded-3xl"],
+.public-page :is(article, div, a)[class*="rounded-[28px]"],
+.public-page :is(article, div, a)[class*="rounded-[2rem]"] {
+  border-color: rgba(216, 177, 93, .18) !important;
+  border-radius: var(--cl-radius-surface) !important;
+  background-color: var(--cl-panel) !important;
+  background-image: none !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .26);
+}
+
+.public-page [class*="bg-gradient-to-"] {
+  background-color: var(--cl-panel) !important;
+  background-image: none !important;
+}
+
+.public-page :is(article, a)[class*="transition"]:hover {
+  border-color: rgba(216, 177, 93, .48) !important;
+  background-color: var(--cl-panel-raised) !important;
+}
+
+.public-page > section.public-final-cta > div {
+  width: min(1180px, calc(100% - 72px));
+  padding-block: clamp(6rem, 9vw, 9rem);
+}
+
+.public-page > section.public-final-cta h2 {
+  max-width: 62rem;
+  font-size: clamp(3.25rem, 6vw, 5.8rem);
+  font-weight: 590;
+  line-height: .96;
+}
+
+/* Portals stay flat with the same true-black canvas as the homepage. */
 .portal-bg,
 .admin-portal-bg {
   color-scheme: dark;
-  background: radial-gradient(circle at 82% -8%, rgba(216,177,93,.1), transparent 30rem), var(--cl-bg);
+  background: #000;
   color: var(--cl-text);
 }
 
 .portal-content {
   min-height: 100vh;
-  background: radial-gradient(circle at 92% 0%, rgba(216,177,93,.055), transparent 30rem), var(--cl-bg);
+  background: #000;
 }
 
 .portal-page-hd {
   border-bottom: 1px solid var(--cl-border);
-  background: rgba(9,9,9,.88);
+  background: rgba(0,0,0,.9);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
+}
+
+.portal-page-hd h1,
+.portal-bg .page-shell > div:first-child h1,
+.admin-portal-bg .page-shell > div:first-child h1 {
+  font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 590;
+  letter-spacing: -.035em;
+}
+
+.portal-bg .page-shell > :first-child:is(div, section)[class*="border"],
+.admin-portal-bg .page-shell > :first-child:is(div, section)[class*="border"] {
+  border-color: rgba(216,177,93,.2) !important;
+  border-radius: var(--cl-radius-surface) !important;
+  background: var(--cl-panel) !important;
+  box-shadow: 0 24px 80px rgba(0,0,0,.28) !important;
+}
+
+.portal-bg .page-shell > :first-child h1,
+.admin-portal-bg .page-shell > :first-child h1 {
+  font-size: clamp(2rem, 3vw, 2.65rem);
+  line-height: 1.05;
+}
+
+.portal-bg .page-shell > :first-child p[class*="uppercase"],
+.admin-portal-bg .page-shell > :first-child p[class*="uppercase"] {
+  color: var(--cl-gold) !important;
+  letter-spacing: .2em !important;
+}
+
+.portal-bg :is(.page-shell, .page-shell-body) > :is(section, article, div)[class*="border"],
+.admin-portal-bg :is(.page-shell, .page-shell-body) > :is(section, article, div)[class*="border"] {
+  border-color: var(--cl-border) !important;
+}
+
+/* Keep dense product data as refined as the homepage's editorial surfaces. */
+.portal-bg .portal-content table,
+.admin-portal-bg .portal-content table {
+  color: var(--cl-text);
+}
+
+.portal-bg .portal-content thead,
+.admin-portal-bg .portal-content thead,
+.portal-bg .portal-content thead tr,
+.admin-portal-bg .portal-content thead tr {
+  border-color: var(--cl-border-strong) !important;
+  background: #090909 !important;
+}
+
+.portal-bg .portal-content th,
+.admin-portal-bg .portal-content th {
+  color: var(--cl-gold) !important;
+  font-size: .6875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase;
+}
+
+.portal-bg .portal-content tbody,
+.admin-portal-bg .portal-content tbody,
+.portal-bg .portal-content tbody tr,
+.admin-portal-bg .portal-content tbody tr {
+  border-color: var(--cl-border) !important;
+}
+
+.portal-bg .portal-content tbody tr:hover,
+.admin-portal-bg .portal-content tbody tr:hover {
+  background: var(--cl-panel-soft) !important;
+}
+
+.portal-bg .portal-content :is(h2, h3)[class*="font-serif"],
+.admin-portal-bg .portal-content :is(h2, h3)[class*="font-serif"] {
+  letter-spacing: -.025em;
+}
+
+.portal-bg .portal-content details,
+.admin-portal-bg .portal-content details {
+  border-color: var(--cl-border-strong);
 }
 
 /* Normalize legacy light utility classes into the locked dark system. */
@@ -105,6 +292,19 @@
   background-color: var(--cl-panel) !important;
 }
 
+/* Round every remaining square box in the portals to match the homepage's rounded-card convention. */
+.portal-bg .rounded,
+.portal-bg .rounded-sm,
+.portal-bg .rounded-md,
+.portal-bg .rounded-lg,
+.admin-portal-bg .rounded,
+.admin-portal-bg .rounded-sm,
+.admin-portal-bg .rounded-md,
+.admin-portal-bg .rounded-lg { border-radius: 1rem !important; }
+
+.portal-bg .rounded-xl,
+.admin-portal-bg .rounded-xl { border-radius: 1.5rem !important; }
+
 .portal-bg .rounded-xl.border.bg-white,
 .portal-bg .rounded-lg.border.bg-white,
 .admin-portal-bg .rounded-xl.border.bg-white,
@@ -114,7 +314,7 @@
 .admin-portal-bg .rounded-xl.border.border-slate-200,
 .admin-portal-bg .rounded-lg.border.border-slate-200 {
   border-color: var(--cl-border-strong) !important;
-  background: linear-gradient(180deg, var(--cl-panel-raised), var(--cl-panel)) !important;
+  background: var(--cl-panel) !important;
   color: var(--cl-text) !important;
   box-shadow: 0 22px 64px rgba(0,0,0,.24) !important;
 }
@@ -203,6 +403,86 @@
 .portal-bg .bg-\[\#eadfce\],
 .admin-portal-bg .bg-\[\#eadfce\] { background-color: var(--cl-panel-soft) !important; }
 
+/* Gap closures: token families the whitelist above missed (2026-07-14 audit). */
+.portal-bg .text-slate-800,
+.admin-portal-bg .text-slate-800,
+.public-site .text-slate-800 { color: var(--cl-text) !important; }
+
+.portal-bg .text-slate-400,
+.portal-bg .text-slate-300,
+.admin-portal-bg .text-slate-400,
+.admin-portal-bg .text-slate-300,
+.public-site .text-slate-400,
+.public-site .text-slate-300 { color: var(--cl-dim) !important; }
+
+.portal-bg .hover\:text-slate-700:hover,
+.admin-portal-bg .hover\:text-slate-700:hover { color: var(--cl-text) !important; }
+
+.portal-bg .bg-slate-200,
+.portal-bg .bg-slate-300,
+.portal-bg .bg-slate-400,
+.admin-portal-bg .bg-slate-200,
+.admin-portal-bg .bg-slate-300,
+.admin-portal-bg .bg-slate-400 { background-color: var(--cl-border-strong) !important; }
+
+.portal-bg .bg-slate-50\/60,
+.admin-portal-bg .bg-slate-50\/60,
+.portal-bg .bg-white\/75,
+.admin-portal-bg .bg-white\/75,
+.portal-bg .hover\:bg-white:hover,
+.admin-portal-bg .hover\:bg-white:hover { background-color: var(--cl-panel-soft) !important; }
+
+.portal-bg .bg-slate-950,
+.admin-portal-bg .bg-slate-950 { background-color: var(--cl-bg) !important; }
+
+.portal-bg .border-slate-900,
+.admin-portal-bg .border-slate-900 { border-color: var(--cl-border-strong) !important; }
+
+.portal-bg .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.admin-portal-bg .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--cl-border-strong) !important; }
+
+/* Old "info/blue" status family — recolor to gold, mirroring the cyan mapping. */
+.portal-bg .text-blue-700,
+.portal-bg .text-blue-800,
+.admin-portal-bg .text-blue-700,
+.admin-portal-bg .text-blue-800 { color: var(--cl-gold-highlight) !important; }
+
+.portal-bg .bg-blue-50,
+.portal-bg .bg-blue-100,
+.admin-portal-bg .bg-blue-50,
+.admin-portal-bg .bg-blue-100 { background-color: rgba(216,177,93,.12) !important; }
+
+.portal-bg .bg-blue-500,
+.portal-bg .bg-blue-600,
+.admin-portal-bg .bg-blue-500,
+.admin-portal-bg .bg-blue-600 { background-color: var(--cl-gold) !important; color: #111111 !important; }
+
+.portal-bg .hover\:bg-blue-700:hover,
+.admin-portal-bg .hover\:bg-blue-700:hover { background-color: var(--cl-gold-highlight) !important; }
+
+.portal-bg .border-blue-100,
+.portal-bg .border-blue-200,
+.admin-portal-bg .border-blue-100,
+.admin-portal-bg .border-blue-200 { border-color: rgba(216,177,93,.3) !important; }
+
+.portal-bg .focus\:border-cyan-500:focus,
+.portal-bg .focus\:border-blue-500:focus,
+.admin-portal-bg .focus\:border-cyan-500:focus,
+.admin-portal-bg .focus\:border-blue-500:focus { border-color: var(--cl-gold) !important; }
+
+.portal-bg .focus\:ring-cyan-500:focus,
+.portal-bg .focus\:ring-blue-500:focus,
+.admin-portal-bg .focus\:ring-cyan-500:focus,
+.admin-portal-bg .focus\:ring-blue-500:focus { --tw-ring-color: var(--cl-gold) !important; }
+
+.portal-bg .hover\:bg-cyan-700:hover,
+.admin-portal-bg .hover\:bg-cyan-700:hover,
+.portal-bg .hover\:bg-cyan-100:hover,
+.admin-portal-bg .hover\:bg-cyan-100:hover { background-color: var(--cl-gold-highlight) !important; }
+
+.portal-bg .border-cyan-300,
+.admin-portal-bg .border-cyan-300 { border-color: rgba(216,177,93,.42) !important; }
+
 .portal-bg .bg-emerald-50,
 .portal-bg .bg-emerald-50\/50,
 .portal-bg .bg-emerald-50\/70,
@@ -289,11 +569,44 @@
 .public-site textarea,
 .public-site select {
   border-color: var(--cl-border-strong) !important;
-  background-color: #0a0a0a !important;
+  background-color: var(--cl-panel) !important;
   color: var(--cl-text) !important;
 }
 
 input::placeholder, textarea::placeholder { color: var(--cl-dim) !important; }
+
+.auth-surface,
+.journey-surface,
+.brand-state-surface {
+  min-height: 100vh;
+  background: #000 !important;
+  color: var(--cl-text);
+}
+
+.auth-surface > div {
+  width: min(1280px, calc(100% - 48px));
+  max-width: 1280px;
+  gap: clamp(3rem, 7vw, 7rem);
+  padding-block: clamp(3rem, 7vw, 6rem);
+}
+
+.auth-surface h1,
+.journey-surface h1,
+.brand-state-surface h1 {
+  font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2.75rem, 5vw, 4.8rem);
+  font-weight: 590;
+  letter-spacing: -.04em !important;
+  line-height: .98 !important;
+  text-transform: none !important;
+}
+
+.auth-surface [class*="shadow-2xl"],
+.journey-surface form {
+  border-color: rgba(216, 177, 93, .2) !important;
+  border-radius: var(--cl-radius-surface) !important;
+  background: var(--cl-panel) !important;
+}
 
 .data-table,
 .customer-table { width: 100%; font-size: .875rem; color: var(--cl-text); }
@@ -320,6 +633,30 @@ input::placeholder, textarea::placeholder { color: var(--cl-dim) !important; }
 .customer-table tbody td { padding: .75rem 1rem; }
 
 @media (max-width: 767px) {
+  .public-page > section:first-child > div,
+  .public-page > section:not(:first-child) > div,
+  .public-page > section.public-final-cta > div {
+    width: calc(100% - 32px);
+  }
+
+  .public-page > section:first-child > div {
+    padding-top: 4.5rem;
+    padding-bottom: 4.5rem;
+  }
+
+  .public-page > section:first-child h1 {
+    font-size: clamp(2.8rem, 13vw, 4rem);
+  }
+
+  .public-page > section:not(:first-child) > div {
+    padding-top: 4.25rem;
+    padding-bottom: 4.25rem;
+  }
+
+  .public-page > section.public-final-cta h2 {
+    font-size: clamp(2.8rem, 12vw, 4rem);
+  }
+
   .data-table,
   .customer-table { min-width: 42rem; }
 }

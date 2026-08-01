@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 
 import { selectWorkspaceAction } from "@/app/actions/workspace";
-import { CapriLinksLogo } from "@/components/caprilinks-logo";
+import { CapriLinksHorizontalLogo } from "@/components/brand/CapriLinksHorizontalLogo";
+import { CapriLinksSymbolLogo } from "@/components/brand/CapriLinksSymbolLogo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -147,7 +148,7 @@ export function CustomerShell({
     <div className="portal-bg min-h-screen">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#c7a15d]/10 bg-[#050505] text-[#f4efe7] lg:flex lg:flex-col">
         <div className="border-b border-[#c7a15d]/10 p-5">
-          <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+          <div className="w-36"><CapriLinksHorizontalLogo presentation="navigation" /></div>
           <div className="mt-5 min-w-0 border-t border-[#232323] pt-4">
             <p className="truncate text-sm font-semibold text-[#f5f5f1]">{current.organizationName}</p>
             <p className="mt-1 text-xs text-[#716d66]">{packageName}</p>
@@ -230,7 +231,7 @@ export function CustomerShell({
         <header className="sticky top-0 z-20 border-b border-[#232323] bg-[#060606]/95 backdrop-blur lg:hidden">
           <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <CapriLinksLogo variant="minimal" tone="gold" size="sm" />
+              <div className="w-9 shrink-0"><CapriLinksSymbolLogo /></div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
                 <p className="truncate text-xs text-[#5d554b]">{current.locationName}</p>
@@ -252,7 +253,7 @@ export function CustomerShell({
             <button type="button" className="absolute inset-0 bg-black/70" onClick={() => setMobileOpen(false)} aria-label="Close portal navigation" />
             <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#090909] shadow-2xl shadow-black">
               <div className="flex items-center justify-between border-b border-[#232323] p-4">
-                <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+                <div className="w-36"><CapriLinksHorizontalLogo presentation="navigation" /></div>
                 <button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1]" aria-label="Close portal navigation"><X className="h-4 w-4" aria-hidden /></button>
               </div>
               <div className="border-b border-[#232323] p-4">

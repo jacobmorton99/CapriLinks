@@ -92,6 +92,7 @@ export function AdminShell({
     return (
       <Link
         href={item.href}
+        aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-[#7d7469] transition-colors hover:bg-white/[0.06] hover:text-[#d8d0c2]",
           active && "bg-white/[0.09] text-[#f4efe7]"
@@ -135,7 +136,7 @@ export function AdminShell({
             if (items.length === 0) return null;
             return (
               <div key={group.label} className="mt-5 px-2">
-                <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#3d362e]">
+                <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#857c6d]">
                   {group.label}
                 </p>
                 <div className="space-y-0.5">
@@ -200,7 +201,7 @@ export function AdminShell({
                 {allNav.map((item) => {
                   const Icon = item.icon;
                   const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
-                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]", active && "bg-[#d8b15d]/10 text-[#efd18d]")}><Icon className="h-4 w-4" aria-hidden />{item.label}</Link>;
+                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]", active && "bg-[#d8b15d]/10 text-[#efd18d]")}><Icon className="h-4 w-4" aria-hidden />{item.label}</Link>;
                 })}
               </nav>
               <form action="/auth/logout" method="post" className="border-t border-[#232323] p-4"><button type="submit" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#35312c] text-sm text-[#a29f98] hover:border-[#d8b15d] hover:text-[#f5f5f1]"><LogOut className="h-4 w-4" aria-hidden />Sign out</button></form>

@@ -1,20 +1,17 @@
 import Image from "next/image";
 
-type CapriLinksSymbolLogoProps = {
-  className?: string;
-};
-
-export function CapriLinksSymbolLogo({ className = "" }: CapriLinksSymbolLogoProps) {
+export function CapriLinksSymbolLogo({ className = "" }: { className?: string }) {
   return (
     <Image
-      src="/brand/caprilinks-symbol-gold.svg"
+      src="/brand/caprilinks-symbol-official.png"
       alt="CapriLinks"
-      width={160}
-      height={180}
+      width={184}
+      height={199}
       priority
+      unoptimized
       draggable={false}
+      data-brand-asset="caprilinks-symbol-official"
       className={`block h-auto w-full object-contain ${className}`}
-      data-brand-asset="caprilinks-symbol-gold"
     />
   );
 }
