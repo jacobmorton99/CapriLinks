@@ -1,0 +1,33 @@
+# Deterministic line endings across every checkout.
+#
+# Without this, core.autocrlf=true writes CRLF into the working tree on
+# Windows while committed blobs stay LF. Multi-line regex assertions in
+# tests/ then pass or fail depending purely on how the tree was checked
+# out -- observed 2026-07-31 as 29 phantom failures in a fresh worktree
+# that pass in a tree whose files happen to be on disk as LF.
+#
+# text=auto lets Git normalize to LF in the object database; eol=lf keeps
+# the working tree LF too, so tests, hashes, and generators see the same
+# bytes everywhere.
+* text=auto eol=lf
+
+# Binary assets must never be touched.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+*.zip binary
+
+# SVGs are text but must keep exact bytes for any hash-locked brand asset.
+*.svg text eol=lf
+
+# Migration files are hash-locked by tests/ -- pin them explicitly so a
+# platform default can never change their checksum.
+*.sql text eol=lf
