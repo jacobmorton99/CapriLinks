@@ -125,7 +125,7 @@ test("self-serve onboarding permits only Standard and routes Pro to interest", a
   assert.match(form, /standard: \[/);
   assert.match(form, /"Missed-call callback essentials"/);
   assert.match(action, /return value === "standard" \? value : null/);
-  assert.match(action, /Only the current managed Standard AI Receptionist release can enter onboarding/);
+  assert.match(action, /Only Standard supports instant setup right now/);
   assert.match(signup, /if \(plan === "pro"\) redirect\("\/contact\?interest=pro"\)/);
   assert.match(onboarding, /if \(plan === "pro"\) redirect\("\/contact\?interest=pro"\)/);
   // "enterprise" is the current contact-only tier; "pro_plus" is kept only as
@@ -208,7 +208,7 @@ test("cancelled or failed Checkout sessions leave a tenant-checked resume path",
   assert.match(action, /\.eq\("organization_id", subscription\.organization_id\)/);
   assert.match(action, /\.eq\("status", "pending_payment"\)/);
   assert.match(action, /redirect\("\/billing\?payment=retry"\)/);
-  assert.match(page, /Resume purchase of managed AI Receptionist service/);
+  assert.match(page, /Resume Standard purchase/);
   assert.match(page, /PaymentAvailabilityDisclosure planCode=\{sub\.planCode\}/);
   assert.match(page, /payment === "cancelled"/);
 });

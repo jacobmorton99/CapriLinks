@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { PublicPage } from "@/components/public-shell";
-import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
+import { PackageWorkerSummary } from "@/components/package-worker-summary";
 import { Button } from "@/components/ui/button";
 import { getPricingPlan, type PlanSlug } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
@@ -43,13 +43,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Review future Customer Care ownership",
-        detail: "Customer Care is in the Pro roster but is planned and not currently available."
+        label: "Handle customer questions after the first contact",
+        detail: "The AI Customer Care Representative supports customers with approved answers and routine resolution, included in Pro."
       },
       {
         value: "advanced_operations",
-        label: "Discuss a future operating model",
-        detail: "Review planned follow-up, office-management, and dispatcher responsibilities; these runtimes are not available today."
+        label: "Coordinate follow-up, administration, and dispatch",
+        detail: "Pro's Follow-Up, Office Manager, and Dispatcher Workers keep every stage of the work organized."
       }
     ]
   },
@@ -64,13 +64,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "A future Customer Care conversation",
-        detail: "Review the planned Customer Care scope; that Worker is not currently available."
+        label: "A customer-care conversation",
+        detail: "Answer approved questions and handle routine resolution beyond first intake."
       },
       {
         value: "advanced_operations",
-        label: "A future connected operating process",
-        detail: "Discuss planned follow-through and handoff responsibilities without implying a current runtime."
+        label: "A fully connected operating process",
+        detail: "Coordinate follow-through, administrative handoffs, and dispatch across your team."
       }
     ]
   },
@@ -81,17 +81,17 @@ const QUESTIONS: Question[] = [
       {
         value: "standard",
         label: "Notify my team so they can call back",
-        detail: "Give the team an organized lead with the essentials needed for follow-up."
+        detail: "Give the team an organized record with the essentials needed for follow-up."
       },
       {
         value: "pro",
-        label: "Plan a future Customer Care handoff",
-        detail: "Review future handoff ownership; it is not part of the currently available service."
+        label: "Have Customer Care take it from there",
+        detail: "The AI Customer Care Representative supports the customer with approved answers and routine resolution."
       },
       {
         value: "advanced_operations",
-        label: "Plan a future operating process",
-        detail: "Review planned reminders, follow-up, office, dispatcher, or task responsibilities."
+        label: "Move it into a connected operating process",
+        detail: "Route reminders, follow-up, office, and dispatcher responsibilities to the right owner."
       }
     ]
   },
@@ -106,13 +106,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Future deeper qualification and fit",
-        detail: "This requirement maps to planned Customer Care ownership, not a current production service."
+        label: "Deeper qualification and fit",
+        detail: "This maps to the AI Customer Care Representative's ownership within Pro."
       },
       {
         value: "advanced_operations",
-        label: "Future structured workflow context",
-        detail: "This maps to planned Workers and requires a future scoped release."
+        label: "Structured workflow context",
+        detail: "This maps to the Follow-Up, Office Manager, and Dispatcher Workers within Pro."
       }
     ]
   },
@@ -127,13 +127,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Plan approved Customer Care answers",
-        detail: "People retain approval, and the Customer Care Worker itself remains planned."
+        label: "Approved answers, with people still in control",
+        detail: "People retain approval over pricing, contracts, and exceptions."
       },
       {
         value: "advanced_operations",
-        label: "Define approvals for a future workflow",
-        detail: "Review planned responsibilities while people retain approval over commitments."
+        label: "Defined approvals across a connected workflow",
+        detail: "People retain approval over commitments, refunds, and contract changes."
       }
     ]
   },
@@ -148,13 +148,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "We want future Customer Care capability",
-        detail: "This need maps to a planned Worker that is not currently available."
+        label: "We want dedicated Customer Care capability",
+        detail: "This need maps to the AI Customer Care Representative, included in Pro."
       },
       {
         value: "advanced_operations",
-        label: "We are planning broader future operations",
-        detail: "Our requirements map to planned follow-up, office, dispatcher, or Customer Care Workers."
+        label: "We're coordinating broader operations",
+        detail: "Our requirements map to the Follow-Up, Office Manager, Dispatcher, and Customer Care Workers together."
       }
     ]
   },
@@ -169,13 +169,13 @@ const QUESTIONS: Question[] = [
       },
       {
         value: "pro",
-        label: "Future Customer Care rules",
-        detail: "We can define planned answers, intake, and handoff preferences for a later release."
+        label: "Customer Care rules",
+        detail: "We can define approved answers, intake, and handoff preferences."
       },
       {
         value: "advanced_operations",
-        label: "A future process we can scope",
-        detail: "We can discuss planned responsibilities and approvals without treating them as currently operational."
+        label: "A process we can scope together",
+        detail: "We can discuss responsibilities and approvals for the complete five-Worker team."
       }
     ]
   }
@@ -239,7 +239,7 @@ export default function GetStartedPage() {
                 Find the right package for your business.
               </h1>
               <p className="mt-4 text-base leading-7 text-[#b8afa2]">
-                Answer 7 quick questions to review the current managed Standard offer or register interest in the future Pro roster. Pro is not currently available for general purchase.
+                Answer 7 quick questions to find the right package — Standard&apos;s two-Worker front desk or Pro&apos;s complete five-Worker team.
               </p>
             </>
           ) : (
@@ -442,7 +442,11 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
                 {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly}
               </p>
               <p className="text-xs text-[#b8afa2]">
-                {plan.commercialStatus === "managed_release" ? `${plan.setup} one-time` : plan.setup}
+                {plan.commercialStatus === "managed_release"
+                  ? `${plan.setup} one-time`
+                  : plan.commercialStatus === "not_for_general_purchase"
+                    ? `${plan.setup}, confirmed during your consultation`
+                    : plan.setup}
               </p>
             </div>
           </div>
@@ -450,9 +454,9 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
         </div>
 
         <div className="bg-[#f6f0e6] px-6 py-5">
-          <PackageAvailabilitySummary plan={plan} compact />
+          <PackageWorkerSummary plan={plan} compact />
           <p className="mb-4 mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">
-            Current offer and roster boundaries
+            What&apos;s included
           </p>
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {plan.features.map((feature) => (
@@ -484,7 +488,7 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
       <div className="flex flex-wrap gap-3">
         <Button asChild className="bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
           <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : `/contact?interest=${plan.slug}`}>
-            {plan.selfServe ? `Review Current ${plan.name} Offer` : plan.slug === "pro" ? "Register Interest in Pro" : `Talk to Us About ${plan.name}`}
+            {plan.selfServe ? `Get Started with ${plan.name}` : plan.slug === "pro" ? "Talk to Sales About Pro" : `Contact Sales About ${plan.name}`}
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </Button>

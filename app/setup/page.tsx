@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { PublicPage } from "@/components/public-shell";
-import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
+import { PackageWorkerSummary } from "@/components/package-worker-summary";
 import { Button } from "@/components/ui/button";
 import { getPricingPlan, pricingPlans, type PlanSlug } from "@/lib/site-data";
 
@@ -38,10 +38,10 @@ export default async function SetupPage({
           </h1>
           <p className="mt-4 text-base leading-7 text-[#b8afa2]">
             {planData.selfServe
-              ? "This is the current managed AI Receptionist offer. Customer Care remains planned. Payment comes only after you review the same availability disclosure again."
+              ? "This is your Standard front-desk and customer-care package. Payment comes only after you review the setup summary below."
               : planData.slug === "pro"
-                ? "Pro preserves the five-Worker package roster, but it is not currently available for general purchase. Registering interest does not create an account or charge you."
-                : "Enterprise setups vary by location and routing needs, so we scope availability and activation before anything is charged."}
+                ? "Pro starts with a conversation with our team so we can scope your complete five-Worker setup. Reaching out does not create an account or charge you."
+                : "Enterprise setups vary by location and routing needs, so we scope the engagement and activation before anything is charged."}
           </p>
         </div>
       </div>
@@ -60,7 +60,11 @@ export default async function SetupPage({
                     {planData.monthlyPrefix ? `${planData.monthlyPrefix} ` : ""}{planData.monthly}
                   </p>
                   <p className="text-xs text-[#b8afa2]">
-                    {planData.commercialStatus === "managed_release" ? `${planData.setup} one-time` : planData.setup}
+                    {planData.commercialStatus === "managed_release"
+                      ? `${planData.setup} one-time`
+                      : planData.commercialStatus === "not_for_general_purchase"
+                        ? `${planData.setup}, confirmed during your consultation`
+                        : planData.setup}
                   </p>
                 </div>
               </div>
@@ -68,8 +72,8 @@ export default async function SetupPage({
             </div>
 
             <div className="bg-[#f6f0e6] px-6 py-5">
-              <PackageAvailabilitySummary plan={planData} compact />
-              <p className="mb-4 mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">Current offer and roster boundaries</p>
+              <PackageWorkerSummary plan={planData} compact />
+              <p className="mb-4 mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">What&apos;s included</p>
               <ul className="grid gap-2.5 sm:grid-cols-2">
                 {planData.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2 text-sm text-[#2a241d]">
@@ -119,7 +123,7 @@ export default async function SetupPage({
             ) : (
               <Button asChild className="bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
                 <Link href={`/contact?interest=${planData.slug}`}>
-                  {planData.slug === "pro" ? "Register Interest in Pro" : "Talk to Us"}
+                  {planData.slug === "pro" ? "Talk to Sales About Pro" : "Contact Sales"}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>

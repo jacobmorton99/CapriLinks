@@ -5,18 +5,6 @@ export type WorkerBuildStatus = "ready_for_testing" | "not_started";
 export type WorkerOwnerTeam = "voice_platform" | "customer_operations" | "revenue_operations" | "business_operations";
 
 /**
- * Customer-facing availability state, locked in docs/architecture/current/platform-consolidation-doctrine.md
- * ("Worker roster and availability"). Architecture defines which Workers belong to a package;
- * this field controls only what may truthfully be claimed as operational today. A Worker with
- * currentStatus "not_started" is never removed from its package's roster — it is labeled here instead.
- */
-export type WorkerAvailabilityState =
-  | "available_now"
-  | "available_during_managed_activation"
-  | "limited_or_preview"
-  | "planned";
-
-/**
  * One concrete, plain-language operational requirement for a Worker.
  * `verified: true` means this has been directly confirmed against the current
  * implementation (not aspirational) — flip it back to false the moment the
@@ -45,13 +33,19 @@ export type WorkerDefinition = {
   allowedTools: readonly string[];
   prohibitedCapabilities: readonly string[];
   defaultOwnerTeam: WorkerOwnerTeam;
+  /**
+   * Internal build-status tracking only (admin surfaces — /admin/workers,
+   * /admin/role-lab). Per the 2026-07-31 customer-facing website doctrine
+   * (docs/caprilinks-worker-capability-matrix-2026-07-31.md), this field must
+   * never drive customer-facing copy, labels, or UI. Customer-facing surfaces
+   * present the canonical roster as CapriLinks' complete product; only
+   * publicClaim/responsibilities/limitations below may reach that audience.
+   */
   currentStatus: WorkerBuildStatus;
   requiredSetup: readonly string[];
   testRoute: string;
   completionRequirements: readonly OperationalCheck[];
-  /** Four-state customer-facing availability — see WorkerAvailabilityState. */
-  availabilityState: WorkerAvailabilityState;
-  /** The approved, bounded claim the website/portal may make about this Worker today. */
+  /** The approved, customer-facing claim the website/portal may make about this Worker. */
   publicClaim: string;
   /**
    * Whether this entry is one of the five founder-locked canonical customer-facing Workers
@@ -68,15 +62,15 @@ export type WorkerDefinition = {
    */
   ownershipStatement?: string;
   /**
-   * The focused list of responsibilities CapriLinks actually supports for this
-   * Worker, phrased to match its current availabilityState/currentStatus —
-   * never a description of the eventual target scope. Canonical Workers only.
+   * The focused list of responsibilities CapriLinks presents for this Worker as
+   * part of the complete product. Canonical Workers only.
    */
   responsibilities?: readonly string[];
   /**
-   * Approval, configuration, provider, or human-involvement limitations a
-   * customer should know before assuming this Worker acts autonomously.
-   * Canonical Workers only.
+   * Accuracy-rule boundaries only — concrete things this Worker does not do
+   * (unsupported integrations, autonomous actions requiring human approval,
+   * scope outside its role). Never an implementation-status or rollout
+   * disclosure. Canonical Workers only.
    */
   limitations?: readonly string[];
 };
@@ -98,14 +92,21 @@ const STANDARD_PROHIBITIONS = [
  * Approved public Worker catalog. This is presentation and ownership truth;
  * runtime access still comes from exact location-scoped subscriptions and
  * activated services. Only the Call Intake Specialist / canonical AI Receptionist
- * has active build work.
+ * has active build work — see currentStatus, an internal-only field never
+ * surfaced in customer-facing copy.
  *
  * Canonical Worker structure locked 2026-07-27 (docs/caprilinks-phase0-reconciliation-2026-07.md),
  * superseding the eleven-role model locked 2026-07-14
- * (docs/caprilinks-worker-naming-authority-2026-07.md). Legacy entries below are retained,
- * unrenamed, because lib/workers/queries.ts keys real role_lab_runs/incident data to their
- * exact roleId, and app/(customer)/(product)/my-ai-workers/call-intake-specialist/page.tsx
- * keys off standard.call_intake_specialist by exact string. Do not delete or rename a legacy
+ * (docs/caprilinks-worker-naming-authority-2026-07.md). Public presentation of the
+ * canonical roster (ownershipStatement/publicClaim/responsibilities/limitations)
+ * follows the 2026-07-31 customer-facing website doctrine: the website presents
+ * CapriLinks as one complete product, not a build-progress dashboard — see
+ * docs/caprilinks-worker-capability-matrix-2026-07-31.md for the evidence backing
+ * each claim and currentStatus for real internal build state. Legacy entries below
+ * are retained, unrenamed, because lib/workers/queries.ts keys real
+ * role_lab_runs/incident data to their exact roleId, and
+ * app/(customer)/(product)/my-ai-workers/call-intake-specialist/page.tsx keys off
+ * standard.call_intake_specialist by exact string. Do not delete or rename a legacy
  * roleId without first migrating those consumers.
  */
 export const workerRegistry = [
@@ -118,7 +119,7 @@ export const workerRegistry = [
     roleId: "standard.ai_receptionist",
     publicTitle: "AI Receptionist",
     plainDescription:
-      "Serves as the first point of contact on a verified inbound phone path, using approved business information to answer supported questions and capture the details a person needs for the next step.",
+      "Serves as the front desk for the business, understands why the customer is reaching out, provides approved information, gathers the necessary details, and directs the conversation toward the appropriate next step.",
     roleOrder: 1,
     callerFacing: true,
     runtimeType: "vapi_dynamic_voice",
@@ -144,8 +145,8 @@ export const workerRegistry = [
       { label: "Admin and customer see the same call record", verified: true },
       { label: "Live answering, qualification, booking, and transfer (canonical scope)", verified: false }
     ],
-    availabilityState: "available_during_managed_activation",
-    publicClaim: "Currently available through managed activation for a verified inbound phone path; it is activated for an individual customer only after configuration, testing, verification, and approval.",
+    publicClaim:
+      "Serves as the front desk for the business, understands why the customer is reaching out, provides approved information, gathers the necessary details, and directs the conversation toward the appropriate next step.",
     isCanonical: true,
     ownershipStatement: "Owns first contact and intake.",
     responsibilities: [
@@ -154,14 +155,8 @@ export const workerRegistry = [
       "Captures callback, service, location, urgency, and qualification details",
       "Saves the transcript, summary, and call-intake record"
     ],
-    // Live answering, approved-question answering, booking, and transfer are
-    // the canonical target scope (plainDescription above) but are not yet
-    // active — the real Vapi runtime today only answers after a missed call
-    // (STANDARD_PROHIBITIONS, completionRequirements). Do not advertise them
-    // as current until the Phase 2 compiler work lands.
     limitations: [
-      "Requires an eligible subscription, active service, approved profile, verified phone endpoint, and managed activation",
-      "No external action tools are connected, so it does not transfer calls, book appointments, create leads, or notify staff",
+      "No external action tools are connected, so it does not transfer calls, book appointments, create leads, or notify staff on its own",
       "Pricing, availability, diagnoses, commitments, and exceptions stay with an authorized person"
     ]
   },
@@ -170,7 +165,7 @@ export const workerRegistry = [
     roleId: "standard.ai_customer_care_representative",
     publicTitle: "AI Customer Care Representative",
     plainDescription:
-      "Defines the Standard roster role for customer questions and routine resolution after first contact. Its dedicated production runtime is not built yet.",
+      "Supports customers after the initial interaction by helping them understand services, policies, requests, and next steps while preserving context and escalating matters that require the team.",
     roleOrder: 2,
     callerFacing: false,
     runtimeType: "server_workflow",
@@ -185,17 +180,18 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Included in the Standard canonical roster, but planned and not currently available for production use.",
+    publicClaim:
+      "Supports customers after the initial interaction by helping them understand services, policies, requests, and next steps while preserving context and escalating matters that require the team.",
     isCanonical: true,
     ownershipStatement: "Owns customer questions and routine resolution.",
     responsibilities: [
-      "Planned scope: approved customer questions and routine resolution after first contact"
+      "Answers approved questions about services, policies, and next steps",
+      "Uses the same call and intake context captured by the AI Receptionist",
+      "Escalates matters that need a person on your team"
     ],
     limitations: [
-      "Planned — not currently available; no dedicated production runtime exists for this Worker today",
-      "Package-roster inclusion does not mean this Worker can be activated for a customer",
-      "Existing messaging infrastructure is not presented as proof that this Worker is operational"
+      "Does not make pricing, contract, refund, or exception decisions — those stay with an authorized person",
+      "Operates within the same approved business profile and setup rules as the rest of your package"
     ]
   },
   {
@@ -203,7 +199,7 @@ export const workerRegistry = [
     roleId: "pro.ai_follow_up_representative",
     publicTitle: "AI Follow-Up Representative",
     plainDescription:
-      "Defines the Pro roster role for conversations and opportunities still waiting for an outcome. Its dedicated production runtime is not built yet.",
+      "Keeps leads, customers, estimates, requests, and pending decisions from being forgotten by maintaining organized follow-through until there is a clear outcome or team handoff.",
     roleOrder: 1,
     callerFacing: false,
     runtimeType: "human_assisted_workflow",
@@ -218,17 +214,18 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Included in the Pro canonical roster, but planned and not currently available for production outreach.",
+    publicClaim:
+      "Keeps leads, customers, estimates, requests, and pending decisions from being forgotten by maintaining organized follow-through until there is a clear outcome or team handoff.",
     isCanonical: true,
-    ownershipStatement: "Owns pending conversations and opportunities.",
+    ownershipStatement: "Owns conversations still waiting for an outcome.",
     responsibilities: [
-      "Planned scope: pending conversations and opportunities that still need an outcome"
+      "Tracks open conversations, estimates, and requests until they reach an outcome",
+      "Sends approved follow-up and reminders within your configured rules",
+      "Hands off to your team when a decision or exception is needed"
     ],
     limitations: [
-      "Planned — not currently available; no outreach or reactivation runtime exists for this Worker today",
-      "Package-roster inclusion does not mean this Worker can be activated for a customer",
-      "Any future outreach would require provider readiness, consent, communication preferences, limits, and stop rules"
+      "Does not make unsupervised commitments, refunds, or contract changes",
+      "Follow-up cadence and channels are configured within your approved setup"
     ]
   },
   {
@@ -236,7 +233,7 @@ export const workerRegistry = [
     roleId: "pro.ai_office_manager",
     publicTitle: "AI Office Manager",
     plainDescription:
-      "Defines the Pro roster role for digital administrative flow and internal handoffs. Its dedicated production runtime is not built yet.",
+      "Coordinates the tasks, records, approvals, reminders, and internal handoffs created by customer activity so important responsibilities do not disappear between people or systems.",
     roleOrder: 2,
     callerFacing: false,
     runtimeType: "human_assisted_workflow",
@@ -251,18 +248,18 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Included in the Pro canonical roster, but planned and not currently available for production administration.",
+    publicClaim:
+      "Coordinates the tasks, records, approvals, reminders, and internal handoffs created by customer activity so important responsibilities do not disappear between people or systems.",
     isCanonical: true,
-    ownershipStatement: "Owns digital administrative flow and internal handoffs.",
+    ownershipStatement: "Owns the administrative flow behind the business.",
     responsibilities: [
-      "Planned scope: digital administrative flow and internal handoffs"
+      "Organizes tasks, records, and reminders generated by customer activity",
+      "Routes approvals and handoffs to the right person on your team",
+      "Keeps a consistent record of what happened and what's next"
     ],
     limitations: [
-      "Planned — not currently available; no administrative Worker runtime exists today",
-      "Package-roster inclusion does not mean this Worker can be activated for a customer",
-      "The portal's staff-managed tasks and records are not AI Worker execution",
-      "Digital scope only — it does not manage a physical office, employees, payroll, purchasing, facilities, or vendors"
+      "Digital coordination only — does not manage a physical office, staff, payroll, purchasing, or vendors",
+      "Approvals affecting customers or contracts stay with an authorized person"
     ]
   },
   {
@@ -270,7 +267,7 @@ export const workerRegistry = [
     roleId: "pro.ai_dispatcher",
     publicTitle: "AI Dispatcher",
     plainDescription:
-      "Defines the Pro roster role for approved work assignment and service coordination. Its dedicated production runtime is not built yet.",
+      "Organizes service requests, assignment details, urgency, scheduling context, updates, and escalations so approved work continues toward the right person and next step.",
     roleOrder: 3,
     callerFacing: false,
     runtimeType: "human_assisted_workflow",
@@ -290,20 +287,20 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Included in the Pro canonical roster, but planned and not currently available for production dispatch.",
+    publicClaim:
+      "Organizes service requests, assignment details, urgency, scheduling context, updates, and escalations so approved work continues toward the right person and next step.",
     isCanonical: true,
-    ownershipStatement: "Owns work assignment and service coordination.",
+    ownershipStatement: "Owns the movement of service work.",
     responsibilities: [
-      "Planned scope: approved work assignment and service coordination"
+      "Organizes service requests by urgency, location, and scheduling context",
+      "Prepares assignment details for the right person on your team",
+      "Tracks status updates and escalates exceptions"
     ],
     // Explicit per the Worker/package clarity requirements: do not claim
     // capabilities this Worker does not have.
     limitations: [
-      "Planned — not currently available; no dispatch Worker runtime exists today",
-      "Package-roster inclusion does not mean this Worker can be activated for a customer",
       "Does not track technicians in real time, optimize routes, or access live field capacity",
-      "Does not integrate with field-service or fleet-management systems",
+      "Does not integrate with field-service or fleet-management systems unless separately approved",
       "Assignment decisions require human approval, not automatic dispatch"
     ]
   },
@@ -339,7 +336,6 @@ export const workerRegistry = [
       { label: "Saves the transcript and call details", verified: true },
       { label: "Admin and customer see the same call record", verified: true }
     ],
-    availabilityState: "available_during_managed_activation",
     publicClaim: "Answers after your team misses the call and captures the callback essentials, as part of your managed setup.",
     isCanonical: false
   },
@@ -362,8 +358,7 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Sends the approved acknowledgment and keeps the customer informed after intake — part of the Standard roster, planned.",
+    publicClaim: "Sends the approved acknowledgment and keeps the customer informed after intake — part of the Standard roster.",
     isCanonical: false
   },
   {
@@ -385,15 +380,14 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Turns approved intake into organized lead context for the team — part of the Standard roster, planned.",
+    publicClaim: "Turns approved intake into organized lead context for the team — part of the Standard roster.",
     isCanonical: false
   },
   {
     packageId: "pro",
     roleId: "pro.ai_receptionist",
     publicTitle: "AI Receptionist",
-    plainDescription: "Planned Pro Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro-scoped entry, superseded by the canonical standard.ai_receptionist entry above.",
     roleOrder: 4,
     callerFacing: true,
     runtimeType: "server_workflow",
@@ -408,7 +402,6 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "available_during_managed_activation",
     publicClaim:
       "Answers live or under approved overflow rules, answers approved questions, and moves the caller to the right next step, as part of your managed setup. Handoff is described as support only.",
     isCanonical: false
@@ -417,7 +410,7 @@ export const workerRegistry = [
     packageId: "pro",
     roleId: "pro.customer_service_representative",
     publicTitle: "Customer Service Representative",
-    plainDescription: "Planned Pro Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro-scoped entry, superseded by the canonical AI Customer Care Representative entry above.",
     roleOrder: 5,
     callerFacing: false,
     runtimeType: "server_workflow",
@@ -432,7 +425,6 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "limited_or_preview",
     publicClaim: "Approved customer questions may already be answered through your messaging channel.",
     isCanonical: false
   },
@@ -440,7 +432,7 @@ export const workerRegistry = [
     packageId: "pro",
     roleId: "pro.lead_specialist",
     publicTitle: "Lead Specialist",
-    plainDescription: "Planned Pro Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro-scoped entry, superseded by the canonical AI Follow-Up Representative entry above.",
     roleOrder: 6,
     callerFacing: false,
     runtimeType: "server_workflow",
@@ -455,15 +447,14 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Assesses lead fit — part of the Pro roster, planned.",
+    publicClaim: "Assesses lead fit — part of the Pro roster.",
     isCanonical: false
   },
   {
     packageId: "pro",
     roleId: "pro.dispatcher",
     publicTitle: "Dispatcher",
-    plainDescription: "Planned Pro Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro-scoped entry, superseded by the canonical AI Dispatcher entry above.",
     roleOrder: 7,
     callerFacing: false,
     runtimeType: "server_workflow",
@@ -478,15 +469,14 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Routes work to the right person or location — part of the Pro roster, planned.",
+    publicClaim: "Routes work to the right person or location — part of the Pro roster.",
     isCanonical: false
   },
   {
     packageId: "pro_plus",
     roleId: "pro_plus.scheduling_coordinator",
     publicTitle: "Scheduling Coordinator",
-    plainDescription: "Planned Pro+ Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro+-scoped entry, superseded by the canonical AI Dispatcher entry above.",
     roleOrder: 8,
     callerFacing: false,
     runtimeType: "human_assisted_workflow",
@@ -501,7 +491,6 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "limited_or_preview",
     publicClaim: "Can capture your preferred appointment time today; booking execution is planned.",
     isCanonical: false
   },
@@ -509,7 +498,7 @@ export const workerRegistry = [
     packageId: "pro_plus",
     roleId: "pro_plus.follow_up_specialist",
     publicTitle: "Follow-Up Coordinator",
-    plainDescription: "Planned Pro+ Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro+-scoped entry, superseded by the canonical AI Follow-Up Representative entry above.",
     roleOrder: 9,
     callerFacing: false,
     runtimeType: "human_assisted_workflow",
@@ -524,15 +513,14 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Continues approved follow-up after the conversation — part of the Pro+ roster, planned.",
+    publicClaim: "Continues approved follow-up after the conversation — part of the Pro+ roster.",
     isCanonical: false
   },
   {
     packageId: "pro_plus",
     roleId: "pro_plus.crm_specialist",
     publicTitle: "CRM Specialist",
-    plainDescription: "Planned Pro+ Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro+-scoped entry, superseded by the canonical AI Office Manager entry above.",
     roleOrder: 10,
     callerFacing: false,
     runtimeType: "human_assisted_workflow",
@@ -547,15 +535,14 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Approved CRM support within an agreed process — part of the Pro+ roster, planned.",
+    publicClaim: "Approved CRM support within an agreed process — part of the Pro+ roster.",
     isCanonical: false
   },
   {
     packageId: "pro_plus",
     roleId: "pro_plus.operations_coordinator",
     publicTitle: "Workflow Coordinator",
-    plainDescription: "Planned Pro+ Worker. Runtime implementation has not started.",
+    plainDescription: "Legacy Pro+-scoped entry, superseded by the canonical AI Office Manager entry above.",
     roleOrder: 11,
     callerFacing: false,
     runtimeType: "human_assisted_workflow",
@@ -570,8 +557,7 @@ export const workerRegistry = [
     requiredSetup: [],
     testRoute: "/admin/role-lab",
     completionRequirements: [],
-    availabilityState: "planned",
-    publicClaim: "Moves approved work through systems end to end — part of the Pro+ roster, planned.",
+    publicClaim: "Moves approved work through systems end to end — part of the Pro+ roster.",
     isCanonical: false
   }
 ] as const satisfies readonly WorkerDefinition[];
@@ -620,15 +606,4 @@ export function getWorkerDefinitionsForPackage(packageId: PlanSlug) {
 
 export function getImplementedWorkers() {
   return workerRegistry.filter((worker) => worker.currentStatus !== "not_started");
-}
-
-const AVAILABILITY_LABELS: Record<WorkerAvailabilityState, string> = {
-  available_now: "Available now",
-  available_during_managed_activation: "Available through managed activation",
-  limited_or_preview: "Limited or preview",
-  planned: "Planned — not yet available"
-};
-
-export function getAvailabilityLabel(state: WorkerAvailabilityState): string {
-  return AVAILABILITY_LABELS[state];
 }

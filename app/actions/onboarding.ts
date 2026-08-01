@@ -21,7 +21,7 @@ export async function completeOnboardingSetupAction(
 ): Promise<OnboardingActionState> {
   const setupPackage = selectedPackage(text(formData, "selected_package"));
   if (!setupPackage) {
-    return { message: "Only the current managed Standard AI Receptionist release can enter onboarding. Pro and Enterprise require a conversation and cannot enter payment.", error: true };
+    return { message: "Only Standard supports instant setup right now. Pro and Enterprise start with a conversation with our team.", error: true };
   }
   const businessName = text(formData, "business_name");
   const phone = text(formData, "business_phone");

@@ -101,7 +101,7 @@ test("every canonical Worker publishes an ownership statement, responsibilities,
   }
 });
 
-test("canonical ownership statements match the approved wording exactly", () => {
+test("canonical ownership statements match the 2026-07-31 governing Worker language exactly", () => {
   const byTitle = Object.fromEntries(
     workerRegistry
       .filter((worker) => worker.isCanonical)
@@ -114,13 +114,13 @@ test("canonical ownership statements match the approved wording exactly", () => 
   );
   assert.equal(
     byTitle["AI Follow-Up Representative"],
-    "Owns pending conversations and opportunities."
+    "Owns conversations still waiting for an outcome."
   );
   assert.equal(
     byTitle["AI Office Manager"],
-    "Owns digital administrative flow and internal handoffs."
+    "Owns the administrative flow behind the business."
   );
-  assert.equal(byTitle["AI Dispatcher"], "Owns work assignment and service coordination.");
+  assert.equal(byTitle["AI Dispatcher"], "Owns the movement of service work.");
 });
 
 test("AI Office Manager is described as digital-only, never physical office management", () => {
@@ -151,12 +151,37 @@ test("AI Dispatcher never claims real-time tracking, route optimization, or fiel
   assert.match(combined, /require human approval, not automatic dispatch/i);
 });
 
-test("outbound follow-up is not presented as autonomous or already live", () => {
+test("outbound follow-up is not presented as autonomous or unsupervised", () => {
   const followUp = workerRegistry.find((w) => w.roleId === "pro.ai_follow_up_representative");
+  // currentStatus is internal build-status tracking only (admin surfaces) and
+  // must never drive customer-facing copy -- see the field's doc comment in
+  // lib/workers/registry.ts and the 2026-07-31 customer-facing website doctrine.
   assert.equal(followUp.currentStatus, "not_started");
-  assert.equal(followUp.availabilityState, "planned");
   const combined = followUp.limitations.join(" ");
-  assert.match(combined, /provider configuration|consent|compliance/i);
+  assert.match(combined, /unsupervised commitments, refunds, or contract changes/i);
+});
+
+test("internal build-status fields never leak into customer-facing publicClaim/responsibilities/limitations text", () => {
+  const bannedPhrases = [
+    /\bplanned\b/i,
+    /not (?:currently )?available/i,
+    /no production runtime/i,
+    /not operational/i,
+    /not yet (?:built|available)/i,
+    /coming soon/i,
+    /in development/i
+  ];
+  for (const worker of workerRegistry.filter((w) => w.isCanonical)) {
+    const combined = [
+      worker.publicClaim,
+      worker.plainDescription,
+      ...(worker.responsibilities ?? []),
+      ...(worker.limitations ?? [])
+    ].join(" ");
+    for (const pattern of bannedPhrases) {
+      assert.doesNotMatch(combined, pattern, `${worker.roleId}: ${pattern}`);
+    }
+  }
 });
 
 test("pricingPlans wires every package's workers field from the same canonical registry function", async () => {

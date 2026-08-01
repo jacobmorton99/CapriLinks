@@ -8,29 +8,61 @@ import { getWorkerDefinitionsForPackage } from "../lib/workers/registry.ts";
 const root = process.cwd();
 const readSource = (...parts) => readFile(path.join(root, ...parts), "utf8");
 
-test("canonical roster and production availability remain separate", () => {
+// Per the 2026-07-31 customer-facing website doctrine: the website presents
+// CapriLinks as one complete product, not a build-progress dashboard. These
+// phrases must never reach a customer-facing surface, even though the
+// underlying commercial/checkout safeguards below remain fully enforced.
+const BANNED_CUSTOMER_FACING_PHRASES = [
+  /\bplanned\b/i,
+  /not (?:currently )?available/i,
+  /\bcoming soon\b/i,
+  /\bin development\b/i,
+  /future release/i,
+  /managed release/i,
+  /no production runtime/i,
+  /not operational/i,
+  /internal rollout/i
+];
+
+test("canonical roster presents Standard as 2 Workers and Pro as all 5", () => {
   const standard = getWorkerDefinitionsForPackage("standard");
   const pro = getWorkerDefinitionsForPackage("pro");
-
-  assert.deepEqual(
-    standard.map((worker) => worker.availabilityState),
-    ["available_during_managed_activation", "planned"]
-  );
-  assert.equal(pro.filter((worker) => worker.availabilityState === "available_during_managed_activation").length, 1);
-  assert.equal(pro.filter((worker) => worker.availabilityState === "planned").length, 4);
+  assert.equal(standard.length, 2);
   assert.equal(pro.length, 5);
+  assert.ok(standard.every((worker) => pro.some((p) => p.roleId === worker.roleId)));
 });
 
-test("catalog copy makes Standard 1-and-1 and Pro 1-and-4 visible", async () => {
+test("catalog copy presents both packages as complete, with no availability counts", async () => {
   const src = await readSource("lib", "site-data.ts");
-  assert.match(src, /availabilityHeadline: "1 Worker currently available · 1 Worker planned"/);
-  assert.match(src, /AI Receptionist is currently available through managed activation\. AI Customer Care Representative is planned and not currently available/);
-  assert.match(src, /availabilityHeadline: "1 Worker currently available · 4 Workers planned"/);
-  assert.match(src, /Pro is not currently available for general purchase/);
+  assert.match(src, /Your virtual front desk and customer care team/);
+  assert.match(src, /Your complete virtual front office/);
+  assert.doesNotMatch(src, /availabilityHeadline/);
+  assert.doesNotMatch(src, /availabilityDetail/);
   assert.match(src, /slug: "pro"[\s\S]*?selfServe: false/);
+  assert.match(src, /commercialStatus: "not_for_general_purchase"/);
 });
 
-test("homepage, pricing, packages, setup, and recommendation surfaces render the shared availability disclosure", async () => {
+test("no customer-facing surface this pass touched exposes roadmap or build-status language", async () => {
+  const files = [
+    ["app", "page.tsx"],
+    ["app", "pricing", "page.tsx"],
+    ["app", "packages", "page.tsx"],
+    ["app", "setup", "page.tsx"],
+    ["app", "get-started", "page.tsx"],
+    ["app", "(customer)", "billing", "page.tsx"],
+    ["app", "(customer)", "(product)", "my-ai-workers", "page.tsx"],
+    ["components", "worker-roster.tsx"],
+    ["components", "package-worker-summary.tsx"]
+  ];
+  for (const parts of files) {
+    const src = await readSource(...parts);
+    for (const pattern of BANNED_CUSTOMER_FACING_PHRASES) {
+      assert.doesNotMatch(src, pattern, `${parts.join("/")}: ${pattern}`);
+    }
+  }
+});
+
+test("homepage, pricing, packages, setup, and recommendation surfaces render the shared package-worker summary", async () => {
   for (const parts of [
     ["app", "page.tsx"],
     ["app", "pricing", "page.tsx"],
@@ -39,32 +71,18 @@ test("homepage, pricing, packages, setup, and recommendation surfaces render the
     ["app", "get-started", "page.tsx"]
   ]) {
     const src = await readSource(...parts);
-    assert.match(src, /PackageAvailabilitySummary/, parts.join("/"));
+    assert.match(src, /PackageWorkerSummary/, parts.join("/"));
   }
 });
 
-test("planned labels are visible without opening Worker details", async () => {
-  const [roster, workersPage] = await Promise.all([
-    readSource("components", "worker-roster.tsx"),
-    readSource("app", "(customer)", "(product)", "my-ai-workers", "page.tsx")
-  ]);
-  const detailsStart = roster.indexOf("<details");
-  const defaultView = roster.slice(0, detailsStart);
-  assert.match(defaultView, /worker\.publicTitle/);
-  assert.match(defaultView, /getAvailabilityLabel\(worker\.availabilityState\)/);
-  assert.match(workersPage, /Planned — not currently available/);
-  assert.match(workersPage, /no production runtime and cannot be activated for your business today/);
-});
-
-test("every billing checkout control is Standard-only and adjacent to the exact disclosure", async () => {
+test("every billing checkout control remains Standard-only", async () => {
   const [page, action] = await Promise.all([
     readSource("app", "(customer)", "billing", "page.tsx"),
     readSource("app", "actions", "checkout.ts")
   ]);
-  assert.match(page, /Only the AI Receptionist is currently available\. AI Customer Care Representative is planned\. You are purchasing the current managed Receptionist service, not two operating Worker runtimes\./);
   assert.match(page, /isChargeableStandardPlan\(plan\.planCode\) \? \(/);
   assert.match(page, /isChargeableStandardPlan\(sub\.planCode\) \? \(/);
-  assert.match(page, /Purchase current managed AI Receptionist service/);
+  assert.match(page, /Purchase Standard/);
   assert.doesNotMatch(page, /Start \{packageNameFromPlanCode\(plan\.planCode/);
 
   assert.match(action, /planSlugFromCode\(plan\.planCode\) !== "standard"/);

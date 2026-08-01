@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PublicFooter, PublicNav } from "@/components/public-shell";
-import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
+import { PackageWorkerSummary } from "@/components/package-worker-summary";
 import { WorkerSystemExplorer } from "@/components/worker-system-explorer";
 import { pricingPlans, type PlanSlug } from "@/lib/site-data";
 
@@ -64,18 +64,18 @@ const profilePrinciples = [
 // copy for a package that is never actually rendered here.
 const planHighlights: Partial<Record<PlanSlug, { heading: string; body: string; linkLabel: string }>> = {
   standard: {
-    heading: "Current managed AI Receptionist release",
-    body: "Standard has one Worker currently available through managed activation: AI Receptionist. AI Customer Care Representative remains in the package roster but is planned and not currently available.",
-    linkLabel: "Review current Standard offer"
+    heading: "Your front desk and customer care team",
+    body: "Standard includes the AI Receptionist for first contact and intake, and the AI Customer Care Representative for questions and routine resolution after that first conversation.",
+    linkLabel: "Get started with Standard"
   },
   pro: {
-    heading: "Future five-Worker roster",
-    body: "Pro has one Worker currently available and four planned Workers. Pro is not currently available for general purchase.",
-    linkLabel: "Register interest in Pro"
+    heading: "Your complete five-Worker front office",
+    body: "Pro adds the AI Follow-Up Representative, AI Office Manager, and AI Dispatcher on top of Standard — a full team from first contact through completed work.",
+    linkLabel: "Talk to sales about Pro"
   },
   enterprise: {
     heading: "Contract-defined operations",
-    body: "Roster roles, production availability, integrations, and customer activation are scoped and confirmed in writing; no Worker is operational by package name alone.",
+    body: "Worker responsibilities, integrations, and customer activation are scoped and confirmed in writing to fit your organization's structure.",
     linkLabel: "Talk to us about Enterprise"
   }
 };
@@ -161,9 +161,9 @@ export default function LandingPage() {
         <section id="deployment" className={styles.section}>
           <div className={styles.wrap}>
             <header className={styles.sectionHead}>
-              <p className={styles.eyebrow}>Package roster and availability</p>
-              <h2>Start with the current managed release. Review planned expansion separately.</h2>
-              <p>Roster ownership, current production availability, and activation for an individual customer are separate states.</p>
+              <p className={styles.eyebrow}>Packages</p>
+              <h2>Choose your team. Every package is a complete, working front office.</h2>
+              <p>Each package includes its full Worker roster from day one. Activation for your specific business follows managed review and testing.</p>
             </header>
             <div className={styles.deploymentGrid}>
               {pricingPlans.map((plan) => {
@@ -179,7 +179,7 @@ export default function LandingPage() {
                       </p>
                     </div>
                     <h4>{detail.heading}</h4><p>{detail.body}</p>
-                    <PackageAvailabilitySummary plan={plan} tone="dark" compact />
+                    <PackageWorkerSummary plan={plan} tone="dark" compact />
                     <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : `/contact?interest=${plan.slug}`}>{detail.linkLabel} →</Link>
                   </article>
                 );

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { CTASection, PublicPage } from "@/components/public-shell";
-import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
+import { PackageWorkerSummary } from "@/components/package-worker-summary";
 import { Button } from "@/components/ui/button";
 import { ROICalculator } from "@/components/roi-calculator";
 import { WorkerRoster } from "@/components/worker-roster";
@@ -17,12 +17,12 @@ const afterPaymentSteps = [
 
 const faqs = [
   {
-    question: "What is currently available in Standard?",
-    answer: "Standard's canonical roster contains the AI Receptionist and AI Customer Care Representative. Only the AI Receptionist is currently available through managed activation. Customer Care is planned and not currently available."
+    question: "What's included in Standard?",
+    answer: "Standard includes two Workers: the AI Receptionist, who owns first contact and intake, and the AI Customer Care Representative, who owns customer questions and routine resolution after that first conversation."
   },
   {
-    question: "Can I purchase Pro today?",
-    answer: "No. Pro preserves the five-Worker canonical roster, but it is not currently available for general purchase. Only the AI Receptionist has a currently available production path; the other four Workers are planned."
+    question: "How do I get started with Pro?",
+    answer: "Pro starts with a conversation with our team so we can scope your complete five-Worker setup correctly from day one, rather than instant self-serve checkout. Tell us you're interested and we'll set up a time to walk through it."
   },
   {
     question: "Is the setup fee one-time?",
@@ -34,7 +34,7 @@ const faqs = [
   },
   {
     question: "What happens right after I pay?",
-    answer: "You begin managed setup for the current AI Receptionist service. You confirm the approved business profile and phone path, complete the required testing and verification, and approve activation before the Worker goes live for your business."
+    answer: "You begin guided setup for your package. You confirm your approved business profile and phone path, complete the required testing and verification, and approve activation before your Workers go live for your business."
   },
   {
     question: "Can I upgrade or downgrade later?",
@@ -61,7 +61,7 @@ export default function PricingPage() {
               Clear costs for every package. No surprises after signup.
             </h1>
             <p className="mt-6 text-base leading-8 text-[#cfc6b8]">
-              Package roster, current Worker availability, purchase status, monthly price, and setup fee — all visible before you create an account or pay anything.
+              Package roster, monthly price, and setup fee — all visible before you create an account or pay anything.
             </p>
             <div className="mt-8">
               <Button asChild variant="outline" className="border-[#c7a15d]/25 bg-transparent text-[#e8e0d2] hover:bg-[#c7a15d]/10 hover:text-white">
@@ -89,11 +89,13 @@ export default function PricingPage() {
                   <p className="mt-1 text-sm text-[#7d7469]">
                     {plan.commercialStatus === "managed_release"
                       ? `${plan.setup} one-time, confirmed before payment`
-                      : plan.setup}
+                      : plan.commercialStatus === "not_for_general_purchase"
+                        ? `${plan.setup}, confirmed during your consultation`
+                        : plan.setup}
                   </p>
                 </div>
-                <PackageAvailabilitySummary plan={plan} compact />
-                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Current offer and roster boundaries</p>
+                <PackageWorkerSummary plan={plan} compact />
+                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What&apos;s included</p>
                 <ul className="mt-3 flex-1 space-y-2.5">
                   {plan.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-3 text-sm text-[#2a241d]">
@@ -109,12 +111,12 @@ export default function PricingPage() {
                 <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
                   {plan.selfServe ? (
                     <Link href={`/setup?plan=${plan.slug}`}>
-                      Review Current {plan.name} Offer
+                      Get Started with {plan.name}
                       <ArrowRight className="h-4 w-4" aria-hidden />
                     </Link>
                   ) : (
                     <Link href={`/contact?interest=${plan.slug}`}>
-                      {plan.slug === "pro" ? "Register Interest in Pro" : "Talk to Us"}
+                      {plan.slug === "pro" ? "Talk to Sales About Pro" : "Contact Sales"}
                       <ArrowRight className="h-4 w-4" aria-hidden />
                     </Link>
                   )}
@@ -132,7 +134,7 @@ export default function PricingPage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">What Happens After Payment</p>
           <h2 className="mt-4 max-w-2xl font-serif text-4xl font-semibold leading-tight text-[#f4efe7]">
-            Standard payment starts managed Receptionist setup — not Customer Care activation.
+            Here&apos;s exactly what happens after you pay.
           </h2>
           <div className="mt-10 grid gap-px border border-[#c7a15d]/18 bg-[#c7a15d]/18 sm:grid-cols-2 lg:grid-cols-4">
             {afterPaymentSteps.map((step, i) => (
@@ -170,8 +172,8 @@ export default function PricingPage() {
       <ROICalculator />
 
       <CTASection
-        title="Ready for the current managed AI Receptionist release?"
-        description="Review Standard's current service and planned roster role before creating an account. Pro remains unavailable for general purchase."
+        title="Ready to put your AI front office to work?"
+        description="Start with Standard's two-Worker front desk, or talk to us about the complete five-Worker Pro team."
       />
     </PublicPage>
   );

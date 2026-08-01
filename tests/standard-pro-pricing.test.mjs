@@ -74,13 +74,16 @@ test("pricingPlans marks only Standard self-serve and keeps Pro unavailable", as
   assert.match(enterprise, /selfServe: false/);
 });
 
-test("public pricing shows the current Standard amount and no purchasable Pro amount", async () => {
+test("public pricing shows the real Standard and Pro amounts, gated to different acquisition paths", async () => {
   const src = await readSource("lib", "site-data.ts");
   assert.match(src, /monthly: "\$599\/mo"/);
   assert.match(src, /setup: "\$299 setup"/);
-  assert.match(src, /monthly: "Not currently available"/);
-  assert.match(src, /setup: "General purchase unavailable"/);
-  assert.doesNotMatch(src, /monthly: "\$1,499\/mo"/);
+  assert.match(src, /monthly: "\$1,499\/mo"/);
+  assert.match(src, /setup: "\$799 setup"/);
+  // Pro's real price is shown (matching the migration's inactive-but-real
+  // ai_business_operations_monthly figures); selfServe: false is what keeps
+  // it off the instant-checkout path, not a hidden/placeholder price.
+  assert.match(src, /slug: "pro"[\s\S]*?selfServe: false/);
 });
 
 test("public package surfaces use the centralized product catalog", async () => {
@@ -120,30 +123,30 @@ test("public package surfaces do not repeat unsupported legacy capability claims
 
 // ─── CTA BEHAVIOR ─────────────────────────────────────────────────────────────
 
-test("packages page routes Standard to setup and Pro to interest", async () => {
+test("packages page routes Standard to setup and Pro to a sales conversation", async () => {
   const src = await readSource("app", "packages", "page.tsx");
   assert.match(src, /plan\.selfServe \? \(/);
   assert.match(src, /href=\{`\/setup\?plan=\$\{plan\.slug\}`\}/);
   assert.match(src, /href=\{`\/contact\?interest=\$\{plan\.slug\}`\}/);
-  assert.match(src, /Register Interest in Pro/);
+  assert.match(src, /Talk to Sales About Pro/);
 });
 
-test("pricing page routes Standard to setup and Pro to interest", async () => {
+test("pricing page routes Standard to setup and Pro to a sales conversation", async () => {
   const src = await readSource("app", "pricing", "page.tsx");
   assert.match(src, /plan\.selfServe \? \(/);
   assert.match(src, /href=\{`\/setup\?plan=\$\{plan\.slug\}`\}/);
   assert.match(src, /href=\{`\/contact\?interest=\$\{plan\.slug\}`\}/);
-  assert.match(src, /Register Interest in Pro/);
+  assert.match(src, /Talk to Sales About Pro/);
 });
 
-test("package-fit recommendation preserves Standard setup and Pro interest paths", async () => {
+test("package-fit recommendation preserves Standard setup and Pro sales-conversation paths", async () => {
   const src = await readSource("app", "get-started", "page.tsx");
   assert.match(src, /const plan = getPricingPlan\(recommendation\)/);
   assert.match(src, /href=\{plan\.selfServe \? `\/setup\?plan=\$\{plan\.slug\}` : `\/contact\?interest=\$\{plan\.slug\}`\}/);
   // Enterprise superseded Pro+ as the contact-gated tier 2026-07-27
   // (docs/caprilinks-phase0-reconciliation-2026-07.md §2); the CTA now names
   // whichever plan was recommended instead of hardcoding a retired name.
-  assert.match(src, /Register Interest in Pro/);
+  assert.match(src, /Talk to Sales About Pro/);
 });
 
 test("package-fit questionnaire exposes progress and native radio semantics", async () => {
@@ -172,13 +175,13 @@ test("pricing cancellation FAQ defers to support and governing terms", async () 
   assert.doesNotMatch(src, /from your billing page|setup fee is non-refundable/i);
 });
 
-test("setup page routes non-purchasable plans to an interest conversation", async () => {
+test("setup page routes non-self-serve plans to a sales conversation", async () => {
   const src = await readSource("app", "setup", "page.tsx");
   const ctaBlock = src.slice(src.indexOf('<div className="mt-6 flex flex-wrap gap-3">'));
   assert.match(ctaBlock, /planData\.selfServe \? \(/);
   assert.match(ctaBlock, /href=\{`\/signup\?plan=\$\{selectedPlan\}`\}/);
   assert.match(ctaBlock, /href=\{`\/contact\?interest=\$\{planData\.slug\}`\}/);
-  assert.match(ctaBlock, /Register Interest in Pro/);
+  assert.match(ctaBlock, /Talk to Sales About Pro/);
 });
 
 test("setup page 'what happens next' steps differ for the contact-gated plan", async () => {

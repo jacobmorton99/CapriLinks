@@ -1,7 +1,7 @@
 import { AlertCircle, CheckCircle2, Clock3, CreditCard, FileText, Package } from "lucide-react";
 
 import { beginCheckoutAction, resumeCheckoutAction } from "@/app/actions/checkout";
-import { PackageAvailabilitySummary } from "@/components/package-availability-summary";
+import { PackageWorkerSummary } from "@/components/package-worker-summary";
 import { PortalPageHeader } from "@/components/portal-page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -57,21 +57,17 @@ function PaymentAvailabilityDisclosure({ planCode }: { planCode: string | null |
   const publicPlan = slug ? getPricingPlan(slug) : undefined;
 
   if (!publicPlan) {
-    return <p className="mb-4 text-sm text-amber-700">This plan is not eligible for general checkout. Contact CapriLinks before any payment.</p>;
+    return <p className="mb-4 text-sm text-amber-700">Contact CapriLinks to complete this payment.</p>;
   }
 
   return (
     <div className="mb-4 space-y-3">
-      <PackageAvailabilitySummary plan={publicPlan} tone="portal" compact />
-      {slug === "standard" ? (
+      <PackageWorkerSummary plan={publicPlan} tone="portal" compact />
+      {slug !== "standard" ? (
         <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-medium leading-6 text-amber-900">
-          Only the AI Receptionist is currently available. AI Customer Care Representative is planned. You are purchasing the current managed Receptionist service, not two operating Worker runtimes.
+          This package uses a guided payment path. Contact CapriLinks to complete your purchase.
         </p>
-      ) : (
-        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-medium leading-6 text-amber-900">
-          Pro is not currently available for general purchase. This surface cannot start or resume Pro checkout.
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -147,9 +143,9 @@ export default async function BillingPage({
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Review complete</p>
                 <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start {selectedLabel} activation.</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
-                  Your setup is ready to start. Only the managed AI Receptionist service is currently purchasable; Customer Care remains planned.
+                  Your setup is ready to start.
                 </p>
-                {selectedPlanData ? <PackageAvailabilitySummary plan={selectedPlanData} tone="dark" compact /> : null}
+                {selectedPlanData ? <PackageWorkerSummary plan={selectedPlanData} tone="dark" compact /> : null}
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
                 <p className="text-sm font-semibold text-white">After payment</p>
@@ -256,7 +252,7 @@ export default async function BillingPage({
                             <form action={resumeCheckoutAction}>
                               <input type="hidden" name="subscriptionId" value={sub.id} />
                               <Button type="submit" size="sm" className="w-full">
-                                Resume purchase of managed AI Receptionist service
+                                Resume Standard purchase
                               </Button>
                             </form>
                           ) : null}
@@ -347,7 +343,7 @@ export default async function BillingPage({
                             <input type="hidden" name="planId" value={plan.id} />
                             <input type="hidden" name="locationId" value={current.locationId} />
                             <Button type="submit" size="sm" className="w-full">
-                              Purchase current managed AI Receptionist service
+                              Purchase Standard
                             </Button>
                           </form>
                         ) : null}
@@ -390,7 +386,7 @@ export default async function BillingPage({
                           <form action={beginCheckoutAction}>
                             <input type="hidden" name="planId" value={plan.id} />
                             <Button type="submit" size="sm" className="w-full">
-                              Purchase current managed AI Receptionist service
+                              Purchase Standard
                             </Button>
                           </form>
                         ) : null}
