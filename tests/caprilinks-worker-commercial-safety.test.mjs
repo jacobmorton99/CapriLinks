@@ -21,7 +21,11 @@ const BANNED_CUSTOMER_FACING_PHRASES = [
   /managed release/i,
   /no production runtime/i,
   /not operational/i,
-  /internal rollout/i
+  /internal rollout/i,
+  // "Handled by your team" was a 2026-07-31 first-pass substitute status --
+  // rejected 2026-08-01 for weakening the product presentation. Do not
+  // reintroduce it or an equivalent invented per-Worker status string.
+  /handled by your team/i
 ];
 
 test("canonical roster presents Standard as 2 Workers and Pro as all 5", () => {
@@ -99,6 +103,27 @@ test("Pro cannot enter signup or onboarding", async () => {
   assert.match(signup, /if \(plan === "pro"\) redirect\("\/contact\?interest=pro"\)/);
   assert.match(onboarding, /if \(plan === "pro"\) redirect\("\/contact\?interest=pro"\)/);
   assert.match(action, /return value === "standard" \? value : null/);
+});
+
+test("customer Worker dashboard shows a badge only for the one Worker with a real account-level state", async () => {
+  const src = await readSource("app", "(customer)", "(product)", "my-ai-workers", "page.tsx");
+  // The real Worker keeps a genuine, computed status (Active / Ready to test /
+  // Setup needed) and its "Open Worker" action.
+  assert.match(src, /const current = worker\.roleId === "standard\.ai_receptionist"/);
+  assert.match(src, /"Active"/);
+  assert.match(src, /"Ready to test"/);
+  assert.match(src, /"Setup needed"/);
+  // Every other Worker gets no badge at all (status is null, not a
+  // substitute string) -- only name, ownership statement, description, and
+  // package relationship are shown.
+  assert.match(src, /const status = current\s*\n\s*\?[\s\S]*?:\s*null;/);
+  assert.match(src, /\{status \? <span[\s\S]*?<\/span> : null\}/);
+  assert.match(src, /worker\.ownershipStatement/);
+  assert.match(src, /Included in \{packageLabel\}/);
+  assert.doesNotMatch(src, /handled by your team/i);
+  for (const pattern of BANNED_CUSTOMER_FACING_PHRASES) {
+    assert.doesNotMatch(src, pattern, String(pattern));
+  }
 });
 
 test("commercial correction does not add Worker runtime components", async () => {
