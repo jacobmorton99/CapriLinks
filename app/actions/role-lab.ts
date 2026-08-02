@@ -9,10 +9,12 @@ import { canEditProfile, getCurrentWorkspace } from "@/lib/workspace";
 import { getStandardCallIntakeContext } from "@/lib/workers/context";
 import { CALL_INTAKE_ROLE_ID, getWorkerDefinition } from "@/lib/workers/registry";
 import { CALL_INTAKE_SCENARIOS, evaluateCallIntakeScenario, type CallIntakeScenario } from "@/lib/workers/call-intake-lab.mjs";
-import { compileVapiAssistantConfig } from "@/lib/ai-voice/config-compiler.mjs";
+import { compileVoiceRuntimeConfig } from "@/lib/ai-voice/config-compiler.mjs";
 import { mapRevision } from "@/lib/profile";
-import { getMasterTemplateConfig } from "@/lib/ai-voice/inbound-call";
+import { getVoiceRuntimeDependencies } from "@/lib/ai-voice/inbound-call";
 import { getEffectiveVoiceCapabilities } from "@/lib/ai-voice/capabilities.mjs";
+import { projectVoiceRuntimeToVapi } from "@/lib/ai-voice/vapi-projection.mjs";
+import { planSlugFromCode } from "@/lib/package-identity";
 
 export type RoleLabActionState = { message: string; error: boolean; runId?: string };
 
@@ -83,7 +85,7 @@ async function createProviderBackedRun(input: {
     role_id: worker.roleId,
     agent_id: worker.agentId,
     runtime_component: worker.runtimeComponent,
-    model: process.env.VAPI_MASTER_MODEL || "gpt-4.1-mini",
+    model: getVoiceRuntimeDependencies().modelPolicy.selectedCandidate.model,
     prompt_version: worker.promptVersion,
     owner_team: worker.defaultOwnerTeam,
     deployment_version: process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOYMENT_VERSION || null,
@@ -149,23 +151,27 @@ export async function runRoleLabScenarioAction(
     let assistantConfig: Record<string, unknown> | null = null;
     if (context.revisionRow && context.planCode) {
       const revision = mapRevision(context.revisionRow as unknown as Record<string, unknown>);
-      const effectiveCapabilities = scenario === "standard_entitlement_boundary"
-        ? ["answer_call", "take_message", "capture_lead", "notify_team", "answer_faq", "human_handoff", "scheduling"]
-        : getEffectiveVoiceCapabilities({
-            planCode: context.planCode,
-            subscriptionStatus: context.subscription?.status,
-            entitlements: context.subscription?.entitlements as Record<string, unknown> | null
+      const packageId = planSlugFromCode(context.planCode);
+      if (packageId === "standard" || packageId === "pro") {
+        const effectiveCapabilities = scenario === "standard_entitlement_boundary"
+          ? ["answer_call", "take_message", "capture_lead", "notify_team", "answer_faq", "human_handoff", "scheduling"]
+          : getEffectiveVoiceCapabilities({
+              packageId,
+              subscriptionStatus: context.subscription?.status,
+              entitlements: context.subscription?.entitlements as Record<string, unknown> | null
+            });
+        try {
+          const runtimeConfig = compileVoiceRuntimeConfig({
+            revision,
+            profileRevisionId: context.revisionRow.id,
+            packageId,
+            effectiveCapabilities,
+            ...getVoiceRuntimeDependencies()
           });
-      try {
-        assistantConfig = compileVapiAssistantConfig({
-          revision,
-          planCode: context.planCode,
-          effectiveCapabilities,
-          transferDestination: null,
-          masterTemplate: getMasterTemplateConfig()
-        });
-      } catch {
-        assistantConfig = null;
+          assistantConfig = projectVoiceRuntimeToVapi(runtimeConfig);
+        } catch {
+          assistantConfig = null;
+        }
       }
     }
     const outcome = evaluateCallIntakeScenario({ scenario, readiness: context.readiness, assistantConfig });
@@ -178,7 +184,7 @@ export async function runRoleLabScenarioAction(
       role_id: worker.roleId,
       agent_id: worker.agentId,
       runtime_component: worker.runtimeComponent,
-      model: process.env.VAPI_MASTER_MODEL || "gpt-4.1-mini",
+      model: getVoiceRuntimeDependencies().modelPolicy.selectedCandidate.model,
       prompt_version: worker.promptVersion,
       owner_team: worker.defaultOwnerTeam,
       deployment_version: process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOYMENT_VERSION || null,

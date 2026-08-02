@@ -68,23 +68,19 @@ decisions, in case they need to be revisited:
    `plan_code`/`subscription_status` in code, with an escape hatch
    (`entitlements.voice_capability_overrides`) for later per-org exceptions
    without a schema change.
-6. **The compiled assistant config is a cache, never an authority.** It is
-   fingerprinted on every input that should invalidate it — profile
-   revision, plan code, subscription status, effective capabilities,
-   transfer destination, and master template version — not just profile
-   approval. Even if the fingerprint check is ever wrong or stale, every
-   voice tool endpoint independently re-verifies capabilities at execution
-   time, so a stale cache degrades to "wrong tool list offered," never to
-   "unauthorized tool executed."
-7. **CapriLinks compiles the full transient assistant JSON itself.** Vapi's
-   docs describe transient configs as complete inline JSON, not a
-   saved-template-plus-overrides merge performed by Vapi. The master
-   template (`21b4da6e-5d42-46c6-996e-1f19c9ac0038`, "CapriLinks Front Desk
-   – Master Template" — OpenAI GPT-4.1 Mini, Deepgram Nova 3 multilingual,
-   Vapi Elliot voice) supplies the model/voice/transcriber provider
-   selection; everything business-specific is generated fresh from the
-   approved profile revision on every call (or served from the fingerprinted
-   cache).
+6. **The compiled CapriLinks runtime contract is a cache, never an authority.**
+   It is fingerprinted on every input that should invalidate it — profile
+   revision, resolved package, subscription status, effective capabilities,
+   transfer destination, CapriLinks configuration version, model-policy
+   decision, and temporary transport-compatibility version — not just
+   profile approval. Executable tools remain disabled in Phase 1.
+7. **CapriLinks owns the runtime contract and projects it to Vapi.** The
+   approved profile, package-independent Worker identity, package,
+   capabilities, configuration version, and resolved model policy are
+   compiled into `caprilinks.voice_runtime`. A narrow adapter derives the
+   transient Vapi assistant JSON from that contract. A saved Vapi assistant
+   or its UUID may be retained as external metadata, but neither is the
+   runtime source of truth or CapriLinks configuration-version identifier.
 8. **Routing and authorization failures fail closed; only internal failures
    degrade to the minimal message-taking assistant.** `endpoint_not_found`,
    `not_entitled`, and missing required voice configuration all return the
@@ -92,7 +88,7 @@ decisions, in case they need to be revisited:
    number never receives a live fallback assistant. An assistant request whose
    call identity cannot be parsed returns 400. After routing and authorization
    succeed, transient profile-fetch/compiler failures may still use
-   `FALLBACK_ASSISTANT_CONFIG` from `lib/ai-voice/inbound-call.ts`.
+   the canonical fallback runtime from `lib/ai-voice/config-compiler.mjs`.
 9. **Post-call event processing is a deliberate stub for this phase.**
    `processVapiCallEvent` only logs non-`assistant-request` server messages
    (end-of-call-report, status-update, etc.) into `provider_events` for
@@ -107,9 +103,9 @@ decisions, in case they need to be revisited:
 - Migration `202607100002_ai_voice_pilot_foundation.sql` applied and
   verified against the local dev database only. Not yet applied to hosted
   Supabase.
-- No Vapi phone number has been provisioned. Jacob's Vapi assistant
-  (`21b4da6e-5d42-46c6-996e-1f19c9ac0038`, "CapriLinks Front Desk – Master
-  Template") exists but has no phone number attached.
+- No Vapi phone number has been provisioned. The previously inspected saved
+  Vapi assistant exists but has no phone number attached and is not the
+  CapriLinks runtime source of truth.
 - `VAPI_VOICE_PILOT_ENABLED` is unset/false everywhere — the webhook route
   404s until this is explicitly set to `"true"`.
 - Zero real Vapi webhook traffic has ever been received or inspected by this
@@ -132,8 +128,15 @@ VAPI_VOICE_PILOT_ENABLED=false   # set to exactly "true" to enable the route at 
 VAPI_WEBHOOK_SECRET=<secret configured on the Vapi phone number's Server URL credential>
 VAPI_ACCOUNT_REFERENCE=<Vapi org/workspace identifier — used as communication_endpoints.provider_account_reference>
 
-# Master template overrides — leave blank to use the defaults below, which
-# already match Jacob's real saved assistant. Only set to override.
+# Primary CapriLinks-owned model policy selection.
+AI_VOICE_MODEL_POLICY=receptionist_balanced
+
+# Temporary development/emergency model compatibility overrides.
+AI_VOICE_MODEL_PROVIDER=
+AI_VOICE_MODEL=
+
+# Legacy Vapi compatibility settings. These do not define the canonical
+# Worker identity, model policy, or CapriLinks runtime configuration version.
 VAPI_MASTER_MODEL_PROVIDER=      # default: openai
 VAPI_MASTER_MODEL=               # default: gpt-4.1-mini
 VAPI_MASTER_VOICE_PROVIDER=      # default: vapi
@@ -141,7 +144,7 @@ VAPI_MASTER_VOICE_ID=            # default: elliot
 VAPI_MASTER_TRANSCRIBER_PROVIDER=# default: deepgram
 VAPI_MASTER_TRANSCRIBER_MODEL=   # default: nova-3
 VAPI_MASTER_TRANSCRIBER_LANGUAGE=# default: multi
-VAPI_MASTER_TEMPLATE_VERSION=    # default: 21b4da6e-5d42-46c6-996e-1f19c9ac0038-v1
+VAPI_MASTER_TEMPLATE_VERSION=    # optional cache-compatibility salt only
 ```
 
 Also documented in `.env.example` and `.env.local.example`. Never commit a

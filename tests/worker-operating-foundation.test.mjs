@@ -3,7 +3,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { compileVapiAssistantConfig } from "../lib/ai-voice/config-compiler.mjs";
+import { compileVoiceRuntimeConfig } from "../lib/ai-voice/config-compiler.mjs";
+import { resolveVoiceModelPolicy } from "../lib/ai-voice/model-policy.mjs";
+import { resolveVoiceTransportCompatibility } from "../lib/ai-voice/runtime-contract.mjs";
+import { projectVoiceRuntimeToVapi } from "../lib/ai-voice/vapi-projection.mjs";
 import { classifyVapiCallFailure, extractCallEventFields } from "../lib/ai-voice/parse-webhook.mjs";
 import { evaluateCallIntakeScenario } from "../lib/workers/call-intake-lab.mjs";
 
@@ -15,20 +18,22 @@ const revision = {
   hours: [], services: [], serviceAreas: [], faqs: [], policies: [],
   communicationRules: [], escalationRules: [], leadQualificationRules: []
 };
-const masterTemplate = {
-  modelProvider: "openai", model: "gpt-4.1-mini", voiceProvider: "vapi",
-  voiceId: "test", transcriberProvider: "deepgram", transcriberModel: "nova-3",
-  transcriberLanguage: "en", templateVersion: "test-v1"
-};
+const compatibility = resolveVoiceTransportCompatibility({
+  VAPI_MASTER_VOICE_ID: "test",
+  VAPI_MASTER_TRANSCRIBER_LANGUAGE: "en",
+  VAPI_MASTER_TEMPLATE_VERSION: "test-v1"
+});
 
 test("Call Intake Role Lab proves injected Pro capabilities cannot escape Standard", () => {
-  const assistantConfig = compileVapiAssistantConfig({
+  const runtimeConfig = compileVoiceRuntimeConfig({
     revision,
-    planCode: "communication_hub_monthly",
+    packageId: "standard",
     effectiveCapabilities: ["answer_call", "take_message", "capture_lead", "notify_team", "answer_faq", "human_handoff", "scheduling"],
-    transferDestination: "+15555550100",
-    masterTemplate
+    modelPolicy: resolveVoiceModelPolicy({ environment: {} }),
+    speech: { voice: compatibility.voice, transcriber: compatibility.transcriber },
+    legacyTemplateVersion: compatibility.legacyTemplateVersion
   });
+  const assistantConfig = projectVoiceRuntimeToVapi(runtimeConfig);
   const result = evaluateCallIntakeScenario({
     scenario: "standard_entitlement_boundary",
     readiness: { tenantResolved: true, standardEntitled: true, profileActive: true, routingVerified: true },

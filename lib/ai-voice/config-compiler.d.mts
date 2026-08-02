@@ -1,29 +1,38 @@
 import type { BusinessProfileRevisionLike } from "../profile-shape.d.mts";
+import type { ResolvedVoiceModelPolicy } from "./model-policy.mjs";
+import type { VoiceRuntimeContract } from "./runtime-contract.mjs";
 
-export type MasterTemplateConfig = {
-  modelProvider: string;
-  model: string;
-  voiceProvider: string;
-  voiceId: string;
-  transcriberProvider: string;
-  transcriberModel: string;
-  transcriberLanguage: string;
-  templateVersion: string;
-};
+export type VoiceSpeechConfig = VoiceRuntimeContract["speech"];
 
-export function computeAssistantConfigFingerprint(params: {
+export function computeVoiceRuntimeFingerprint(params: {
   profileRevisionId?: string | null;
-  planCode?: string | null;
+  packageId?: string | null;
   subscriptionStatus?: string | null;
   effectiveCapabilities?: string[];
   transferDestination?: string | null;
-  templateVersion?: string | null;
+  configVersion?: string | null;
+  modelPolicyId?: string | null;
+  modelPolicyVersion?: string | null;
+  selectedProvider?: string | null;
+  selectedModel?: string | null;
+  legacyTemplateVersion?: string | null;
 }): string;
 
-export function compileVapiAssistantConfig(params: {
+export const computeAssistantConfigFingerprint: typeof computeVoiceRuntimeFingerprint;
+
+export function compileVoiceRuntimeConfig(params: {
   revision: BusinessProfileRevisionLike;
-  planCode: string;
+  profileRevisionId?: string | null;
+  packageId: "standard" | "pro";
   effectiveCapabilities: string[];
-  transferDestination?: string | null;
-  masterTemplate: MasterTemplateConfig;
-}): Record<string, unknown>;
+  modelPolicy: ResolvedVoiceModelPolicy;
+  speech: VoiceSpeechConfig;
+  legacyTemplateVersion?: string | null;
+}): VoiceRuntimeContract;
+
+export function compileFallbackVoiceRuntimeConfig(params: {
+  modelPolicy: ResolvedVoiceModelPolicy;
+  speech: VoiceSpeechConfig;
+  packageId?: "standard" | "pro";
+  legacyTemplateVersion?: string | null;
+}): VoiceRuntimeContract;

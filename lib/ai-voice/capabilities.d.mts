@@ -16,7 +16,7 @@ export const VOICE_CAPABILITY_MATRIX: Record<string, VoiceCapability[]>;
 export const MANDATORY_INTAKE_VOICE_CAPABILITIES: readonly VoiceCapability[];
 
 export function getEffectiveVoiceCapabilities(params: {
-  planCode?: string | null;
+  packageId?: string | null;
   subscriptionStatus?: string | null;
   entitlements?: Record<string, unknown> | null;
 }): VoiceCapability[];

@@ -16,13 +16,14 @@ async function readSource(...parts) {
 
 test("internal plan codes map explicitly to canonical package slugs, including annual variants", async () => {
   const src = await readSource("lib", "package-identity.ts");
+  for (const code of ["communication_hub_monthly", "communication_hub_annual"]) {
+    assert.match(src, new RegExp(`${code}: null`));
+  }
   for (const [code, slug] of [
-    ["communication_hub_monthly", "standard"],
-    ["communication_hub_annual", "standard"],
-    ["ai_front_desk_monthly", "pro"],
-    ["ai_front_desk_annual", "pro"],
-    ["ai_business_operations_monthly", "pro_plus"],
-    ["ai_business_operations_annual", "pro_plus"]
+    ["ai_front_desk_monthly", "standard"],
+    ["ai_front_desk_annual", "standard"],
+    ["ai_business_operations_monthly", "pro"],
+    ["ai_business_operations_annual", "pro"]
   ]) {
     assert.match(src, new RegExp(`${code}: "${slug}"`));
   }

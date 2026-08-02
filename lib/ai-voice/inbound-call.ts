@@ -3,47 +3,34 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { mapRevision } from "@/lib/profile";
+import { planSlugFromCode } from "@/lib/package-identity";
 import {
   getEffectiveVoiceCapabilities,
   MANDATORY_INTAKE_VOICE_CAPABILITIES
 } from "@/lib/ai-voice/capabilities.mjs";
-import { compileVapiAssistantConfig, computeAssistantConfigFingerprint } from "@/lib/ai-voice/config-compiler.mjs";
-import type { MasterTemplateConfig } from "@/lib/ai-voice/config-compiler.d.mts";
+import {
+  compileFallbackVoiceRuntimeConfig,
+  compileVoiceRuntimeConfig,
+  computeVoiceRuntimeFingerprint
+} from "@/lib/ai-voice/config-compiler.mjs";
+import { resolveVoiceModelPolicy } from "@/lib/ai-voice/model-policy.mjs";
+import {
+  resolveVoiceTransportCompatibility,
+  VOICE_RUNTIME_CONFIG_VERSION
+} from "@/lib/ai-voice/runtime-contract.mjs";
+import type { VoiceRuntimeContract } from "@/lib/ai-voice/runtime-contract.mjs";
+import { projectVoiceRuntimeToVapi } from "@/lib/ai-voice/vapi-projection.mjs";
+import { AI_RECEPTIONIST_WORKER_ID } from "@/lib/workers/identity.mjs";
 
-// Safe degradation for transient/internal failures after routing and
-// authorization have succeeded. Routing, entitlement, and required-config
-// failures must return "unavailable" instead; answering those calls with a
-// generic live assistant would bypass the pilot boundary.
-const FALLBACK_ASSISTANT_CONFIG = {
-  name: "CapriLinks Voice — Fallback",
-  firstMessage: "Hi, thanks for calling. We're having a brief technical issue on our end — can I get your name and the best number to reach you, so someone can call you back shortly?",
-  model: {
-    provider: "openai",
-    model: "gpt-4.1-mini",
-    messages: [
-      {
-        role: "system",
-        content: "You are a minimal fallback front-desk assistant. You have no business-specific information available right now. Your only job is to apologize briefly, collect the caller's name, phone number, and a short description of why they're calling, confirm it back to them, and end the call politely. Never guess at business details, hours, pricing, or availability."
-      }
-    ]
-  }
-};
-
-export function getMasterTemplateConfig(): MasterTemplateConfig {
+export function getVoiceRuntimeDependencies(environment = process.env) {
+  const compatibility = resolveVoiceTransportCompatibility(environment);
   return {
-    modelProvider: process.env.VAPI_MASTER_MODEL_PROVIDER || "openai",
-    model: process.env.VAPI_MASTER_MODEL || "gpt-4.1-mini",
-    voiceProvider: process.env.VAPI_MASTER_VOICE_PROVIDER || "vapi",
-    voiceId: process.env.VAPI_MASTER_VOICE_ID || "elliot",
-    transcriberProvider: process.env.VAPI_MASTER_TRANSCRIBER_PROVIDER || "deepgram",
-    transcriberModel: process.env.VAPI_MASTER_TRANSCRIBER_MODEL || "nova-3",
-    transcriberLanguage: process.env.VAPI_MASTER_TRANSCRIBER_LANGUAGE || "multi",
-    // Defaults to Jacob's real saved master assistant ID as the version
-    // marker (21b4da6e-5d42-46c6-996e-1f19c9ac0038, "CapriLinks Front Desk
-    // – Master Template") — bump VAPI_MASTER_TEMPLATE_VERSION explicitly
-    // whenever that template's behavior changes in the Vapi dashboard, so
-    // cached configs invalidate.
-    templateVersion: process.env.VAPI_MASTER_TEMPLATE_VERSION || "21b4da6e-5d42-46c6-996e-1f19c9ac0038-v1"
+    modelPolicy: resolveVoiceModelPolicy({ environment }),
+    speech: {
+      voice: compatibility.voice,
+      transcriber: compatibility.transcriber
+    },
+    legacyTemplateVersion: compatibility.legacyTemplateVersion
   };
 }
 
@@ -104,9 +91,13 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
     if (!resolution.approved_revision_id) return { kind: "unavailable", reason: "no_approved_profile" };
     if (!resolution.subscription_plan_code) return { kind: "unavailable", reason: "missing_plan_code" };
     const planCode = resolution.subscription_plan_code;
+    const packageId = planSlugFromCode(planCode);
+    if (packageId !== "standard" && packageId !== "pro") {
+      return { kind: "unavailable", reason: "unsupported_package" };
+    }
 
     const effectiveCapabilities = getEffectiveVoiceCapabilities({
-      planCode,
+      packageId,
       subscriptionStatus: resolution.subscription_status,
       entitlements: resolution.subscription_entitlements
     });
@@ -137,14 +128,19 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
       : null;
 
     const revision = mapRevision(revisionRow as unknown as Record<string, unknown>);
-    const masterTemplate = getMasterTemplateConfig();
-    const fingerprint = computeAssistantConfigFingerprint({
+    const runtimeDependencies = getVoiceRuntimeDependencies();
+    const fingerprint = computeVoiceRuntimeFingerprint({
       profileRevisionId: resolution.approved_revision_id,
-      planCode,
+      packageId,
       subscriptionStatus: resolution.subscription_status,
       effectiveCapabilities,
       transferDestination,
-      templateVersion: masterTemplate.templateVersion
+      configVersion: VOICE_RUNTIME_CONFIG_VERSION,
+      modelPolicyId: runtimeDependencies.modelPolicy.modelPolicyId,
+      modelPolicyVersion: runtimeDependencies.modelPolicy.modelPolicyVersion,
+      selectedProvider: runtimeDependencies.modelPolicy.selectedCandidate.provider,
+      selectedModel: runtimeDependencies.modelPolicy.selectedCandidate.model,
+      legacyTemplateVersion: runtimeDependencies.legacyTemplateVersion
     });
 
     const { data: cached } = await admin
@@ -153,12 +149,18 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
       .eq("location_id", resolution.location_id!)
       .maybeSingle();
 
-    let compiledConfig: Record<string, unknown>;
+    let runtimeConfig: VoiceRuntimeContract;
     if (cached && cached.fingerprint === fingerprint) {
-      compiledConfig = cached.compiled_config as Record<string, unknown>;
+      runtimeConfig = cached.compiled_config as unknown as VoiceRuntimeContract;
     } else {
       try {
-        compiledConfig = compileVapiAssistantConfig({ revision, planCode, effectiveCapabilities, transferDestination, masterTemplate });
+        runtimeConfig = compileVoiceRuntimeConfig({
+          revision,
+          profileRevisionId: resolution.approved_revision_id,
+          packageId,
+          effectiveCapabilities,
+          ...runtimeDependencies
+        });
       } catch {
         return { kind: "unavailable", reason: "assistant_config_invalid" };
       }
@@ -169,31 +171,29 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
             organization_id: resolution.organization_id!,
             location_id: resolution.location_id!,
             fingerprint,
-            compiled_config: compiledConfig as unknown as Json,
+            compiled_config: runtimeConfig as unknown as Json,
             compiled_at: new Date().toISOString()
           },
           { onConflict: "location_id" }
         );
     }
 
+    const assistantProjection = projectVoiceRuntimeToVapi(runtimeConfig);
+
     if (resolution.call_session_id) {
-      const voiceModel = compiledConfig.model && typeof compiledConfig.model === "object"
-        && "model" in compiledConfig.model && typeof compiledConfig.model.model === "string"
-        ? compiledConfig.model.model
-        : null;
-      const standard = planCode === "communication_hub_monthly" || planCode === "communication_hub_annual";
+      const voiceModel = runtimeDependencies.modelPolicy.selectedCandidate.model;
       await admin
         .from("call_sessions")
         .update({
           assistant_config_fingerprint: fingerprint,
           effective_capabilities: effectiveCapabilities,
           status: "in_progress",
-          package_id: standard ? "standard" : planCode.startsWith("ai_front_desk") ? "pro" : "pro_plus",
-          role_id: standard ? "standard.call_intake_specialist" : "pro.ai_receptionist",
-          agent_id: standard ? "vapi.dynamic.call_intake" : "vapi.dynamic.ai_receptionist",
-          runtime_component: "communications.vapi.inbound_call",
+          package_id: packageId,
+          role_id: AI_RECEPTIONIST_WORKER_ID,
+          agent_id: "voice.dynamic.ai_receptionist",
+          runtime_component: "voice.inbound_call",
           model: voiceModel,
-          prompt_version: standard ? "call-intake-v1" : "ai-receptionist-v1",
+          prompt_version: VOICE_RUNTIME_CONFIG_VERSION,
           owner_team: "voice_platform",
           deployment_version: process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOYMENT_VERSION || null,
           webhook_authenticated: true,
@@ -202,7 +202,7 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
         .eq("id", resolution.call_session_id);
     }
 
-    return { kind: "assistant", body: { assistant: compiledConfig } };
+    return { kind: "assistant", body: { assistant: assistantProjection } };
   } catch (error) {
     const reason = error instanceof Error ? error.message : "unknown_error";
     return protectedBoundaryResolved ? { kind: "fallback", reason } : { kind: "unavailable", reason };
@@ -210,7 +210,9 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
 }
 
 export function getFallbackAssistantConfig() {
-  return { assistant: FALLBACK_ASSISTANT_CONFIG };
+  const dependencies = getVoiceRuntimeDependencies();
+  const runtimeConfig = compileFallbackVoiceRuntimeConfig({ ...dependencies, packageId: "standard" });
+  return { assistant: projectVoiceRuntimeToVapi(runtimeConfig) };
 }
 
 // Normalizes non-assistant Vapi events through the service-role database
