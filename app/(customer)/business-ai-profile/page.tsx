@@ -29,14 +29,14 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
       <>
         <PortalPageHeader
           title="Complete Your Business Setup"
-          description="Stage 4 of 7: complete the reviewed Setup Brief that governs every included Worker's approved information, rules, routing, and boundaries."
+          description="Step 2 of 4: complete the reviewed Setup Brief that governs every included Worker's approved information, rules, routing, and boundaries."
         />
         <div className="page-shell-body">
           <ActionNotice message={success ? successMessages[success] : null} />
           <StandardJourneyNav active="profile" />
           <Card className="overflow-hidden">
             <div className="border-b border-[#c7a15d]/20 bg-[#0b0a08] px-5 py-6 text-[#f4efe7]">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Stage 4 of 7 · Complete Your Business Setup</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Step 2 of 4 · Set Up Your Business</p>
               <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start your Business AI Profile and Setup Brief</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
                 Start with the essentials. This reviewed profile becomes the source of truth for every capability approved for this location.
@@ -84,7 +84,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
     <>
         <PortalPageHeader
         title="Complete Your Business Setup"
-        description="Stage 4 of 7: complete or improve the Setup Brief without bypassing review. Phone setup, Worker testing, and launch evidence continue in Managed Activation."
+        description="Step 2 of 4: complete or improve the Setup Brief without bypassing review. Phone setup, Worker testing, and launch evidence continue in Managed Activation."
       />
 
       <div className="page-shell-body">

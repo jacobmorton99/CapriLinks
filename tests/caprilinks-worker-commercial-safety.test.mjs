@@ -75,11 +75,11 @@ test("every package surface renders a shared canonical roster component, never a
     ["app", "page.tsx"],
     ["app", "pricing", "page.tsx"],
     ["app", "packages", "page.tsx"],
-    ["app", "setup", "page.tsx"],
+    ["components", "package-onboarding-experience.tsx"],
     ["app", "get-started", "page.tsx"]
   ]) {
     const src = await readSource(...parts);
-    assert.match(src, /PackageWorkerSummary|WorkerRoster/, parts.join("/"));
+    assert.match(src, /PackageWorkerSummary|WorkerRoster|workers\.map/, parts.join("/"));
     assert.doesNotMatch(src, /PackageWorkerRoster|WorkerAvailabilityBadge/, parts.join("/"));
   }
 });

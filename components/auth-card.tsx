@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 
@@ -9,6 +9,10 @@ import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  getStoredPackageExperience,
+  type PackageExperienceContext
+} from "@/lib/package-selection/storage";
 import { createClient } from "@/lib/supabase/client";
 import { recordLoginAudit } from "@/app/actions/auth";
 
@@ -46,14 +50,25 @@ export function AuthCard({
 }) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [experienceContext, setExperienceContext] = useState<PackageExperienceContext | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<"error" | "info">("error");
   const [pending, setPending] = useState(false);
   const showName = mode === "signup";
   const showPassword = mode === "login" || mode === "signup" || mode === "reset";
   const hero = modeHero[mode];
+
+  useEffect(() => {
+    if (mode !== "signup") return;
+    const stored = getStoredPackageExperience();
+    if (!stored) return;
+    setExperienceContext(stored);
+    setBusinessName(stored.businessName);
+  }, [mode]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,7 +95,19 @@ export function AuthCard({
           email,
           password,
           options: {
-            data: { full_name: fullName },
+            data: {
+              full_name: fullName,
+              business_name: businessName,
+              phone,
+              selected_plan: experienceContext?.planSlug,
+              business_category: experienceContext?.businessCategory,
+              service_area: experienceContext?.serviceArea,
+              location_name: experienceContext?.locationName,
+              location_count: experienceContext?.locationCount,
+              customer_channel: experienceContext?.customerChannel,
+              phone_environment: experienceContext?.phoneEnvironment,
+              desired_outcome: experienceContext?.desiredOutcome
+            },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/onboarding")}`,
           },
         });
@@ -118,15 +145,26 @@ export function AuthCard({
   }
 
   return (
-    <main className="min-h-screen bg-[#050505] text-[#f4efe7]">
+    <main className="auth-surface">
       <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
         <section>
-          <Link href="/" className="flex items-center gap-3">
-            <BrandLogo variant="horizontal" size="md" />
+          <Link href="/" className="flex items-center gap-3" aria-label="CapriLinks home">
+            <BrandLogo variant="primary" size="xl" />
           </Link>
           <h1 className="mt-8 max-w-xl text-4xl font-medium uppercase leading-[0.94] tracking-[-0.055em] text-[#f5f5f1] sm:text-5xl">
             {hero.heading}
           </h1>
+          {/*
+            Public progress follows the four customer-facing steps, not the
+            seven internal activation stages. Creating the account is part of
+            step 1 (Choose Your Package): compare, select the location, create
+            the account. INTERNAL_ACTIVATION_STAGES stays internal.
+          */}
+          {mode === "signup" ? (
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#d8b46f]">
+              Step 1 of 4 · Choose Your Package
+            </p>
+          ) : null}
           <p className="mt-4 max-w-xl text-sm leading-6 text-[#7d7469]">
             {hero.sub}
           </p>
@@ -148,6 +186,21 @@ export function AuthCard({
                     placeholder="Jane Smith"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
+                    autoComplete="name"
+                    required
+                  />
+                </div>
+              )}
+              {mode === "signup" && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-[#b8afa2]" htmlFor="auth-business-name">Business name</label>
+                  <Input
+                    id="auth-business-name"
+                    className="border-[#c7a15d]/15 bg-[#080705] text-[#f4efe7] placeholder:text-[#6b6256] focus-visible:ring-[#c7a15d]/40"
+                    placeholder="Example Business"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    autoComplete="organization"
                     required
                   />
                 </div>
@@ -162,6 +215,22 @@ export function AuthCard({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+              )}
+              {mode === "signup" && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-[#b8afa2]" htmlFor="auth-phone">Phone</label>
+                  <Input
+                    id="auth-phone"
+                    className="border-[#c7a15d]/15 bg-[#080705] text-[#f4efe7] placeholder:text-[#6b6256] focus-visible:ring-[#c7a15d]/40"
+                    placeholder="(555) 555-0123"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    autoComplete="tel"
                     required
                   />
                 </div>
@@ -176,7 +245,8 @@ export function AuthCard({
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    minLength={8}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    minLength={mode === "login" ? undefined : 8}
                     required
                   />
                 </div>
@@ -186,7 +256,7 @@ export function AuthCard({
                 type="submit"
                 className="w-full bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]"
               >
-                {pending ? "Working..." : mode === "login" ? "Sign in" : mode === "forgot" ? "Send reset link" : mode === "signup" ? "Continue Setup" : "Continue"}
+                {pending ? "Working..." : mode === "login" ? "Sign in" : mode === "forgot" ? "Send reset link" : mode === "signup" ? "Create Account & Select Location" : "Continue"}
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Button>
               {message && (

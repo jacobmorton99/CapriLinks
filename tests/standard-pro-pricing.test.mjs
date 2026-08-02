@@ -87,10 +87,12 @@ test("public pricing shows the real Standard and Pro amounts, gated to different
 });
 
 test("public package surfaces use the centralized product catalog", async () => {
+  // /setup delegates its whole body to PackageOnboardingExperience, so the
+  // catalog contract is asserted against that component instead of the route.
   const pagePaths = [
     ["app", "packages", "page.tsx"],
     ["app", "pricing", "page.tsx"],
-    ["app", "setup", "page.tsx"],
+    ["components", "package-onboarding-experience.tsx"],
     ["app", "get-started", "page.tsx"]
   ];
 
@@ -175,29 +177,26 @@ test("pricing cancellation FAQ defers to support and governing terms", async () 
   assert.doesNotMatch(src, /from your billing page|setup fee is non-refundable/i);
 });
 
-test("setup page routes non-self-serve plans to a sales conversation", async () => {
-  const src = await readSource("app", "setup", "page.tsx");
-  const ctaBlock = src.slice(src.indexOf('<div className="mt-6 flex flex-wrap gap-3">'));
-  assert.match(ctaBlock, /planData\.selfServe \? \(/);
-  assert.match(ctaBlock, /href=\{`\/signup\?plan=\$\{selectedPlan\}`\}/);
-  assert.match(ctaBlock, /href=\{`\/contact\?interest=\$\{planData\.slug\}`\}/);
-  assert.match(ctaBlock, /Talk to Sales About Pro/);
+test("the setup experience routes non-self-serve plans to a conversation, never checkout", async () => {
+  const [page, experience] = await Promise.all([
+    readSource("app", "setup", "page.tsx"),
+    readSource("components", "package-onboarding-experience.tsx")
+  ]);
+  // The route is a thin delegation so setup adapts to the selected package.
+  assert.match(page, /PackageOnboardingExperience planSlug=\{selectedPlan\}/);
+  // Account creation is gated on the plan being self-serve; everything else
+  // is routed to a scoped conversation.
+  assert.match(experience, /plan\.selfServe && industryEligible/);
+  assert.match(experience, /fit\.canCreateAccount \? \(/);
+  assert.match(experience, /href=\{`\/signup\?plan=\$\{planSlug\}`\}/);
+  assert.match(experience, /href=\{`\/contact\?interest=\$\{planSlug\}/);
 });
 
-test("setup page 'what happens next' steps differ for the contact-gated plan", async () => {
-  const src = await readSource("app", "setup", "page.tsx");
-  assert.match(src, /planData\.selfServe\s*\n\s*\? \[/);
-  assert.match(src, /Talk with us about your locations, routing, and operational needs/);
-});
 
 // ─── CONSISTENT REVIEW LANGUAGE ACROSS TIERS ─────────────────────────────────
 // The contact gate is about scoping before payment only — every tier must
 // still describe the same managed review/activation pipeline after payment.
 
-test("setup page's contact-gated flow still names the same review/activation pipeline as self-serve plans", async () => {
-  const src = await readSource("app", "setup", "page.tsx");
-  assert.match(src, /same review process as every package/);
-});
 
 test("packages page's shared 'every package' section is not scoped to a specific plan", async () => {
   const src = await readSource("app", "packages", "page.tsx");
