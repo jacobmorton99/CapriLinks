@@ -48,7 +48,7 @@ export default function PrivacyChoicesPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
 
           {/* Draft notice */}
@@ -63,7 +63,7 @@ export default function PrivacyChoicesPage() {
 
           <div>
             <h2 className="font-serif text-3xl font-semibold">California Consumer Rights</h2>
-            <p className="mt-4 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-4 text-sm leading-7 text-[#a29f98]">
               If you are a California resident, the California Consumer Privacy Act (CCPA) and California
               Privacy Rights Act (CPRA) give you specific rights regarding your personal information.
               We are committed to honoring those rights.
@@ -81,15 +81,15 @@ export default function PrivacyChoicesPage() {
 
           <div className="mt-10 border-t border-[#d7cbbb] pt-8">
             <h2 className="font-serif text-2xl font-semibold">How to Submit a Request</h2>
-            <p className="mt-4 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-4 text-sm leading-7 text-[#a29f98]">
               To exercise any of the rights described above, contact us at:{" "}
-              <a href="mailto:privacy@caprilinks.com" className="font-medium text-[#9b7435] hover:text-[#b58d45] underline underline-offset-2">
+              <a href="mailto:privacy@caprilinks.com" className="font-medium text-[#c7a15d] hover:text-[#b58d45] underline underline-offset-2">
                 privacy@caprilinks.com
               </a>
               . We will verify your identity before processing your request and respond within the
               timeframe required by applicable law (typically 45 days, with a possible 45-day extension).
             </p>
-            <p className="mt-4 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-4 text-sm leading-7 text-[#a29f98]">
               You may also designate an authorized agent to submit requests on your behalf. We will
               require written proof of that authorization.
             </p>
@@ -97,10 +97,10 @@ export default function PrivacyChoicesPage() {
 
           <div className="mt-10 border-t border-[#d7cbbb] pt-8">
             <h2 className="font-serif text-2xl font-semibold">Do Not Sell or Share My Personal Information</h2>
-            <p className="mt-4 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-4 text-sm leading-7 text-[#a29f98]">
               We do not sell your personal information. To opt out of any data sharing that qualifies
               as &quot;sharing&quot; under CCPA/CPRA, email us at{" "}
-              <a href="mailto:privacy@caprilinks.com" className="font-medium text-[#9b7435] hover:text-[#b58d45] underline underline-offset-2">
+              <a href="mailto:privacy@caprilinks.com" className="font-medium text-[#c7a15d] hover:text-[#b58d45] underline underline-offset-2">
                 privacy@caprilinks.com
               </a>{" "}
               with the subject line &quot;Do Not Share My Information.&quot;

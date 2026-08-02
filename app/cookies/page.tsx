@@ -42,7 +42,7 @@ export default function CookiesPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
 
           {/* Draft notice */}
@@ -57,7 +57,7 @@ export default function CookiesPage() {
 
           <div className="border-t border-[#d7cbbb] pt-8">
             <h2 className="font-serif text-2xl font-semibold">What Are Cookies</h2>
-            <p className="mt-4 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-4 text-sm leading-7 text-[#a29f98]">
               Cookies are small text files stored on your device by your browser when you visit a website.
               We use cookies and similar technologies to operate our platform securely, remember your preferences,
               and understand how our public website is used.
@@ -81,11 +81,11 @@ export default function CookiesPage() {
 
           <div className="mt-10 border-t border-[#d7cbbb] pt-8">
             <h2 className="font-serif text-2xl font-semibold">How to Control Cookies</h2>
-            <p className="mt-4 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-4 text-sm leading-7 text-[#a29f98]">
               You can control cookies through your browser settings. Most browsers allow you to block or delete
               cookies. Note that disabling strictly necessary cookies will prevent you from using the platform.
               For California residents, see our{" "}
-              <a href="/privacy-choices" className="font-medium text-[#9b7435] hover:text-[#b58d45] underline underline-offset-2">
+              <a href="/privacy-choices" className="font-medium text-[#c7a15d] hover:text-[#b58d45] underline underline-offset-2">
                 Your Privacy Choices
               </a>{" "}
               page for additional rights under the CCPA/CPRA.
@@ -94,7 +94,7 @@ export default function CookiesPage() {
 
           <div className="mt-10 border-t border-[#d7cbbb] pt-8">
             <h2 className="font-serif text-2xl font-semibold">Contact</h2>
-            <p className="mt-4 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-4 text-sm leading-7 text-[#a29f98]">
               Questions about this Cookie Policy should be directed to: privacy@caprilinks.com.
             </p>
           </div>

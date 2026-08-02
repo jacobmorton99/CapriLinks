@@ -23,7 +23,7 @@ function InputField({
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={inputId} className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7d7469]">{label}</label>
-      <div className="flex items-center border border-[#c7a15d]/20 bg-[#0b0a08]">
+      <div className="flex items-center overflow-hidden rounded-2xl border border-[#c7a15d]/20 bg-[#0b0a08]">
         {prefix && (
           <span className="border-r border-[#c7a15d]/20 px-4 py-3.5 text-sm text-[#7d7469]">{prefix}</span>
         )}
@@ -111,7 +111,7 @@ export function ROICalculator() {
             />
           </div>
 
-          <div className="border border-[#c7a15d]/20 bg-[#0b0a08] p-8">
+          <div className="rounded-[28px] border border-[#c7a15d]/20 bg-gradient-to-b from-[#100f0d] to-[#0b0a08] p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7d7469]">
               Estimated monthly revenue at risk
             </p>

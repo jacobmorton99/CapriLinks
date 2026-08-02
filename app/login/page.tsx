@@ -17,6 +17,7 @@ export default async function LoginPage({
       <ComingSoon
         title="Customer login is coming soon."
         description="We're putting the finishing touches on the customer portal. Check back soon, or reach out to hello@caprilinks.com in the meantime."
+        showAdminLink
       />
     );
   }
