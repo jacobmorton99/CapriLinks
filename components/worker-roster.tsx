@@ -4,9 +4,9 @@ import { getProAddedWorkerDefinitions, type WorkerDefinition } from "@/lib/worke
 
 /**
  * Single reusable rendering of a package's canonical Worker roster — the
- * pricing page and the packages page both import this so the Worker names,
- * ownership statements, responsibilities, and limitations a customer sees
- * can never drift between surfaces. Content itself lives in
+ * homepage, pricing page, and packages page all import this so the Worker
+ * names, ownership statements, responsibilities, and limitations a customer
+ * sees can never drift between surfaces. Content itself lives in
  * lib/workers/registry.ts (each Worker's ownershipStatement/publicClaim/
  * responsibilities/limitations) and presents the canonical roster as
  * CapriLinks' complete product per the 2026-07-31 customer-facing website
@@ -15,13 +15,55 @@ import { getProAddedWorkerDefinitions, type WorkerDefinition } from "@/lib/worke
  * Pro's roster is cumulative (Standard's two Workers plus its own three);
  * this renders a single "Standard included" line instead of repeating
  * Standard's two Workers verbatim inside Pro's list.
+ *
+ * `tone` is required rather than defaulted: this renders on both the cream
+ * package pages and the black homepage, and a wrong default produced
+ * near-illegible dark-on-dark text once already. Making the caller state the
+ * surface keeps that from silently regressing.
  */
 
+type Tone = "light" | "dark";
+
+const TONE: Record<
+  Tone,
+  {
+    card: string;
+    included: string;
+    title: string;
+    ownership: string;
+    body: string;
+    detail: string;
+    limitation: string;
+  }
+> = {
+  light: {
+    card: "border-[#d7cbbb] bg-white/50",
+    included: "border-[#d7cbbb] bg-[#f8f2e8]",
+    title: "text-[#100f0d]",
+    ownership: "text-[#9b7435]",
+    body: "text-[#5d554b]",
+    detail: "text-[#2a241d]",
+    limitation: "text-[#7d7469]"
+  },
+  dark: {
+    card: "border-[#2a2925] bg-[#100f0d]",
+    included: "border-[#c7a15d]/35 bg-[#c7a15d]/10",
+    title: "text-[#f4efe7]",
+    ownership: "text-[#d8b46f]",
+    body: "text-[#b8afa2]",
+    detail: "text-[#e8e0d2]",
+    limitation: "text-[#8f8578]"
+  }
+};
+
 export function WorkerRoster({
-  plan
+  plan,
+  tone
 }: {
   plan: ProductPlan;
+  tone: Tone;
 }) {
+  const t = TONE[tone];
   const isProTier = plan.slug === "pro";
   const workers: readonly WorkerDefinition[] = isProTier
     ? getProAddedWorkerDefinitions()
@@ -30,27 +72,27 @@ export function WorkerRoster({
   return (
     <ul className="space-y-4">
       {isProTier ? (
-        <li className="border border-[#d7cbbb] bg-[#f8f2e8] p-4">
-          <p className="font-semibold text-[#100f0d]">Standard included</p>
-          <p className="mt-1 text-sm leading-6 text-[#5d554b]">
+        <li className={`border p-4 ${t.included}`}>
+          <p className={`font-semibold ${t.title}`}>Standard included</p>
+          <p className={`mt-1 text-sm leading-6 ${t.body}`}>
             Everything in Standard&apos;s roster, plus the three Workers below.
           </p>
         </li>
       ) : null}
       {workers.map((worker) => (
-        <li key={worker.roleId} className="border border-[#d7cbbb] bg-white/50 p-4">
-          <p className="font-semibold text-[#100f0d]">{worker.publicTitle}</p>
+        <li key={worker.roleId} className={`border p-4 ${t.card}`}>
+          <p className={`font-semibold ${t.title}`}>{worker.publicTitle}</p>
           {worker.ownershipStatement ? (
-            <p className="mt-1 text-xs font-semibold uppercase tracking-[0.1em] text-[#9b7435]">
+            <p className={`mt-1 text-xs font-semibold uppercase tracking-[0.1em] ${t.ownership}`}>
               {worker.ownershipStatement}
             </p>
           ) : null}
-          <p className="mt-2 text-sm leading-6 text-[#5d554b]">{worker.publicClaim}</p>
+          <p className={`mt-2 text-sm leading-6 ${t.body}`}>{worker.publicClaim}</p>
           {worker.responsibilities && worker.responsibilities.length > 0 ? (
             <WorkerExpandDetails
               roleId={worker.roleId}
               className="group mt-3"
-              summaryClassName="flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold uppercase tracking-[0.1em] text-[#9b7435] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c7a15d]"
+              summaryClassName={`flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold uppercase tracking-[0.1em] ${t.ownership} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c7a15d]`}
               summary={
                 <>
                   Responsibilities and boundaries
@@ -60,19 +102,19 @@ export function WorkerRoster({
             >
               <ul className="mt-2 space-y-1.5">
                 {worker.responsibilities.map((item) => (
-                  <li key={item} className="text-sm leading-6 text-[#2a241d]">
+                  <li key={item} className={`text-sm leading-6 ${t.detail}`}>
                     {item}
                   </li>
                 ))}
               </ul>
               {worker.limitations && worker.limitations.length > 0 ? (
                 <>
-                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#9b7435]">
+                  <p className={`mt-3 text-xs font-semibold uppercase tracking-[0.1em] ${t.ownership}`}>
                     Limitations
                   </p>
                   <ul className="mt-2 space-y-1.5">
                     {worker.limitations.map((item) => (
-                      <li key={item} className="text-sm leading-6 text-[#7d7469]">
+                      <li key={item} className={`text-sm leading-6 ${t.limitation}`}>
                         {item}
                       </li>
                     ))}

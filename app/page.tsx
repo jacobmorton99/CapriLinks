@@ -282,7 +282,7 @@ export default function LandingPage() {
                     {plan.commercialStatus === "contract_defined" ? (
                       <p>Scoped and confirmed in your written engagement.</p>
                     ) : (
-                      <WorkerRoster plan={plan} />
+                      <WorkerRoster plan={plan} tone="dark" />
                     )}
                   </div>
                   {/*
