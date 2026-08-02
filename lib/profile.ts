@@ -120,7 +120,7 @@ export async function getCurrentProfileView() {
 
   const { data: activation, error: activationError } = await supabase
     .from("managed_activations")
-    .select("id,status,go_live_at,profile_revision_id")
+    .select("id,status,go_live_at,profile_revision_id,active_profile_revision_id,target_subscription_id")
     .eq("business_ai_profile_id", profile.id)
     .maybeSingle();
   if (activationError) throw activationError;
