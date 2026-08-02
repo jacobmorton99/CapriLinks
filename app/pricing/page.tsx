@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { CTASection, PublicPage } from "@/components/public-shell";
-import { PackageWorkerSummary } from "@/components/package-worker-summary";
 import { Button } from "@/components/ui/button";
 import { ROICalculator } from "@/components/roi-calculator";
 import { WorkerRoster } from "@/components/worker-roster";
@@ -94,9 +93,8 @@ export default function PricingPage() {
                         : plan.setup}
                   </p>
                 </div>
-                <PackageWorkerSummary plan={plan} compact />
-                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What&apos;s included</p>
-                <ul className="mt-3 flex-1 space-y-2.5">
+                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What you get</p>
+                <ul className="mt-3 space-y-2.5">
                   {plan.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-3 text-sm text-[#2a241d]">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#b58d45]" aria-hidden />
@@ -104,8 +102,15 @@ export default function PricingPage() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Canonical Worker roster</p>
-                <div className="mt-3">
+                {/*
+                  One Worker section per package card. PackageWorkerSummary was
+                  removed here: it listed the same Workers this roster already
+                  shows in full, so the names appeared twice on one card.
+                */}
+                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">
+                  {plan.commercialStatus === "contract_defined" ? "Worker scope" : "Your AI Workers"}
+                </p>
+                <div className="mt-3 flex-1">
                   <WorkerRoster plan={plan} tone="light" />
                 </div>
                 <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">

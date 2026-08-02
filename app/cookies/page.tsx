@@ -6,26 +6,42 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
-const cookieTypes = [
+/**
+ * This list must describe only storage CapriLinks actually uses. It previously
+ * documented a third-party analytics provider, preference cookies, language
+ * settings, time-on-page tracking, and CDN cookies -- none of which exist in
+ * the product. Verified against every document.cookie write, every
+ * localStorage/sessionStorage key, and the funnel route's payload before this
+ * revision. If storage behaviour changes, change this list in the same commit.
+ */
+const storageTypes = [
   {
-    name: "Strictly Necessary",
-    purpose: "Required for the platform to function. These include session authentication tokens, security cookies, and load balancing. They cannot be disabled.",
-    examples: "Authentication session, CSRF protection, workspace context"
+    name: "Sign-in session",
+    kind: "Cookies · required",
+    purpose:
+      "Keeps you signed in and protects your account and workspace. Set by our authentication provider once you sign in. Without these the platform cannot work, so they cannot be turned off.",
+    examples: "Authentication session and refresh tokens"
   },
   {
-    name: "Functional",
-    purpose: "Remember your preferences and settings to improve your experience across sessions.",
-    examples: "Last selected location, UI preferences, language settings"
+    name: "Your package choice",
+    kind: "Browser storage · kept until you clear it",
+    purpose:
+      "Remembers the package you selected so your choice survives moving between pages before you create an account.",
+    examples: "Selected package"
   },
   {
-    name: "Analytics",
-    purpose: "Help us understand how visitors interact with our public website so we can improve it. Data is aggregated and anonymized where possible.",
-    examples: "Page views, navigation paths, time on page (via analytics provider)"
+    name: "Your setup answers",
+    kind: "Browser storage · cleared when you close the tab",
+    purpose:
+      "Holds the answers you give in the guided setup so they are still there when you create your account. Cleared automatically when the tab closes.",
+    examples: "Business name, category, service area, location count, channel and setup preferences"
   },
   {
-    name: "Third-Party Services",
-    purpose: "Set by third-party services we use to operate the platform. These include our hosting provider, authentication infrastructure, and any integrated tools.",
-    examples: "Supabase auth tokens, CDN performance cookies"
+    name: "Website measurement",
+    kind: "Browser storage · cleared when you close the tab",
+    purpose:
+      "A first-party count of how our own public pages are used, so we can see where the buying journey breaks down. It uses a random identifier created in your browser that is not linked to you, is not shared with any third party, and is not used for advertising or tracking you across other websites.",
+    examples: "A random session identifier, the page path, which package was viewed or selected"
   }
 ];
 
@@ -49,27 +65,33 @@ export default function CookiesPage() {
           <div className="mb-10 border border-amber-300/60 bg-amber-50 px-5 py-4">
             <p className="text-sm font-semibold text-amber-800">Draft — Not Final Legal Documentation</p>
             <p className="mt-1 text-sm text-amber-700">
-              This Cookie Policy is a structural placeholder. Final language and a complete cookie inventory
-              should be produced with a compliance tool (such as Termly or Iubenda) and reviewed by legal
-              counsel before public launch, particularly if analytics or third-party tracking tools are active.
+              The inventory below reflects the storage CapriLinks actually uses today, verified against the
+              code. What still requires qualified legal review before public launch is the consent question:
+              whether our first-party website measurement requires opt-in consent, or qualifies for an
+              audience-measurement exemption, in each jurisdiction we launch in — and whether a consent
+              banner is therefore required. No exemption has been claimed or relied on here.
             </p>
           </div>
 
           <div className="border-t border-[#d7cbbb] pt-8">
             <h2 className="font-serif text-2xl font-semibold">What Are Cookies</h2>
             <p className="mt-4 text-sm leading-7 text-[#a29f98]">
-              Cookies are small text files stored on your device by your browser when you visit a website.
-              We use cookies and similar technologies to operate our platform securely, remember your preferences,
-              and understand how our public website is used.
+              Cookies are small text files a website stores on your device. Browsers also provide two similar
+              stores, local storage and session storage, which work the same way for the purposes of this policy.
+              CapriLinks uses a deliberately small amount of all three: enough to keep you signed in, to carry
+              your choices through setup, and to measure how our own public pages are used. Everything listed
+              below is set by CapriLinks or our authentication provider. We do not use a third-party analytics
+              service, advertising cookies, or cross-site tracking.
             </p>
           </div>
 
           <div className="mt-10">
-            <h2 className="font-serif text-2xl font-semibold">Types of Cookies We Use</h2>
+            <h2 className="font-serif text-2xl font-semibold">What We Store</h2>
             <div className="mt-6 grid gap-px border border-[#2a2925] bg-[#2a2925]">
-              {cookieTypes.map((type) => (
+              {storageTypes.map((type) => (
                 <div key={type.name} className="bg-[#0b0a08] p-6">
                   <h3 className="text-base font-semibold text-[#f4efe7]">{type.name}</h3>
+                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#c7a15d]">{type.kind}</p>
                   <p className="mt-2 text-sm leading-6 text-[#b8afa2]">{type.purpose}</p>
                   <p className="mt-2 text-xs text-[#7d7469]">
                     <span className="font-semibold">Examples:</span> {type.examples}
@@ -82,9 +104,10 @@ export default function CookiesPage() {
           <div className="mt-10 border-t border-[#d7cbbb] pt-8">
             <h2 className="font-serif text-2xl font-semibold">How to Control Cookies</h2>
             <p className="mt-4 text-sm leading-7 text-[#a29f98]">
-              You can control cookies through your browser settings. Most browsers allow you to block or delete
-              cookies. Note that disabling strictly necessary cookies will prevent you from using the platform.
-              For California residents, see our{" "}
+              You can control cookies and clear browser storage through your browser settings. Blocking the
+              sign-in cookies will prevent you from using the platform. Clearing browser storage will discard
+              a package choice or setup answers you have not yet submitted. Closing the tab clears the setup
+              answers and the measurement identifier automatically. For California residents, see our{" "}
               <a href="/privacy-choices" className="font-medium text-[#c7a15d] hover:text-[#b58d45] underline underline-offset-2">
                 Your Privacy Choices
               </a>{" "}

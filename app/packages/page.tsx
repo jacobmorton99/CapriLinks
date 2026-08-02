@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { PublicPage } from "@/components/public-shell";
-import { PackageWorkerSummary } from "@/components/package-worker-summary";
 import { TrackPageView } from "@/components/track-page-view";
 import { Button } from "@/components/ui/button";
 import { WorkerRoster } from "@/components/worker-roster";
@@ -77,7 +76,6 @@ export default function PackagesPage() {
                           : plan.setup}
                     </p>
                   </div>
-                  <PackageWorkerSummary plan={plan} compact />
                   <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What it helps with</p>
                   <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.helpsWith}</p>
                   <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What you get</p>
@@ -90,7 +88,9 @@ export default function PackagesPage() {
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Canonical Worker roster</p>
+                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">
+                    {plan.commercialStatus === "contract_defined" ? "Worker scope" : "Your AI Workers"}
+                  </p>
                   <div className="mt-3 flex-1">
                     <WorkerRoster plan={plan} tone="light" />
                   </div>

@@ -96,11 +96,11 @@ export const packageDemos: Record<PlanSlug, PackageDemo> = {
     depth: "Five-role roster",
     scenarioLabel: "Pending estimate ownership",
     scenario:
-      "A homeowner received an estimate three days ago and has not responded. This preview shows which Pro roles own the pending work and which of those roles are still planned.",
+      "A homeowner received an estimate three days ago and has not responded. This preview shows which Pro roles own the pending work and where your team stays in control.",
     customerRequest:
       "(No response yet — the opportunity is sitting in the pipeline.)",
     summary:
-      "Pro includes all five Workers, but the Customer Care, Follow-Up, Office Manager, and Dispatcher runtimes are not available today. This demo explains ownership; it does not simulate those planned Workers taking production action.",
+      "Pro includes all five Workers. This demo explains who owns each part of the pending work; it is a walkthrough of responsibility, not a simulation of any Worker taking action on your account.",
     icon: Sparkles,
     steps: [
       {
@@ -125,9 +125,9 @@ export const packageDemos: Record<PlanSlug, PackageDemo> = {
     outcomes: [
       ["Customer", "No automated follow-up claim"],
       ["Team", "Clear responsibility boundaries"],
-      ["System", "Planned Workers stay visibly planned"]
+      ["System", "Ownership boundaries stay explicit"]
     ],
-    humanNextStep: "A person handles follow-up, record changes, task updates, assignment, and every commitment until those Workers have verified production runtimes."
+    humanNextStep: "Your team keeps approval over follow-up, record changes, task updates, assignment, and every commitment made to the customer."
   },
   enterprise: {
     name: "Enterprise",
@@ -326,11 +326,11 @@ export function PackageDemoExplorer() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Package Demo</p>
             <h2 id="package-demo-title" className="mt-4 font-serif text-4xl font-semibold leading-tight md:text-5xl">
-              Compare verified behavior, planned roles, and custom scope.
+              Compare what each package owns, and where your team stays in control.
             </h2>
           </div>
           <p className="max-w-2xl text-sm leading-7 text-[#b8afa2] lg:justify-self-end">
-            Standard shows the bounded phone capability available during managed activation. Pro shows its five-role roster without simulating planned Workers. Enterprise shows a contract-defined scoping path.
+            Standard walks through the phone experience. Pro walks through its five-role ownership model. Enterprise walks through the contract-defined scoping path. Each is a walkthrough, not a live simulation.
           </p>
         </div>
 

@@ -64,6 +64,24 @@ export function WorkerRoster({
   tone: Tone;
 }) {
   const t = TONE[tone];
+
+  // Enterprise scope is established in a written engagement. Listing a fixed
+  // set of Workers here would contradict that and imply capabilities are
+  // automatically included, so the roster is deliberately not enumerated.
+  // plan.workers still resolves cumulatively for entitlement logic; only the
+  // customer-facing presentation differs.
+  if (plan.commercialStatus === "contract_defined") {
+    return (
+      <div className={`border p-4 ${t.card}`}>
+        <p className={`font-semibold ${t.title}`}>Scoped to your organization</p>
+        <p className={`mt-2 text-sm leading-6 ${t.body}`}>
+          Worker responsibilities, integrations, and commercial terms are defined and
+          confirmed in your written engagement before anything is charged.
+        </p>
+      </div>
+    );
+  }
+
   const isProTier = plan.slug === "pro";
   const workers: readonly WorkerDefinition[] = isProTier
     ? getProAddedWorkerDefinitions()

@@ -191,11 +191,14 @@ export const pricingPlans: ProductPlan[] = [
       "Live phone answering, approved question handling, intake detail capture, and consistent customer care after the first conversation.",
     outcome:
       "Customers get an immediate, professional response and ongoing support — your team stays focused on the work itself.",
+    // Outcome bullets only. The Workers themselves are listed once per page by
+    // the shared roster component -- repeating them here produced the same
+    // names three times on one card.
     features: [
-      "AI Receptionist for first contact and intake",
-      "AI Customer Care Representative for questions and routine resolution",
-      "Verified inbound phone answering and call-intake records",
-      "Consistent, approved responses built from your business profile"
+      "Every call answered using your approved business information",
+      "Caller details, service needs, and urgency captured on every conversation",
+      "Customer questions handled consistently after that first contact",
+      "Managed review and testing before anything goes live"
     ],
     callerRole: "AI Receptionist",
     workerRoles: getWorkerDefinitionsForPackage("standard").map((worker) => worker.publicTitle),
@@ -222,9 +225,9 @@ export const pricingPlans: ProductPlan[] = [
       "Nothing falls through the cracks — every stage from first contact to completed work has an owner.",
     features: [
       "Everything in Standard",
-      "AI Follow-Up Representative for pending conversations and opportunities",
-      "AI Office Manager for administrative flow and internal handoffs",
-      "AI Dispatcher for service coordination and assignment"
+      "Open conversations tracked until they reach a clear outcome",
+      "Tasks, records, approvals, and reminders kept moving between people",
+      "Service requests organized by urgency, assignment, and next step"
     ],
     callerRole: "AI Receptionist",
     workerRoles: getWorkerDefinitionsForPackage("pro").map((worker) => worker.publicTitle),
@@ -249,9 +252,11 @@ export const pricingPlans: ProductPlan[] = [
       "Centralized governance, location coverage, reporting, integrations, and dedicated implementation, scoped to your organization.",
     outcome:
       "A scoped, custom-implemented deployment built around how your organization actually operates.",
+    // Enterprise scope is defined in a written engagement, so these describe
+    // how the engagement works rather than implying an automatic Worker roster.
     features: [
-      "Everything in Pro, coordinated across locations",
-      "Centralized governance and reporting",
+      "Worker responsibilities scoped to your organization in writing",
+      "Centralized governance and reporting across locations",
       "Custom integrations and dedicated implementation",
       "Terms and scope confirmed in writing before anything is charged"
     ],

@@ -65,8 +65,8 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
       <section className="border-y border-[#c7a15d]/10 bg-[#080807]">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-16 sm:px-6 lg:grid-cols-3 lg:px-8">
           {[
-            ["Verify", "Only responsibilities backed by the current implementation are described as available."],
-            ["Separate ownership", "Each Worker has a distinct role, even when its dedicated production runtime is still planned."],
+            ["Verify", "Every responsibility is configured, tested, and verified before it is activated for your business."],
+            ["Separate ownership", "Each Worker has a distinct role, so responsibility never falls between people or systems."],
             ["Keep people in control", "A person owns every commitment, exception, or action without a verified tool and approval path."]
           ].map(([title, description]) => (
             <article key={title} className="border-l border-[#c7a15d]/30 pl-6">
