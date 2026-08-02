@@ -2,7 +2,10 @@ import type { PlanSlug } from "@/lib/site-data";
 
 const STORAGE_KEY = "capriLinks:selectedPlan";
 const EXPERIENCE_STORAGE_KEY = "capriLinks:packageExperience";
-const VALID_PLANS: readonly PlanSlug[] = ["standard", "pro", "pro_plus"];
+// "pro_plus" is retired from the public catalog (reconciliation doc §2). It is
+// deliberately absent here so a stale stored value cannot resurrect a package
+// that no longer exists.
+const VALID_PLANS: readonly PlanSlug[] = ["standard", "pro"];
 
 export type PackageExperienceContext = {
   planSlug: PlanSlug;
