@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { PublicPage } from "@/components/public-shell";
 import { PackageWorkerSummary } from "@/components/package-worker-summary";
+import { TrackPageView } from "@/components/track-page-view";
 import { Button } from "@/components/ui/button";
 import { WorkerRoster } from "@/components/worker-roster";
 import { pricingPlans } from "@/lib/site-data";
@@ -17,6 +18,7 @@ const shared = [
 export default function PackagesPage() {
   return (
     <PublicPage>
+      <TrackPageView eventName="packages_viewed" />
       <section className="border-b border-[#c7a15d]/10 bg-[#050505]">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-3xl">

@@ -1,5 +1,6 @@
 import { AuthCard } from "@/components/auth-card";
 import { ComingSoon } from "@/components/coming-soon";
+import { TrackPageView } from "@/components/track-page-view";
 import { safeAuthNextPath } from "@/lib/auth/safe-next-path";
 import { redirect } from "next/navigation";
 
@@ -31,11 +32,14 @@ export default async function SignupPage({
   const normalizedPlan = plan === "standard" ? plan : "standard";
   const fallbackNext = `/onboarding?plan=${normalizedPlan}`;
   return (
-    <AuthCard
-      title="Create your setup account"
-      description="Create your account so we can save your setup and prepare your activation."
-      mode="signup"
-      next={safeAuthNextPath(next) ?? fallbackNext}
-    />
+    <>
+      <TrackPageView eventName="signup_started" planSlug={normalizedPlan} />
+      <AuthCard
+        title="Create your setup account"
+        description="Create your account so we can save your setup and prepare your activation."
+        mode="signup"
+        next={safeAuthNextPath(next) ?? fallbackNext}
+      />
+    </>
   );
 }

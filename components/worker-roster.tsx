@@ -1,3 +1,4 @@
+import { WorkerExpandDetails } from "@/components/worker-expand-details";
 import type { ProductPlan } from "@/lib/site-data";
 import { getProAddedWorkerDefinitions, type WorkerDefinition } from "@/lib/workers/registry";
 
@@ -46,11 +47,17 @@ export function WorkerRoster({
           ) : null}
           <p className="mt-2 text-sm leading-6 text-[#5d554b]">{worker.publicClaim}</p>
           {worker.responsibilities && worker.responsibilities.length > 0 ? (
-            <details className="group mt-3">
-              <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-semibold uppercase tracking-[0.1em] text-[#9b7435]">
-                Responsibilities and boundaries
-                <span className="transition group-open:rotate-45">+</span>
-              </summary>
+            <WorkerExpandDetails
+              roleId={worker.roleId}
+              className="group mt-3"
+              summaryClassName="flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold uppercase tracking-[0.1em] text-[#9b7435] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c7a15d]"
+              summary={
+                <>
+                  Responsibilities and boundaries
+                  <span className="transition group-open:rotate-45">+</span>
+                </>
+              }
+            >
               <ul className="mt-2 space-y-1.5">
                 {worker.responsibilities.map((item) => (
                   <li key={item} className="text-sm leading-6 text-[#2a241d]">
@@ -72,7 +79,7 @@ export function WorkerRoster({
                   </ul>
                 </>
               ) : null}
-            </details>
+            </WorkerExpandDetails>
           ) : null}
         </li>
       ))}
