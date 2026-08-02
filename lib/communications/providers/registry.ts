@@ -15,6 +15,12 @@ export function resolveCommunicationProvider(
   if (providerKey === "twilio" && channel === "sms") {
     provider = TwilioSmsProvider.fromEnvironment();
   } else if (providerKey === "telnyx" && channel === "sms") {
+    // Telnyx is inactive/future-provider infrastructure as of 2026-07-27
+    // (docs/caprilinks-phase0-reconciliation-2026-07.md §4.1) — not part of the
+    // active launch architecture. This branch stays functional only so an
+    // already-provisioned telnyx-keyed endpoint doesn't dispatch-crash and so
+    // the adapter remains available as a rollback path; do not provision new
+    // telnyx endpoints or route new product logic through this branch.
     provider = TelnyxSmsProvider.fromEnvironment();
   } else {
     throw new ProviderDispatchError(

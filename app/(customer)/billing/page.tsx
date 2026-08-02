@@ -11,6 +11,7 @@ import { getBillingPlans, getOrgInvoices, getOrgSubscriptions } from "@/lib/bill
 import { isStripeCheckoutCatalogConfigured } from "@/lib/billing/stripe-checkout";
 import { formatPortalDate } from "@/lib/portal/format";
 import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
+import { ORDER_USAGE_DISCLOSURES, PER_LOCATION_RULE } from "@/lib/customer-journey";
 import { getPricingPlan } from "@/lib/site-data";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
@@ -79,6 +80,32 @@ function PaymentAvailabilityDisclosure({ planCode }: { planCode: string | null |
 function planMatchesSelected(plan: { package: string; name: string }, selectedPackage: string | null) {
   if (!selectedPackage) return false;
   return planSlugFromCode(plan.package) === selectedPackage;
+}
+
+/**
+ * Order-level commercial terms shown next to every purchase control. Included
+ * usage and overage rates are not published in the public catalog, so the order
+ * a customer reviews before payment is the authoritative source -- see
+ * lib/customer-journey.ts.
+ */
+function OrderTermsSummary() {
+  return (
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-600">
+      <div>
+        <p className="font-semibold text-slate-900">Included usage</p>
+        <p>{ORDER_USAGE_DISCLOSURES.includedUsage}</p>
+      </div>
+      <div>
+        <p className="font-semibold text-slate-900">Overage rules</p>
+        <p>{ORDER_USAGE_DISCLOSURES.overage}</p>
+      </div>
+      <div>
+        <p className="font-semibold text-slate-900">Billing and location terms</p>
+        <p>{ORDER_USAGE_DISCLOSURES.billing}</p>
+        <p className="mt-1">{PER_LOCATION_RULE}</p>
+      </div>
+    </div>
+  );
 }
 
 export default async function BillingPage({
@@ -338,6 +365,7 @@ export default async function BillingPage({
                           {planMatchesSelected(plan, selectedPackage) && <Badge variant="warning">Selected setup</Badge>}
                         </div>
                         <PaymentAvailabilityDisclosure planCode={plan.planCode} />
+                        <OrderTermsSummary />
                         {isChargeableStandardPlan(plan.planCode) ? (
                           <form action={beginCheckoutAction}>
                             <input type="hidden" name="planId" value={plan.id} />
@@ -382,6 +410,7 @@ export default async function BillingPage({
                           {planMatchesSelected(plan, selectedPackage) && <Badge variant="warning">Selected setup</Badge>}
                         </div>
                         <PaymentAvailabilityDisclosure planCode={plan.planCode} />
+                        <OrderTermsSummary />
                         {isChargeableStandardPlan(plan.planCode) ? (
                           <form action={beginCheckoutAction}>
                             <input type="hidden" name="planId" value={plan.id} />

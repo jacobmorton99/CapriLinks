@@ -56,7 +56,7 @@ export default async function OnboardingPage({
   const packageLabel = PACKAGE_LABELS[selectedPackage];
 
   return (
-    <main className="min-h-screen bg-[#070b12]">
+    <main className="journey-surface">
       <header className="border-b border-white/10">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
@@ -92,7 +92,8 @@ export default async function OnboardingPage({
 
       <section className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:gap-14 lg:px-8">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#d8b46f]">Step 3-5 of 8</p>
+          {/* Public progress uses the four customer steps, never the internal stage count. */}
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#d8b46f]">Step 2 of 4 · Set Up Your Business</p>
           <h1 className="mt-3 max-w-xl font-serif text-4xl font-semibold leading-tight text-white">
             Prepare your {packageLabel} AI setup before payment.
           </h1>

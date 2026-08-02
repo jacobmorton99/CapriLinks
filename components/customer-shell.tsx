@@ -32,7 +32,7 @@ import type { CustomerAccess } from "@/lib/access/customer-gate";
 import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
 import type { WorkspaceOption } from "@/lib/workspace";
 
-// Routes that require an active/past_due subscription.
+// Routes that require an active/past_due subscription AND a live activation.
 const PRODUCT_ROUTES = new Set([
   "/dashboard",
   "/my-ai-workers",
@@ -40,7 +40,12 @@ const PRODUCT_ROUTES = new Set([
   "/tasks",
   "/communication-hub",
   "/ai-front-desk",
-  "/usage"
+  "/usage",
+  // Notifications and Settings are product surfaces too: neither has anything
+  // meaningful to show before this location's activation is live, so both stay
+  // gated rather than presenting empty shells during setup.
+  "/notifications",
+  "/settings"
 ]);
 
 const ALL_NAV_ITEMS = [
@@ -108,6 +113,7 @@ export function CustomerShell({
       <Link
         href={item.href}
         onClick={() => setMobileOpen(false)}
+        aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-[#7d7469] transition-colors hover:bg-white/[0.06] hover:text-[#d8d0c2]",
           active && "bg-white/[0.09] text-[#f4efe7]"
@@ -139,6 +145,7 @@ export function CustomerShell({
     return (
       <Link
         href={item.href}
+        aria-current={active ? "page" : undefined}
         className={cn(
           "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]",
           active && "bg-[#d8b15d]/10 text-[#efd18d]"

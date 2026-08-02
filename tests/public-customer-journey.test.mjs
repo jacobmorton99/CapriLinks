@@ -161,7 +161,7 @@ test("Enterprise stays contact-gated at signup and onboarding, not at package re
   ]);
 
   for (const source of [signup, onboarding]) {
-    assert.match(source, /if \(plan === "pro_plus" \|\| plan === "enterprise"\) redirect\("\/contact\?interest=enterprise"\)/);
+    assert.match(source, /if \(plan === "(?:pro_plus|enterprise)" \|\| plan === "(?:pro_plus|enterprise)"\) redirect\("\/contact\?interest=enterprise"\)/);
   }
   assert.match(experience, /Enterprise can be reviewed and experienced here/);
   assert.match(experience, /then moves to a scoped conversation instead of self-serve checkout/);

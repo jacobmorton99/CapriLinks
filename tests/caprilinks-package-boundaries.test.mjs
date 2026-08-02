@@ -41,9 +41,20 @@ test("customer access is location-scoped, catalog-consistent, and fails closed",
   assert.match(src, /subscription\.location_id === locationId/);
   assert.match(src, /plan\.plan_code !== subscription\.plan_code \|\| plan\.scope !== subscription\.scope/);
   assert.match(src, /subscription\.scope === "organization" && subscription\.location_id === null/);
-  const catchBlock = src.slice(src.lastIndexOf("} catch"));
+  // Scope to getCustomerAccess specifically. lastIndexOf("} catch") used to
+  // work only because that function was last in the file; isCustomerLocationLive
+  // was appended after it, so anchor on the function instead of file position.
+  const accessFn = src.slice(
+    src.indexOf("export const getCustomerAccess"),
+    src.indexOf("export const isCustomerLocationLive")
+  );
+  const catchBlock = accessFn.slice(accessFn.lastIndexOf("} catch"));
   assert.match(catchBlock, /level: "no_subscription"/);
   assert.doesNotMatch(catchBlock, /level: "active"/);
+  // The live-location check must fail closed too.
+  const liveFn = src.slice(src.indexOf("export const isCustomerLocationLive"));
+  const liveCatch = liveFn.slice(liveFn.lastIndexOf("} catch"));
+  assert.match(liveCatch, /return false;/);
 });
 
 test("every customer access call supplies the current location", async () => {
@@ -123,7 +134,10 @@ test("self-serve onboarding permits only Standard and routes Pro to interest", a
     readSource("app", "onboarding", "page.tsx")
   ]);
   assert.match(form, /standard: \[/);
-  assert.match(form, /"Missed-call callback essentials"/);
+  // Focus options now name the canonical Workers and what each owns rather
+  // than describing a capability tier.
+  assert.match(form, /"AI Receptionist — first contact and intake"/);
+  assert.match(form, /"AI Customer Care Representative — customer questions and routine resolution"/);
   assert.match(action, /return value === "standard" \? value : null/);
   assert.match(action, /Only Standard supports instant setup right now/);
   assert.match(signup, /if \(plan === "pro"\) redirect\("\/contact\?interest=pro"\)/);

@@ -165,9 +165,9 @@ test("admin activation readiness uses exact subscription, destination, and verif
   const activationQuery = query.slice(start, end);
   assert.match(activationQuery, /targetPlan\.plan_code === targetSubscription\.plan_code/);
   assert.match(activationQuery, /targetPlan\.scope === targetSubscription\.scope/);
-  assert.match(activationQuery, /subscription\.id === a\.target_subscription_id/);
+  assert.match(activationQuery, /subscription\.id === activation\.target_subscription_id/);
   assert.match(activationQuery, /setup\?\.destination_endpoint_id \? endpointById\.get/);
-  assert.match(activationQuery, /requiredScenarios/);
+  assert.match(activationQuery, /REQUIRED_VERIFICATION_SCENARIOS/);
   assert.match(activationQuery, /readyToActivate/);
   assert.doesNotMatch(activationQuery, /conversationsResult|conversationCountByEndpoint|bestSubByOrg/);
   assert.match(page, /activations\.filter\(\(a\) => a\.readyToActivate\)/);

@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, RadioTower, Sparkl
 import { completeOnboardingSetupAction, type OnboardingActionState } from "@/app/actions/onboarding";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PER_LOCATION_RULE } from "@/lib/customer-journey";
 import { SELF_SERVE_BUSINESS_CATEGORIES } from "@/lib/onboarding/self-serve-categories.mjs";
 import { cn } from "@/lib/utils";
 
@@ -28,23 +29,23 @@ const TIMEZONES = [
 
 const FOCUS_OPTIONS = {
   standard: [
-    "Missed-call callback essentials",
-    "Basic urgency capture",
-    "Organized lead context",
-    "Team alerts after missed calls"
+    "AI Receptionist — first contact and intake",
+    "AI Customer Care Representative — customer questions and routine resolution",
+    "Verified inbound phone answering",
+    "Review your Workers before activation"
   ],
   pro: [
-    "Live AI Receptionist",
-    "Approved question handling",
-    "Deeper service intake",
-    "Qualification and human handoff"
+    "Everything in Standard",
+    "AI Follow-Up Representative — conversations awaiting an outcome",
+    "AI Office Manager — the administrative flow behind the business",
+    "AI Dispatcher — the movement of service work"
   ]
 } as const;
 
 const LEAD_OPTIONS = [
-  "Send all leads to me first",
-  "Send leads to my team",
-  "Let me decide later"
+  "Have a person review every captured request",
+  "Assign request review to my team",
+  "Decide during managed setup"
 ];
 
 const TONE_OPTIONS = [
@@ -55,35 +56,47 @@ const TONE_OPTIONS = [
 ];
 
 const AFTER_HOURS_OPTIONS = [
-  "Notify me right away",
-  "Send a basic response and notify me",
-  "Save it for the next business day",
-  "I'll set this up later"
+  "Capture the request for urgent human review",
+  "Capture the request for my team",
+  "Save the request for the next business day",
+  "Decide during managed setup"
 ];
 
 type StepId = "basics" | "preferences" | "review";
 
 const STEPS: { id: StepId; label: string; detail: string }[] = [
-  { id: "basics", label: "Business Basics", detail: "Name, phone, category, area, and timezone." },
-  { id: "preferences", label: "AI System Preferences", detail: "Lightweight choices for first launch." },
-  { id: "review", label: "Review Setup", detail: "Confirm the setup before payment." }
+  { id: "basics", label: "Select Location", detail: "Choose the exact business location this order covers." },
+  { id: "preferences", label: "Launch Baseline", detail: "Set a few starting preferences for the Setup Brief." },
+  { id: "review", label: "Review Location", detail: "Confirm the location and package before payment." }
 ];
 
-export function OnboardingForm({ selectedPackage = "standard" }: { selectedPackage?: string }) {
+export function OnboardingForm({
+  selectedPackage = "standard",
+  initialBusinessName = "",
+  initialBusinessPhone = "",
+  initialBusinessCategory = "",
+  initialServiceArea = ""
+}: {
+  selectedPackage?: string;
+  initialBusinessName?: string;
+  initialBusinessPhone?: string;
+  initialBusinessCategory?: string;
+  initialServiceArea?: string;
+}) {
   const normalizedPackage: "standard" | "pro" = selectedPackage === "pro" ? "pro" : "standard";
   const packageLabel = PACKAGE_LABELS[normalizedPackage];
   const [state, action, pending] = useActionState(completeOnboardingSetupAction, initialState);
   const [step, setStep] = useState<StepId>("basics");
-  const [businessName, setBusinessName] = useState("");
-  const [businessPhone, setBusinessPhone] = useState("");
-  const [businessCategory, setBusinessCategory] = useState("");
-  const [serviceArea, setServiceArea] = useState("");
+  const [businessName, setBusinessName] = useState(initialBusinessName);
+  const [businessPhone, setBusinessPhone] = useState(initialBusinessPhone);
+  const [businessCategory, setBusinessCategory] = useState(initialBusinessCategory);
+  const [serviceArea, setServiceArea] = useState(initialServiceArea);
   const [timezone, setTimezone] = useState("America/New_York");
   const focusOptions = [...FOCUS_OPTIONS[normalizedPackage]];
   const [primaryFocus, setPrimaryFocus] = useState<string>(focusOptions[0]);
-  const [leadHandling, setLeadHandling] = useState("Send all leads to me first");
+  const [leadHandling, setLeadHandling] = useState("Have a person review every captured request");
   const [tone, setTone] = useState("Professional");
-  const [afterHours, setAfterHours] = useState("Send a basic response and notify me");
+  const [afterHours, setAfterHours] = useState("Capture the request for my team");
   const businessCategoryLabel = SELF_SERVE_BUSINESS_CATEGORIES.find(
     (category) => category.value === businessCategory
   )?.label ?? "Not set";
@@ -139,7 +152,7 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
               </span>
               <div>
                 <p className="text-sm font-semibold text-white">{packageLabel} setup</p>
-                <p className="text-xs text-[#8f8578]">Prepare your business AI system before payment.</p>
+                <p className="text-xs text-[#8f8578]">Select one location and prepare its order.</p>
               </div>
             </div>
             <span className="rounded-full border border-[#d8b46f]/30 bg-[#d8b46f]/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f4d9a3]">
@@ -185,11 +198,14 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
           <section>
             <StepHeader
               icon={<ClipboardCheck className="h-4 w-4" aria-hidden />}
-              title="Business Basics"
-              description="This helps us prepare your AI system around the right business, phone line, and local time."
+              title="Select Location"
+              description="This order creates the first location-specific setup. You can add another location through a separate order after this one."
             />
+            <div className="mt-5 rounded-lg border border-[#d8b46f]/25 bg-[#d8b46f]/10 p-4">
+              <p className="text-sm leading-6 text-[#f4d9a3]">{PER_LOCATION_RULE}</p>
+            </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
-              <SetupField label="Business name" value={businessName} onChange={setBusinessName} placeholder="Example Roofing Co." />
+              <SetupField label="Business / location name" value={businessName} onChange={setBusinessName} placeholder="Example Roofing Co. - Dallas" />
               <SetupField label="Business phone number" value={businessPhone} onChange={setBusinessPhone} placeholder="(555) 555-0123" />
               <label className="space-y-1.5 text-sm font-medium text-[#d8d0c2]">
                 <span>Business category / industry</span>
@@ -229,10 +245,10 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
           <section>
             <StepHeader
               icon={<Sparkles className="h-4 w-4" aria-hidden />}
-              title="AI System Preferences"
+              title="Launch Baseline"
               description={normalizedPackage === "standard"
-                ? "Choose what the AI Receptionist should capture after your team misses a call."
-                : "Choose what the live AI Receptionist should handle from approved business information before a human takes over."}
+                ? "Choose a starting point for Standard's two-Worker roster: the AI Receptionist owns first contact and intake, and the AI Customer Care Representative owns questions and routine resolution."
+                : "Choose a starting point for Pro's five-Worker roster: everything in Standard, plus Follow-Up, Office Manager, and Dispatcher."}
             />
             <div className="mt-5 space-y-5">
               <ChoiceGroup question="What should your system focus on first?" value={primaryFocus} options={focusOptions} onChange={setPrimaryFocus} />
@@ -247,8 +263,8 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
           <section>
             <StepHeader
               icon={<CheckCircle2 className="h-4 w-4" aria-hidden />}
-              title="Review Setup"
-              description={`Your setup is ready to start. After payment, you'll identify the phone environment, connect the reviewed route, and complete voice evidence before ${packageLabel} goes live.`}
+              title="Review Location and Package"
+              description={`Confirm the one location this ${packageLabel} order covers. Payment is followed by the full Setup Brief, Worker configuration, customer review, testing, and approval before go-live.`}
             />
             <div className="mt-5 overflow-hidden rounded-xl border border-white/10">
               {reviewRows.map(([label, value]) => (
@@ -260,7 +276,7 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
             </div>
             <div className="mt-5 rounded-xl border border-[#d8b46f]/25 bg-[#d8b46f]/10 p-4">
               <p className="text-sm leading-6 text-[#f4d9a3]">
-                Your confirmed order starts the {packageLabel} activation process. Next, you&apos;ll identify the phone environment, follow the reviewed routing path, and complete the required voice evidence.
+                Your confirmed order starts managed setup for this location. It does not activate a Worker by itself; the Setup Brief, configuration, review, testing, internal verification, and your final approval come next.
               </p>
             </div>
           </section>
@@ -303,7 +319,7 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
               disabled={pending || !basicsReady || !preferencesReady}
               className="bg-[#d8b46f] text-[#050505] hover:bg-[#c7a15d] disabled:opacity-50"
             >
-              {pending ? "Preparing activation..." : `Start ${packageLabel} Activation`}
+              {pending ? "Preparing payment review..." : "Continue to Payment"}
               {!pending && <ArrowRight className="h-4 w-4" aria-hidden />}
             </Button>
           )}
