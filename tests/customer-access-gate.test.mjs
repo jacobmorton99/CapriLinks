@@ -80,7 +80,11 @@ test("customer-gate is server-only", async () => {
 test("customer-gate fails closed on DB error because access must be proven", async () => {
   const src = await readSource("lib", "access", "customer-gate.ts");
   // The catch block must not rethrow — it returns a fallback access level
-  const catchBlock = src.slice(src.lastIndexOf("} catch"));
+  const accessFunction = src.slice(
+    src.indexOf("export const getCustomerAccess"),
+    src.indexOf("export const isCustomerLocationLive")
+  );
+  const catchBlock = accessFunction.slice(accessFunction.lastIndexOf("} catch"));
   assert.match(catchBlock, /no_subscription/);
   assert.doesNotMatch(catchBlock, /level:\s*"active"/);
 });

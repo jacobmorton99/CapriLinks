@@ -141,6 +141,24 @@ export const getCustomerAccess = cache(
   }
 );
 
+export const isCustomerLocationLive = cache(
+  async (organizationId: string, locationId: string): Promise<boolean> => {
+    try {
+      const supabase = createAdminClient();
+      const { data, error } = await supabase
+        .from("managed_activations")
+        .select("status,active_profile_revision_id")
+        .eq("organization_id", organizationId)
+        .eq("location_id", locationId)
+        .maybeSingle();
+      if (error || !data) return false;
+      return data.status === "live" && Boolean(data.active_profile_revision_id);
+    } catch {
+      return false;
+    }
+  }
+);
+
 export function canAccessProduct(access: CustomerAccess): boolean {
   return access.level === "active" || access.level === "past_due";
 }

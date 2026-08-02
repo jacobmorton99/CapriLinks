@@ -41,11 +41,11 @@ export default async function NotificationsPage({
 
                 const inner = (
                   <div className="flex flex-1 items-start gap-3">
-                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isUnreviewed ? "bg-[#f8f2e8] text-[#9b7435] ring-1 ring-[#b58d45]/35" : "bg-slate-100 text-slate-400"}`}>
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isUnreviewed ? "bg-primary/10 text-primary ring-1 ring-primary/35" : "bg-secondary text-muted-foreground"}`}>
                       <Bell className="h-4 w-4" aria-hidden />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-900">{notification.title}</p>
+                      <p className="text-sm font-medium text-foreground">{notification.title}</p>
                       <p className="mt-0.5 text-sm text-muted-foreground">{notification.detail}</p>
                       <p className="mt-1.5 text-xs text-muted-foreground">
                         {formatPortalDateTime(notification.created_at)} - {titleCase(notification.type)}
@@ -75,8 +75,8 @@ export default async function NotificationsPage({
                     key={notification.id}
                     className={`rounded-xl border p-4 transition-colors ${
                       isUnreviewed
-                        ? "border-[#b58d45]/40 bg-[#f8f2e8] shadow-sm"
-                        : "border-slate-100 bg-white/60"
+                        ? "border-primary/40 bg-primary/10 shadow-sm"
+                        : "border-border bg-card"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">

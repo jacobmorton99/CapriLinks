@@ -124,7 +124,7 @@ export default async function SettingsPage() {
             {data.locations.map((location) => (
               <div
                 key={location.locationId}
-                className="grid gap-3 rounded-xl border border-slate-200 bg-white/60 p-3 md:grid-cols-[1fr_180px_auto] md:items-center"
+                className="grid gap-3 rounded-xl border border-border bg-card p-3 md:grid-cols-[1fr_180px_auto] md:items-center"
               >
                 <div>
                   <p className="text-sm font-medium">{location.locationName}</p>
@@ -158,7 +158,7 @@ export default async function SettingsPage() {
             {data.members.map((member) => (
               <div
                 key={member.user_id}
-                className="grid gap-3 rounded-xl border border-slate-200 bg-white/60 p-3 md:grid-cols-[1fr_140px_140px] md:items-center"
+                className="grid gap-3 rounded-xl border border-border bg-card p-3 md:grid-cols-[1fr_140px_140px] md:items-center"
               >
                 <div>
                   <p className="text-sm font-medium">{member.full_name ?? member.email ?? "Team member"}</p>
@@ -201,7 +201,7 @@ export default async function SettingsPage() {
                   data.invitations.map((invitation) => (
                     <div
                       key={invitation.id}
-                      className="grid gap-3 rounded-xl border border-slate-200 bg-white/60 p-3 md:grid-cols-[1fr_120px_140px_auto] md:items-center"
+                      className="grid gap-3 rounded-xl border border-border bg-card p-3 md:grid-cols-[1fr_120px_140px_auto] md:items-center"
                     >
                       <div>
                         <p className="text-sm font-medium">{invitation.email}</p>
@@ -234,7 +234,7 @@ export default async function SettingsPage() {
               data.services.map((service) => (
                 <div
                   key={service.id}
-                  className="grid gap-3 rounded-xl border border-slate-200 bg-white/60 p-3 md:grid-cols-[1fr_140px] md:items-center"
+                  className="grid gap-3 rounded-xl border border-border bg-card p-3 md:grid-cols-[1fr_140px] md:items-center"
                 >
                   <p className="text-sm font-medium">{titleCase(service.service_type)}</p>
                   <StatusBadge value={titleCase(service.status)} />

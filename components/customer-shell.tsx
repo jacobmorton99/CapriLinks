@@ -8,6 +8,7 @@ import {
   Building2,
   ClipboardCheck,
   CreditCard,
+  Gauge,
   Headset,
   LayoutDashboard,
   ListTodo,
@@ -38,7 +39,8 @@ const PRODUCT_ROUTES = new Set([
   "/leads",
   "/tasks",
   "/communication-hub",
-  "/ai-front-desk"
+  "/ai-front-desk",
+  "/usage"
 ]);
 
 const ALL_NAV_ITEMS = [
@@ -50,6 +52,7 @@ const ALL_NAV_ITEMS = [
   { href: "/ai-front-desk",       label: "AI Receptionist",  icon: Headset, packages: ["pro", "enterprise"] },
   { href: "/business-ai-profile", label: "Teach Your AI",      icon: Building2 },
   { href: "/activation",          label: "Managed Activation", icon: ClipboardCheck },
+  { href: "/usage",               label: "Usage",            icon: Gauge },
   { href: "/notifications",       label: "Notifications",    icon: Bell },
   { href: "/settings",            label: "Settings",         icon: Settings },
   { href: "/billing",             label: "Billing",          icon: CreditCard }
@@ -59,18 +62,25 @@ const NAV_GROUPS = [
   { label: null as string | null, hrefs: ["/dashboard", "/my-ai-workers", "/leads", "/tasks"] },
   { label: "Customer Work",       hrefs: ["/communication-hub", "/ai-front-desk"] },
   { label: "Managed Setup",       hrefs: ["/business-ai-profile", "/activation"] },
-  { label: "Account",             hrefs: ["/notifications", "/settings", "/billing"] }
+  { label: "Account",             hrefs: ["/notifications", "/usage", "/settings", "/billing"] }
 ];
 
 export function CustomerShell({
   children,
   workspace,
   access,
+  activationLive,
   unreviewedCount = 0
 }: {
   children: React.ReactNode;
   workspace: { workspaces: WorkspaceOption[]; current: WorkspaceOption };
   access: CustomerAccess;
+  /**
+   * Product surfaces stay locked until this location's activation is actually
+   * live. A paid subscription alone is not enough -- configuration, testing,
+   * verification, and customer approval must complete first.
+   */
+  activationLive: boolean;
   unreviewedCount?: number;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -79,7 +89,8 @@ export function CustomerShell({
   const packageSlug = planSlugFromCode(current.planCode);
   const packageName = current.planCode ? packageNameFromPlanCode(current.planCode, "Package pending review") : "No package";
 
-  const productUnlocked = access.level === "active" || access.level === "past_due";
+  const productUnlocked =
+    activationLive && (access.level === "active" || access.level === "past_due");
   const navItems = ALL_NAV_ITEMS.filter((item) => {
     const packages = "packages" in item ? item.packages : undefined;
     return (!PRODUCT_ROUTES.has(item.href) || productUnlocked)

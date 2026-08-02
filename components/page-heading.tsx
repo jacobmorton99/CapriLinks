@@ -12,8 +12,8 @@ export function PageHeading({
         <span className="block h-1.5 w-0.5 rounded-full bg-[#d8b46f]" />
       </div>
       <div>
-        <h1 className="text-[1.9rem] font-medium leading-tight tracking-[-0.035em] text-[#f5f5f1]">{title}</h1>
-        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#a29f98]">{description}</p>
+        <h1 className="font-serif text-[2rem] font-semibold leading-tight tracking-[-0.035em] text-[#f5f5f1] sm:text-[2.35rem]">{title}</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#a29f98]">{description}</p>
       </div>
     </div>
   );
