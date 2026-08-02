@@ -25,7 +25,9 @@ import type { PlanSlug, ProductPlan } from "@/lib/site-data";
 
 const demoSectionId = "package-demo";
 const demoPanelId = "package-demo-panel";
-const packageOrder: PlanSlug[] = ["standard", "pro", "enterprise"];
+type DemoPlanSlug = Extract<PlanSlug, "standard" | "pro" | "enterprise">;
+
+const packageOrder: DemoPlanSlug[] = ["standard", "pro", "enterprise"];
 
 type DemoStep = {
   title: string;
@@ -52,7 +54,10 @@ export type PackageDemo = {
 // Enterprise's multi-location framing well and is kept largely as-is under that
 // key. "pro" now has new content demonstrating single-location follow-through
 // (Follow-Up Representative, Office Manager, Dispatcher).
-export const packageDemos: Record<PlanSlug, PackageDemo> = {
+// Keyed by the packages actually demoed, not by every PlanSlug. The retired
+// "pro_plus" scenario was carried only to satisfy Record<PlanSlug, ...> and was
+// never reachable (not in packageOrder), so the type is narrowed instead.
+export const packageDemos: Record<DemoPlanSlug, PackageDemo> = {
   standard: {
     name: "Standard",
     depth: "Verified phone intake",
@@ -173,60 +178,19 @@ export const packageDemos: Record<PlanSlug, PackageDemo> = {
     ],
     humanNextStep: "The customer and CapriLinks confirm the engagement before any custom Worker or integration is represented as available."
   },
-  // Legacy key retained only for Record<PlanSlug, PackageDemo> type completeness
-  // (PlanSlug still includes "pro_plus" — lib/site-data.ts). Not in packageOrder,
-  // so never rendered; identical content to "enterprise" above.
-  pro_plus: {
-    name: "Enterprise",
-    depth: "Centralized & custom",
-    scenarioLabel: "Multi-location coordination",
-    scenario:
-      "A property manager calls about an HVAC issue at a second location and needs the request coordinated across a centrally governed, multi-location operation.",
-    customerRequest:
-      "This is for our second location. Please coordinate the service request with our property team.",
-    summary:
-      "Enterprise carries the qualified conversation into a centrally governed, scoped deployment with cross-location routing, approved follow-through, and consolidated ownership.",
-    icon: Sparkles,
-    steps: [
-      {
-        title: "The caller is answered and qualified",
-        description:
-          "The AI Receptionist handles the live conversation, identifies the affected location, and gathers the approved service and urgency details.",
-        icon: Headphones
-      },
-      {
-        title: "The location-specific workflow is applied",
-        description:
-          "Central routing rules connect the request to the right branch, owner, and next-action requirements instead of leaving a generic message.",
-        icon: ListChecks
-      },
-      {
-        title: "Approved follow-through continues",
-        description:
-          "Configured reminders, scheduling support, CRM support, and status updates keep the agreed process moving after the call.",
-        icon: CalendarCheck2
-      },
-      {
-        title: "People retain control of commitments",
-        description:
-          "The team can review the task, confirm the service decision, and take over anywhere the workflow requires human approval.",
-        icon: Database
-      }
-    ],
-    outcomes: [
-      ["Customer", "One coordinated experience"],
-      ["Team", "Clear owner and next action across locations"],
-      ["System", "Workflow status stays visible centrally"]
-    ],
-    humanNextStep: "The assigned person approves the final commitment while CapriLinks keeps the scoped, cross-location work organized."
-  }
 };
 
 type PackageDemoContextValue = {
-  activeSlug: PlanSlug;
+  activeSlug: DemoPlanSlug;
+  // Callers may hand us any PlanSlug (including the retired "pro_plus" from an
+  // old stored value); it is narrowed to a demoed package before use.
   selectPlan: (slug: PlanSlug) => void;
   openDemo: (slug: PlanSlug) => void;
 };
+
+function toDemoSlug(slug: PlanSlug): DemoPlanSlug {
+  return (packageOrder as readonly PlanSlug[]).includes(slug) ? (slug as DemoPlanSlug) : "standard";
+}
 
 const PackageDemoContext = createContext<PackageDemoContextValue | null>(null);
 
@@ -241,21 +205,22 @@ function usePackageDemo() {
 }
 
 export function PackageDemoProvider({ children }: { children: ReactNode }) {
-  const [activeSlug, setActiveSlug] = useState<PlanSlug>("standard");
+  const [activeSlug, setActiveSlug] = useState<DemoPlanSlug>("standard");
 
   const selectPlan = useCallback((slug: PlanSlug) => {
-    setActiveSlug(slug);
+    setActiveSlug(toDemoSlug(slug));
   }, []);
 
   const openDemo = useCallback((slug: PlanSlug) => {
-    setActiveSlug(slug);
+    const demoSlug = toDemoSlug(slug);
+    setActiveSlug(demoSlug);
 
     const section = document.getElementById(demoSectionId);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     section?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 
     window.requestAnimationFrame(() => {
-      document.getElementById(`package-demo-tab-${slug}`)?.focus({ preventScroll: true });
+      document.getElementById(`package-demo-tab-${demoSlug}`)?.focus({ preventScroll: true });
     });
   }, []);
 

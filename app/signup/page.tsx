@@ -1,5 +1,5 @@
 import { AuthCard } from "@/components/auth-card";
-import { ComingSoon } from "@/components/coming-soon";
+import { AssistedAccessNotice } from "@/components/assisted-access-notice";
 import { TrackPageView } from "@/components/track-page-view";
 import { safeAuthNextPath } from "@/lib/auth/safe-next-path";
 import { redirect } from "next/navigation";
@@ -16,9 +16,11 @@ export default async function SignupPage({
 }) {
   if (!PUBLIC_SIGNUP_ENABLED) {
     return (
-      <ComingSoon
-        title="Account setup is coming soon."
-        description="We're not ready to create new accounts just yet. Check back soon, or reach out to hello@caprilinks.com in the meantime."
+      <AssistedAccessNotice
+        title="Accounts are set up with our team."
+        description="We scope your locations, phone path, and Worker configuration together before your workspace is created. Walk through a real customer scenario first, or talk to us to get started."
+        primaryAction={{ href: "/packages#package-demo", label: "See Your AI Front Office in Action" }}
+        secondaryAction={{ href: "/contact", label: "Talk to CapriLinks" }}
       />
     );
   }

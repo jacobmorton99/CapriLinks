@@ -222,13 +222,15 @@ test("design source of truth locks tokens, portals, and responsive review widths
 });
 
 test("the homepage visual system extends across public, auth, setup, customer, and admin surfaces", async () => {
-  const [styles, publicShell, authCard, adminLogin, comingSoon, onboarding, customerShell, adminShell] =
+  const [styles, publicShell, authCard, adminLogin, accessNotice, onboarding, customerShell, adminShell] =
     await Promise.all([
       source("app/globals.css"),
       source("components/public-shell.tsx"),
       source("components/auth-card.tsx"),
       source("components/admin-login-form.tsx"),
-      source("components/coming-soon.tsx"),
+      // ComingSoon was retired for exposing release state; the assisted-access
+      // notice replaced it and must carry the same brand surface.
+      source("components/assisted-access-notice.tsx"),
       source("app/onboarding/page.tsx"),
       source("components/customer-shell.tsx"),
       source("components/admin-shell.tsx")
@@ -243,7 +245,7 @@ test("the homepage visual system extends across public, auth, setup, customer, a
   assert.match(publicShell, /className="public-page"/);
   assert.match(authCard, /className="auth-surface"/);
   assert.match(adminLogin, /className="auth-surface"/);
-  assert.match(comingSoon, /brand-state-surface/);
+  assert.match(accessNotice, /brand-state-surface/);
   assert.match(onboarding, /className="journey-surface"/);
   assert.match(customerShell, /portal-bg min-h-screen/);
   assert.match(adminShell, /admin-portal-bg min-h-screen/);

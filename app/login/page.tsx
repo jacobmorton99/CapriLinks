@@ -1,5 +1,5 @@
 import { AuthCard } from "@/components/auth-card";
-import { ComingSoon } from "@/components/coming-soon";
+import { AssistedAccessNotice } from "@/components/assisted-access-notice";
 import { safeAuthNextPath } from "@/lib/auth/safe-next-path";
 
 // Existing-customer access is deliberately independent from public signup
@@ -14,9 +14,11 @@ export default async function LoginPage({
 }) {
   if (!CUSTOMER_LOGIN_ENABLED) {
     return (
-      <ComingSoon
-        title="Customer login is coming soon."
-        description="We're putting the finishing touches on the customer portal. Check back soon, or reach out to hello@caprilinks.com in the meantime."
+      <AssistedAccessNotice
+        title="Account access is handled by our team."
+        description="Portal sign-in for your business is arranged directly with CapriLinks. Contact us and we'll get you into your workspace."
+        primaryAction={{ href: "/contact", label: "Contact CapriLinks" }}
+        secondaryAction={{ href: "/packages#package-demo", label: "See it in action" }}
         showAdminLink
       />
     );

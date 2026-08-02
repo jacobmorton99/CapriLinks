@@ -131,6 +131,60 @@ test("customer Worker dashboard shows a badge only for the one Worker with a rea
   }
 });
 
+test("closed self-service entry points route to real actions, never a release-state screen", async () => {
+  const [login, signup, notice] = await Promise.all([
+    readSource("app", "login", "page.tsx"),
+    readSource("app", "signup", "page.tsx"),
+    readSource("components", "assisted-access-notice.tsx")
+  ]);
+
+  // The retired ComingSoon screen must not come back in any form.
+  await assert.rejects(
+    () => readSource("components", "coming-soon.tsx"),
+    /ENOENT/,
+    "components/coming-soon.tsx must stay deleted"
+  );
+  // Scan rendered content only -- block comments explaining WHY the release-state
+  // screen was removed are allowed to name it.
+  const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  for (const src of [login, signup, notice]) {
+    const rendered = stripComments(src);
+    assert.doesNotMatch(rendered, /coming soon|ComingSoon/i);
+    assert.doesNotMatch(rendered, /check back|not ready|finishing touches|just yet|launching soon/i);
+  }
+
+  // The gates themselves are unchanged -- access control is preserved.
+  assert.match(login, /BACC_CUSTOMER_LOGIN_ENABLED/);
+  assert.match(signup, /BACC_PUBLIC_SIGNUP_ENABLED/);
+  // Admin sign-in stays reachable for internal testing.
+  assert.match(login, /showAdminLink/);
+
+  // Each closed entry point offers an action that genuinely works today.
+  assert.match(signup, /package-demo/);
+  assert.match(signup, /\/contact/);
+  assert.match(login, /\/contact/);
+  // ...and the notice requires a primary action rather than a dead end.
+  assert.match(notice, /primaryAction: \{ href: string; label: string \}/);
+});
+
+test("retired pro_plus scenario data is gone while compatibility handling stays", async () => {
+  const [demo, experience, signup, onboarding] = await Promise.all([
+    readSource("components", "package-demo-explorer.tsx"),
+    readSource("components", "package-onboarding-experience.tsx"),
+    readSource("app", "signup", "page.tsx"),
+    readSource("app", "onboarding", "page.tsx")
+  ]);
+
+  // No unreachable scenario copy keyed to the retired slug.
+  assert.doesNotMatch(demo, /^\s*pro_plus: \{/m);
+  assert.doesNotMatch(experience, /^\s*pro_plus: \{/m);
+  assert.doesNotMatch(experience, /pro_plus: "A second location/);
+
+  // Defensive redirects for old links MUST remain.
+  assert.match(signup, /plan === "pro_plus"/);
+  assert.match(onboarding, /plan === "pro_plus"/);
+});
+
 test("commercial correction does not add Worker runtime components", async () => {
   const src = await readSource("lib", "workers", "registry.ts");
   for (const component of [

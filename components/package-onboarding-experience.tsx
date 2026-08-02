@@ -95,10 +95,11 @@ const OUTCOME_PLAN: Record<DesiredOutcome, PlanSlug> = {
   workflow: "pro"
 };
 
-const DEFAULT_REQUESTS: Record<PlanSlug, string> = {
+// Only the packages a visitor can actually land on. The retired "pro_plus"
+// request was unreachable copy kept for Record<PlanSlug, ...> completeness.
+const DEFAULT_REQUESTS: Partial<Record<PlanSlug, string>> = {
   standard: "My air conditioner stopped cooling. Do you serve my area, and what should happen next?",
   pro: "An estimate from three days ago has not gotten a response — which Pro roles would own the pending work?",
-  pro_plus: "A second location has an HVAC issue. I need the request qualified and moved into our approved scheduling and CRM process.",
   enterprise: "A second location has an HVAC issue. I need the request qualified and coordinated centrally across locations."
 };
 
@@ -120,7 +121,9 @@ export function PackageOnboardingExperience({ planSlug }: { planSlug: PlanSlug }
   const [desiredOutcome, setDesiredOutcome] = useState<DesiredOutcome>(
     planSlug === "standard" ? "live" : "workflow"
   );
-  const [customerRequest, setCustomerRequest] = useState(DEFAULT_REQUESTS[planSlug]);
+  const [customerRequest, setCustomerRequest] = useState(
+    DEFAULT_REQUESTS[planSlug] ?? DEFAULT_REQUESTS.standard!
+  );
   const [previewRun, setPreviewRun] = useState(false);
 
   const industryLabel =
@@ -590,6 +593,10 @@ function ContextualPreview({
   // Remapped 2026-07-27 (docs/caprilinks-phase0-reconciliation-2026-07.md §2) —
   // see the comment above PLAN_DEPTH for why "standard" now shows live
   // answering and "pro" now shows follow-through content.
+  // A stored or legacy slug outside the demoed set falls back to Standard;
+  // "standard" is always present so this is provably safe.
+  const demoSlug: "standard" | "pro" | "enterprise" =
+    planSlug === "pro" || planSlug === "enterprise" ? planSlug : "standard";
   const responses = {
     standard: {
       opening: `Thanks for calling ${businessName}. I can help with approved questions and collect the details your team needs.`,
@@ -601,17 +608,12 @@ function ContextualPreview({
       handling: `The Follow-Up Representative owns the pending conversation, the Office Manager owns digital administration, and the Dispatcher owns service coordination.`,
       result: `Your team keeps approval over follow-up, CRM and task changes, assignment, and any commitment made to the customer.`
     },
-    pro_plus: {
-      opening: `Thanks for calling ${businessName}. I can identify the affected location and begin the approved intake.`,
-      handling: `The AI Receptionist qualifies the ${industryLabel.toLowerCase()} request for ${locationName}; the scoped rules determine the owner and permitted scheduling, CRM, follow-up, or task support.`,
-      result: `The agreed workflow stays visible while people retain control of every commitment and exception.`
-    },
     enterprise: {
       opening: `This preview records the custom requirement for ${businessName}; it does not promise a Worker, channel, or integration.`,
       handling: `Enterprise responsibilities, availability, systems, approvals, and commercial terms are defined only in the confirmed engagement.`,
       result: `The customer receives a written scope before any custom Worker or integration is represented as available.`
     }
-  }[planSlug];
+  }[demoSlug];
 
   if (!previewRun) {
     return (
