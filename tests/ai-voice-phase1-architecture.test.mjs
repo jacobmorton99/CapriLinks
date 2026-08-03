@@ -60,7 +60,7 @@ test("the current package resolver is the only billing-plan-to-package map used 
   assert.doesNotMatch(capabilities + compiler, /communication_hub_monthly|ai_front_desk_monthly|ai_business_operations_monthly/);
 });
 
-test("the canonical AI Receptionist runtime identity is package-independent and separate from legacy registry role IDs", async () => {
+test("the canonical AI Receptionist runtime identity is package-independent and legacy Role Lab identity remains isolated", async () => {
   assert.equal(AI_RECEPTIONIST_WORKER_ID, "ai_receptionist");
   const standard = buildRuntime("standard");
   const pro = buildRuntime("pro");
@@ -69,19 +69,26 @@ test("the canonical AI Receptionist runtime identity is package-independent and 
   assert.equal(standard.packageId, "standard");
   assert.equal(pro.packageId, "pro");
 
-  const registry = await readFile(path.join(root, "lib", "workers", "registry.ts"), "utf8");
+  const [registry, inbound] = await Promise.all([
+    readFile(path.join(root, "lib", "workers", "registry.ts"), "utf8"),
+    readFile(path.join(root, "lib", "ai-voice", "inbound-call.ts"), "utf8")
+  ]);
   assert.match(registry, /standard\.call_intake_specialist/);
   assert.match(registry, /pro\.ai_receptionist/);
   assert.doesNotMatch(registry, /workerId:/);
+  assert.match(inbound, /resolution\.role_lab_run_id \? \{\} : \{ role_id: AI_RECEPTIONIST_WORKER_ID \}/);
 });
 
 test("CapriLinks owns the runtime version independently of legacy Vapi metadata", () => {
   const first = buildRuntime("standard", { VAPI_MASTER_TEMPLATE_VERSION: "external-assistant-a" });
   const second = buildRuntime("standard", { VAPI_MASTER_TEMPLATE_VERSION: "external-assistant-b" });
+  const removed = buildRuntime("standard", {});
   assert.equal(first.configVersion, VOICE_RUNTIME_CONFIG_VERSION);
   assert.equal(second.configVersion, VOICE_RUNTIME_CONFIG_VERSION);
+  assert.equal(removed.configVersion, VOICE_RUNTIME_CONFIG_VERSION);
   assert.equal(first.configVersion, "voice_runtime_2026_08_v1");
   assert.notEqual(first.compatibility.legacyTemplateVersion, second.compatibility.legacyTemplateVersion);
+  assert.equal(removed.compatibility.legacyTemplateVersion, null);
 });
 
 test("model policy is primary; modern and legacy provider/model variables are compatibility overrides", () => {
@@ -89,6 +96,7 @@ test("model policy is primary; modern and legacy provider/model variables are co
   assert.equal(policy.modelPolicyId, "receptionist_balanced");
   assert.equal(policy.modelPolicyVersion, "2026_08_v1");
   assert.equal(policy.selectionSource, "policy");
+  assert.deepEqual(policy.compatibilityEvidence, { providerSource: null, modelSource: null });
   assert.deepEqual(policy.fallbackCandidates, []);
   assert.equal(policy.failureBehavior, "safe_message");
 
@@ -100,7 +108,10 @@ test("model policy is primary; modern and legacy provider/model variables are co
   } });
   assert.equal(modern.selectedCandidate.provider, "modern-provider");
   assert.equal(modern.selectedCandidate.model, "modern-model");
-  assert.equal(modern.selectionSource, "compatibility_override");
+  assert.equal(modern.selectionSource, "ai_voice_compatibility_override");
+  assert.deepEqual(modern.compatibilityEvidence, { providerSource: "ai_voice", modelSource: "ai_voice" });
+  assert.equal(modern.modelPolicyId, policy.modelPolicyId);
+  assert.equal(modern.modelPolicyVersion, policy.modelPolicyVersion);
 
   const legacy = resolveVoiceModelPolicy({ environment: {
     VAPI_MASTER_MODEL_PROVIDER: "legacy-provider",
@@ -108,6 +119,14 @@ test("model policy is primary; modern and legacy provider/model variables are co
   } });
   assert.equal(legacy.selectedCandidate.provider, "legacy-provider");
   assert.equal(legacy.selectedCandidate.model, "legacy-model");
+  assert.equal(legacy.selectionSource, "legacy_vapi_compatibility_override");
+  assert.deepEqual(legacy.compatibilityEvidence, { providerSource: "legacy_vapi", modelSource: "legacy_vapi" });
+  assert.equal(legacy.modelPolicyId, policy.modelPolicyId);
+  assert.equal(legacy.modelPolicyVersion, policy.modelPolicyVersion);
+  assert.throws(
+    () => resolveVoiceModelPolicy({ modelPolicyId: "unknown-policy", environment: {} }),
+    /Unsupported voice model policy/
+  );
 });
 
 test("Vapi receives only a transport projection and no executable tools", () => {

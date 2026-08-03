@@ -260,6 +260,7 @@ test("computeAssistantConfigFingerprint changes when any dependency changes — 
   assert.notEqual(computeAssistantConfigFingerprint({ ...baseFingerprintInput, packageId: "pro" }), base, "package change must invalidate");
   assert.notEqual(computeAssistantConfigFingerprint({ ...baseFingerprintInput, effectiveCapabilities: ["answer_call"] }), base, "capability change must invalidate");
   assert.notEqual(computeAssistantConfigFingerprint({ ...baseFingerprintInput, transferDestination: "+15559999999" }), base, "transfer destination change must invalidate");
+  assert.notEqual(computeAssistantConfigFingerprint({ ...baseFingerprintInput, modelSelectionSource: "legacy_vapi_compatibility_override", providerOverrideSource: "legacy_vapi", modelOverrideSource: "legacy_vapi" }), base, "model compatibility evidence change must invalidate");
   assert.notEqual(computeAssistantConfigFingerprint({ ...baseFingerprintInput, legacyTemplateVersion: "template-v2" }), base, "legacy compatibility version change must invalidate");
 });
 

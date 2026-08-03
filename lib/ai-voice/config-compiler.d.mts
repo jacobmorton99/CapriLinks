@@ -15,6 +15,9 @@ export function computeVoiceRuntimeFingerprint(params: {
   modelPolicyVersion?: string | null;
   selectedProvider?: string | null;
   selectedModel?: string | null;
+  modelSelectionSource?: string | null;
+  providerOverrideSource?: string | null;
+  modelOverrideSource?: string | null;
   legacyTemplateVersion?: string | null;
 }): string;
 

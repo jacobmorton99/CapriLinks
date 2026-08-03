@@ -140,6 +140,9 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
       modelPolicyVersion: runtimeDependencies.modelPolicy.modelPolicyVersion,
       selectedProvider: runtimeDependencies.modelPolicy.selectedCandidate.provider,
       selectedModel: runtimeDependencies.modelPolicy.selectedCandidate.model,
+      modelSelectionSource: runtimeDependencies.modelPolicy.selectionSource,
+      providerOverrideSource: runtimeDependencies.modelPolicy.compatibilityEvidence.providerSource,
+      modelOverrideSource: runtimeDependencies.modelPolicy.compatibilityEvidence.modelSource,
       legacyTemplateVersion: runtimeDependencies.legacyTemplateVersion
     });
 
@@ -189,7 +192,11 @@ export async function handleVapiAssistantRequest(params: AssistantRequestParams)
           effective_capabilities: effectiveCapabilities,
           status: "in_progress",
           package_id: packageId,
-          role_id: AI_RECEPTIONIST_WORKER_ID,
+          // Provider-backed Role Lab reporting still keys its synthetic
+          // boundary evidence to the legacy resolver-assigned role_id. Keep
+          // that compatibility value only for linked lab sessions; ordinary
+          // Standard and Pro calls store the canonical Worker identity.
+          ...(resolution.role_lab_run_id ? {} : { role_id: AI_RECEPTIONIST_WORKER_ID }),
           agent_id: "voice.dynamic.ai_receptionist",
           runtime_component: "voice.inbound_call",
           model: voiceModel,

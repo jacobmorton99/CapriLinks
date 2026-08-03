@@ -13,7 +13,15 @@ export type ResolvedVoiceModelPolicy = {
   selectedCandidate: VoiceModelCandidate;
   fallbackCandidates: readonly VoiceModelCandidate[];
   failureBehavior: "safe_message" | "next_candidate" | "human_escalation";
-  selectionSource: "policy" | "compatibility_override";
+  selectionSource:
+    | "policy"
+    | "ai_voice_compatibility_override"
+    | "legacy_vapi_compatibility_override"
+    | "mixed_compatibility_override";
+  compatibilityEvidence: {
+    providerSource: "ai_voice" | "legacy_vapi" | null;
+    modelSource: "ai_voice" | "legacy_vapi" | null;
+  };
 };
 
 export const DEFAULT_VOICE_MODEL_POLICY_ID: "receptionist_balanced";
