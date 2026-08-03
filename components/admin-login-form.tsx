@@ -44,12 +44,14 @@ export function AdminLoginForm({ devModeEnabled = false }: { devModeEnabled?: bo
   }
 
   return (
-    <main className="min-h-screen bg-[#050505] text-[#f4efe7]">
+    <main className="auth-surface">
       <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
         <section>
-          <div className="flex items-center gap-3">
-            <BrandLogo size="md" textClassName="text-base" />
-            <div className="inline-flex items-center gap-2 border border-[#c7a15d]/30 bg-[#c7a15d]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#d8b46f]">
+          <div className="flex flex-col items-start gap-4">
+            <Link href="/" aria-label="CapriLinks home">
+              <BrandLogo variant="primary" size="lg" />
+            </Link>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#c7a15d]/30 bg-[#c7a15d]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#d8b46f]">
               <LockKeyhole className="h-3 w-3" aria-hidden />
               Internal Access Only
             </div>

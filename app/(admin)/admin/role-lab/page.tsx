@@ -17,7 +17,7 @@ export default async function AdminRoleLabPage({ searchParams }: { searchParams:
   const view = await getRoleLabView(location);
   const context = view.context;
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <section className="rounded-2xl border border-[#35312c] bg-[#090909] p-6 text-[#f5f5f1] shadow-2xl shadow-black/30">
         <Link href="/admin/workers" className="text-xs font-medium text-[#d8b46f] hover:underline">← AI Worker Registry</Link>
         <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c7a15d]">Call Intake Specialist</p>

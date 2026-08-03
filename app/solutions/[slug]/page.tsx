@@ -34,7 +34,7 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
               </h1>
               <p className="mt-6 text-base leading-8 text-[#cfc6b8]">{solution.description}</p>
             </div>
-            <div className="border border-[#c7a15d]/18 bg-[#0b0a08] p-6">
+            <div className="rounded-[28px] border border-[#c7a15d]/18 bg-gradient-to-b from-[#12100c] to-[#0b0a08] p-6">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#d8b46f]">Best For</p>
               <p className="mt-4 text-xl leading-8 text-[#eee8dd]">{solution.helps}</p>
             </div>
@@ -42,18 +42,18 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.75fr_1.25fr] lg:px-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">What It Handles</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">What It Handles</p>
             <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight">
               Practical support for daily customer work.
             </h2>
-            <p className="mt-5 text-sm leading-7 text-[#5d554b]">{solution.profileConnection}</p>
+            <p className="mt-5 text-sm leading-7 text-[#a29f98]">{solution.profileConnection}</p>
           </div>
-          <div className="grid gap-px border border-[#2a2925] bg-[#2a2925] sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {solution.capabilities.map((capability) => (
-              <div key={capability} className="flex items-start gap-3 bg-[#0b0a08] p-6">
+              <div key={capability} className="flex items-start gap-3 rounded-3xl border border-[#2a2925] bg-[#0b0a08] p-6">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#c7a15d]" aria-hidden />
                 <p className="text-base font-semibold text-[#f4efe7]">{capability}</p>
               </div>
@@ -65,9 +65,9 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
       <section className="border-y border-[#c7a15d]/10 bg-[#080807]">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-16 sm:px-6 lg:grid-cols-3 lg:px-8">
           {[
-            ["Capture", "New requests are organized as they come in so they do not disappear across phones, inboxes, and forms."],
-            ["Route", "The right person receives the alert with enough context to act quickly and confidently."],
-            ["Follow Through", "Next steps, reminders, and status updates help the team keep momentum after the first response."]
+            ["Verify", "Only responsibilities backed by the current implementation are described as available."],
+            ["Separate ownership", "Each Worker has a distinct role, even when its dedicated production runtime is still planned."],
+            ["Keep people in control", "A person owns every commitment, exception, or action without a verified tool and approval path."]
           ].map(([title, description]) => (
             <article key={title} className="border-l border-[#c7a15d]/30 pl-6">
               <h3 className="font-serif text-2xl font-semibold text-[#f4efe7]">{title}</h3>
@@ -77,10 +77,10 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:px-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">Next Step</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Next Step</p>
             <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">See which package fits this need.</h2>
           </div>
           <Button asChild className="bg-[#100f0d] px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">

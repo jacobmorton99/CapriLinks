@@ -3,39 +3,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { CTASection, PublicPage } from "@/components/public-shell";
 import { Button } from "@/components/ui/button";
-
-const setupSteps = [
-  {
-    number: "01",
-    title: "Teach Your AI",
-    description: "Build the reviewed Business AI Profile with services, hours, locations, policies, people, and rules."
-  },
-  {
-    number: "02",
-    title: "Choose the support level",
-    description: "Standard, Pro, and Pro+ define how much request capture, lead response, routing, and follow-up support you need."
-  },
-  {
-    number: "03",
-    title: "Identify the phone environment",
-    description: "We determine whether the number uses mobile, landline, cable or fiber, cloud phone, PBX, or another setup before selecting instructions."
-  },
-  {
-    number: "04",
-    title: "Connect the existing number",
-    description: "Your current number stays public. A supported no-answer, conditional, cloud-phone, PBX, or SIP rule routes calls to a hidden CapriLinks destination."
-  },
-  {
-    number: "05",
-    title: "Test voice before activation",
-    description: "We verify the applicable no-answer, busy, unreachable, caller-ID, voicemail, notification, lead, disclosure, and rollback paths."
-  },
-  {
-    number: "06",
-    title: "Activate proven capabilities",
-    description: "Voice and team alerts can go live when verified. Outbound SMS remains separate and may wait on carrier approval."
-  }
-];
+import { PUBLIC_CUSTOMER_JOURNEY } from "@/lib/customer-journey";
 
 const readinessItems = [
   "Services, locations, and hours are clear",
@@ -54,15 +22,20 @@ export default function HowItWorksPage() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#c7a15d]">How It Works</p>
             <h1 className="mt-5 max-w-3xl font-serif text-5xl font-semibold leading-[1.05] tracking-normal text-[#f4efe7] md:text-6xl">
-              A managed setup process before customer work depends on it.
+              From package choice to a verified go-live.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-8 text-[#cfc6b8]">
-              CapriLinks is set up around your real customer requests, team roles, and follow-up rules. The goal is a cleaner business process, not another tool your team has to figure out alone.
+              Experience the package in your business context, complete one
+              approved setup per location, and test every applicable path before
+              customers depend on it.
+            </p>
+            <p className="mt-6 max-w-3xl text-sm font-medium leading-7 text-[#d8b46f]">
+              {PUBLIC_CUSTOMER_JOURNEY.map((stage) => stage.title).join(" → ")}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild className="bg-[#d8b46f] px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
                 <Link href="/packages">
-                  Start Setup
+                  Choose a Package
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </Button>
@@ -71,7 +44,7 @@ export default function HowItWorksPage() {
               </Button>
             </div>
           </div>
-          <div className="border border-[#c7a15d]/18 bg-[#0b0a08] p-6 shadow-2xl shadow-black/30">
+          <div className="rounded-[28px] border border-[#c7a15d]/18 bg-gradient-to-b from-[#12100c] to-[#0b0a08] p-6 shadow-2xl shadow-black/30">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#d8b46f]">Setup Readiness</p>
             <div className="mt-6 space-y-4">
               {readinessItems.map((item) => (
@@ -85,20 +58,25 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">Managed Onboarding</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Managed Onboarding</p>
             <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight md:text-5xl">
-              From scattered requests to a clearer operating rhythm.
+              Seven clear stages. One location-specific activation.
             </h2>
           </div>
-          <div className="mt-12 grid gap-px border border-[#2a2925] bg-[#2a2925] md:grid-cols-2 lg:grid-cols-3">
-            {setupSteps.map((step) => (
-              <article key={step.number} className="bg-[#0b0a08] p-6">
-                <p className="font-serif text-3xl text-[#c7a15d]">{step.number}</p>
-                <h3 className="mt-5 text-lg font-semibold text-[#f4efe7]">{step.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#b8afa2]">{step.description}</p>
+          <div className="mt-12 overflow-hidden border border-[#2a2925]">
+            {PUBLIC_CUSTOMER_JOURNEY.map((step, index) => (
+              <article
+                key={step.title}
+                className="grid gap-4 border-b border-[#2a2925] bg-[#0b0a08] p-6 last:border-b-0 transition hover:bg-[#11100d] md:grid-cols-[0.12fr_0.3fr_0.58fr] md:items-start"
+              >
+                <p className="font-serif text-3xl text-[#c7a15d]">
+                  {String(index + 1).padStart(2, "0")}
+                </p>
+                <h3 className="text-lg font-semibold text-[#f4efe7]">{step.title}</h3>
+                <p className="text-sm leading-6 text-[#b8afa2]">{step.description}</p>
               </article>
             ))}
           </div>

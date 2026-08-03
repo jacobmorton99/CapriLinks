@@ -3,13 +3,16 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { CustomerJourneyProgress } from "@/components/customer-journey-progress";
 import { OnboardingForm } from "@/components/onboarding-form";
+import { PlanSelectionGuard } from "@/components/plan-selection-guard";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
 const PACKAGE_LABELS: Record<string, string> = {
   standard: "Standard",
   pro: "Pro",
-  pro_plus: "Pro+"
+  pro_plus: "Enterprise" // legacy query-param value; see lib/site-data.ts PlanSlug comment
 };
 
 const FLOW = [
@@ -18,20 +21,24 @@ const FLOW = [
     detail: "Your login is ready and your setup can now be saved."
   },
   {
-    label: "Business basics",
-    detail: "Business, phone line, category, service area, and timezone."
+    label: "Select one location",
+    detail: "Each location gets its own profile, subscription, activation, and Worker configuration."
   },
   {
-    label: "AI preferences",
-    detail: "Focus, lead handling, tone, and after-hours behavior."
+    label: "Review location and package",
+    detail: "Confirm the location and a light launch baseline before payment."
   },
   {
     label: "Payment",
-    detail: "Confirms the order and starts managed activation."
+    detail: "Confirm price, activation fee, included usage, overage rules, and billing terms."
   },
   {
-    label: "Managed Activation",
-    detail: "Identify the phone environment, connect the reviewed route, and complete voice evidence."
+    label: "Setup, review, and test",
+    detail: "Complete the brief, review configured Workers, and run applicable scenarios."
+  },
+  {
+    label: "Approve and go live",
+    detail: "Authorize the verified setup before CapriLinks activates the location."
   }
 ];
 
@@ -45,18 +52,29 @@ export default async function OnboardingPage({
   searchParams: Promise<{ plan?: string }>;
 }) {
   const { plan } = await searchParams;
-  if (plan === "pro_plus") redirect("/contact?interest=pro_plus");
-  const { current } = await getCurrentWorkspace({ required: false });
+  // "pro_plus" kept for old-link compatibility; "enterprise" is the current contact-gated slug.
+  if (plan === "pro_plus" || plan === "enterprise") redirect("/contact?interest=enterprise");
+  const [{ current }, supabase] = await Promise.all([
+    getCurrentWorkspace({ required: false }),
+    createClient()
+  ]);
   if (current) redirect("/billing");
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+  const metadata = user?.user_metadata ?? {};
+  const metadataText = (key: string) =>
+    typeof metadata[key] === "string" ? metadata[key] : "";
   const selectedPackage = normalizePackage(plan);
   const packageLabel = PACKAGE_LABELS[selectedPackage];
 
   return (
-    <main className="min-h-screen bg-[#070b12]">
+    <main className="journey-surface">
+      <PlanSelectionGuard requestedPlan={plan} />
       <header className="border-b border-white/10">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-3">
-            <BrandLogo size="md" textClassName="text-sm text-white" />
+          <Link href="/" className="flex items-center gap-3" aria-label="CapriLinks home">
+            <BrandLogo variant="horizontal" size="md" />
           </Link>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -66,34 +84,20 @@ export default async function OnboardingPage({
       </header>
 
       <div className="border-b border-white/5 bg-white/[0.02]">
-        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-emerald-400">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-              Account
-            </span>
-            <span className="text-white/20">/</span>
-            <span className="font-semibold text-white">Business basics</span>
-            <span className="text-white/20">/</span>
-            <span className="text-slate-500">AI preferences</span>
-            <span className="text-white/20">/</span>
-            <span className="text-slate-500">Review</span>
-            <span className="text-white/20">/</span>
-            <span className="text-slate-500">Payment</span>
-            <span className="text-white/20">/</span>
-            <span className="text-slate-500">Activation</span>
-          </div>
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+          <CustomerJourneyProgress currentStage={2} compact />
         </div>
       </div>
 
       <section className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:gap-14 lg:px-8">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#d8b46f]">Step 3-5 of 8</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#d8b46f]">Stage 3 of 7 · Create Your Account</p>
           <h1 className="mt-3 max-w-xl font-serif text-4xl font-semibold leading-tight text-white">
-            Prepare your {packageLabel} AI setup before payment.
+            Select the location for your {packageLabel} order.
           </h1>
           <p className="mt-4 max-w-xl text-base leading-7 text-slate-400">
-            Answer a few focused questions so your setup feels intentional, but not like homework. Payment comes after you review the setup.
+            Your account is ready. Confirm the exact location this order covers,
+            then review its starting information before payment.
           </p>
 
           <div className="mt-10 space-y-4">
@@ -127,7 +131,13 @@ export default async function OnboardingPage({
         </div>
 
         <div className="lg:pt-2">
-          <OnboardingForm selectedPackage={selectedPackage} />
+          <OnboardingForm
+            selectedPackage={selectedPackage}
+            initialBusinessName={metadataText("business_name")}
+            initialBusinessPhone={metadataText("phone")}
+            initialBusinessCategory={metadataText("business_category")}
+            initialServiceArea={metadataText("service_area")}
+          />
         </div>
       </section>
     </main>

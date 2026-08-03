@@ -8,6 +8,7 @@ import {
   Building2,
   ClipboardCheck,
   CreditCard,
+  Gauge,
   Headset,
   LayoutDashboard,
   ListTodo,
@@ -22,7 +23,8 @@ import {
 } from "lucide-react";
 
 import { selectWorkspaceAction } from "@/app/actions/workspace";
-import { CapriLinksLogo } from "@/components/caprilinks-logo";
+import { CapriLinksHorizontalLogo } from "@/components/brand/CapriLinksHorizontalLogo";
+import { CapriLinksSymbolLogo } from "@/components/brand/CapriLinksSymbolLogo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -30,12 +32,15 @@ import type { CustomerAccess } from "@/lib/access/customer-gate";
 import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
 import type { WorkspaceOption } from "@/lib/workspace";
 
-// Routes that require an active/past_due subscription.
+// Routes that require both service-eligible billing and a live managed activation.
 const PRODUCT_ROUTES = new Set([
   "/dashboard",
   "/my-ai-workers",
   "/leads",
   "/tasks",
+  "/usage",
+  "/notifications",
+  "/settings",
   "/communication-hub",
   "/ai-front-desk"
 ]);
@@ -44,12 +49,13 @@ const ALL_NAV_ITEMS = [
   { href: "/dashboard",           label: "Overview",         icon: LayoutDashboard },
   { href: "/my-ai-workers",       label: "My AI Workers",    icon: UserRoundCog },
   { href: "/leads",               label: "Leads",            icon: UsersRound },
-  { href: "/tasks",               label: "Tasks",            icon: ListTodo, packages: ["pro_plus"] },
-  { href: "/communication-hub",   label: "Messages",         icon: MessageSquareText },
-  { href: "/ai-front-desk",       label: "AI Receptionist",  icon: Headset, packages: ["pro", "pro_plus"] },
-  { href: "/business-ai-profile", label: "Teach Your AI",      icon: Building2 },
-  { href: "/activation",          label: "Managed Activation", icon: ClipboardCheck },
+  { href: "/tasks",               label: "Tasks",            icon: ListTodo, packages: ["pro"] },
+  { href: "/communication-hub",   label: "Conversations",    icon: MessageSquareText },
+  { href: "/ai-front-desk",       label: "AI Receptionist",  icon: Headset, packages: ["standard", "pro"] },
+  { href: "/business-ai-profile", label: "Business Setup",    icon: Building2 },
+  { href: "/activation",          label: "Review & Activation", icon: ClipboardCheck },
   { href: "/notifications",       label: "Notifications",    icon: Bell },
+  { href: "/usage",               label: "Usage",            icon: Gauge },
   { href: "/settings",            label: "Settings",         icon: Settings },
   { href: "/billing",             label: "Billing",          icon: CreditCard }
 ];
@@ -58,18 +64,20 @@ const NAV_GROUPS = [
   { label: null as string | null, hrefs: ["/dashboard", "/my-ai-workers", "/leads", "/tasks"] },
   { label: "Customer Work",       hrefs: ["/communication-hub", "/ai-front-desk"] },
   { label: "Managed Setup",       hrefs: ["/business-ai-profile", "/activation"] },
-  { label: "Account",             hrefs: ["/notifications", "/settings", "/billing"] }
+  { label: "Account",             hrefs: ["/notifications", "/usage", "/settings", "/billing"] }
 ];
 
 export function CustomerShell({
   children,
   workspace,
   access,
+  activationLive,
   unreviewedCount = 0
 }: {
   children: React.ReactNode;
   workspace: { workspaces: WorkspaceOption[]; current: WorkspaceOption };
   access: CustomerAccess;
+  activationLive: boolean;
   unreviewedCount?: number;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -78,7 +86,9 @@ export function CustomerShell({
   const packageSlug = planSlugFromCode(current.planCode);
   const packageName = current.planCode ? packageNameFromPlanCode(current.planCode, "Package pending review") : "No package";
 
-  const productUnlocked = access.level === "active" || access.level === "past_due";
+  const productUnlocked =
+    activationLive &&
+    (access.level === "active" || access.level === "past_due");
   const navItems = ALL_NAV_ITEMS.filter((item) => {
     const packages = "packages" in item ? item.packages : undefined;
     return (!PRODUCT_ROUTES.has(item.href) || productUnlocked)
@@ -96,6 +106,7 @@ export function CustomerShell({
       <Link
         href={item.href}
         onClick={() => setMobileOpen(false)}
+        aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-[#7d7469] transition-colors hover:bg-white/[0.06] hover:text-[#d8d0c2]",
           active && "bg-white/[0.09] text-[#f4efe7]"
@@ -127,6 +138,8 @@ export function CustomerShell({
     return (
       <Link
         href={item.href}
+        onClick={() => setMobileOpen(false)}
+        aria-current={active ? "page" : undefined}
         className={cn(
           "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]",
           active && "bg-[#d8b15d]/10 text-[#efd18d]"
@@ -145,9 +158,11 @@ export function CustomerShell({
 
   return (
     <div className="portal-bg min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#c7a15d]/10 bg-[#050505] text-[#f4efe7] lg:flex lg:flex-col">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#c7a15d]/10 bg-black text-[#f4efe7] lg:flex lg:flex-col">
         <div className="border-b border-[#c7a15d]/10 p-5">
-          <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+          <Link href="/" className="block w-40 overflow-hidden rounded-lg" aria-label="CapriLinks home">
+            <CapriLinksHorizontalLogo presentation="navigation" />
+          </Link>
           <div className="mt-5 min-w-0 border-t border-[#232323] pt-4">
             <p className="truncate text-sm font-semibold text-[#f5f5f1]">{current.organizationName}</p>
             <p className="mt-1 text-xs text-[#716d66]">{packageName}</p>
@@ -196,7 +211,7 @@ export function CustomerShell({
             return (
               <div key={gi} className={cn("px-2", gi > 0 && "mt-5")}>
                 {group.label && (
-                  <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#3d362e]">
+                  <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#857c6d]">
                     {group.label}
                   </p>
                 )}
@@ -227,10 +242,12 @@ export function CustomerShell({
 
       <div className="lg:pl-64">
         <div className="hidden h-px bg-gradient-to-r from-[#c7a15d]/50 via-[#c7a15d]/20 to-transparent lg:block" aria-hidden />
-        <header className="sticky top-0 z-20 border-b border-[#232323] bg-[#060606]/95 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-[#232323] bg-black/95 backdrop-blur lg:hidden">
           <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <CapriLinksLogo variant="minimal" tone="gold" size="sm" />
+              <Link href="/" className="block w-10 shrink-0" aria-label="CapriLinks home">
+                <CapriLinksSymbolLogo />
+              </Link>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
                 <p className="truncate text-xs text-[#5d554b]">{current.locationName}</p>
@@ -250,9 +267,11 @@ export function CustomerShell({
         {mobileOpen ? (
           <div className="fixed inset-0 z-50 lg:hidden">
             <button type="button" className="absolute inset-0 bg-black/70" onClick={() => setMobileOpen(false)} aria-label="Close portal navigation" />
-            <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#090909] shadow-2xl shadow-black">
+            <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#0b0b09] shadow-2xl shadow-black">
               <div className="flex items-center justify-between border-b border-[#232323] p-4">
-                <CapriLinksLogo variant="horizontal" tone="gold" size="sm" />
+                <Link href="/" className="block w-36 overflow-hidden rounded-lg" aria-label="CapriLinks home" onClick={() => setMobileOpen(false)}>
+                  <CapriLinksHorizontalLogo presentation="navigation" />
+                </Link>
                 <button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1]" aria-label="Close portal navigation"><X className="h-4 w-4" aria-hidden /></button>
               </div>
               <div className="border-b border-[#232323] p-4">

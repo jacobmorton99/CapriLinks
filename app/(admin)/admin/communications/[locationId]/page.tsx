@@ -24,7 +24,7 @@ export default async function AdminCommunicationLocationPage({
   const inspection = conversationId ? await getAdminConversationInspection(conversationId) : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <Link href="/admin/communications" className="text-xs font-medium text-cyan-700 hover:underline">← All locations</Link>
         <h1 className="mt-2 text-2xl font-semibold text-slate-900">{overview.location.name}</h1>

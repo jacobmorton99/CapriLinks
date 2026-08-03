@@ -64,19 +64,18 @@ test("AI Front Desk is a real, product-gated nav entry (Phase 5.1)", async () =>
   assert.match(src, /PRODUCT_ROUTES[^)]+\/ai-front-desk/s);
 });
 
-test("Notifications is NOT a product-gated route", async () => {
+test("Notifications stays hidden until managed activation is live", async () => {
   const src = await readSource("components", "customer-shell.tsx");
-  // Capture only the Set literal — stops at the closing ]);
   const productRoutesBlock = src.match(/const PRODUCT_ROUTES\s*=\s*new Set\(\[[\s\S]*?\]\)/)?.[0] ?? "";
   assert.ok(productRoutesBlock.length > 0, "PRODUCT_ROUTES block not found");
-  assert.doesNotMatch(productRoutesBlock, /\/notifications/);
+  assert.match(productRoutesBlock, /\/notifications/);
 });
 
-test("Settings is NOT a product-gated route", async () => {
+test("Settings stays hidden until managed activation is live", async () => {
   const src = await readSource("components", "customer-shell.tsx");
   const productRoutesBlock = src.match(/const PRODUCT_ROUTES\s*=\s*new Set\(\[[\s\S]*?\]\)/)?.[0] ?? "";
   assert.ok(productRoutesBlock.length > 0, "PRODUCT_ROUTES block not found");
-  assert.doesNotMatch(productRoutesBlock, /\/settings/);
+  assert.match(productRoutesBlock, /\/settings/);
 });
 
 // ─── STUB ROUTES REMOVED ──────────────────────────────────────────────────────

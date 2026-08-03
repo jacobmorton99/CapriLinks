@@ -37,7 +37,7 @@ export default async function TasksPage({
   searchParams: Promise<{ cursor?: string; pageSize?: string; q?: string; status?: string; create?: string; success?: string }>;
 }) {
   const { current } = await getCurrentWorkspace();
-  if (planSlugFromCode(current.planCode) !== "pro_plus") redirect("/forbidden");
+  if (planSlugFromCode(current.planCode) !== "pro") redirect("/forbidden");
 
   const params = await searchParams;
   const [data, leadsData] = await Promise.all([
@@ -148,7 +148,7 @@ export default async function TasksPage({
           description={
             data.search || data.statusFilter
               ? "Try a different search or status filter."
-              : "Create a manual task when your team needs one. Automated workflow tasks are available only through a separately scoped and approved Pro+ process."
+              : "Create a manual task when your team needs one. Automated workflow tasks are available only through a separately scoped and approved Enterprise process."
           }
         />
       )}

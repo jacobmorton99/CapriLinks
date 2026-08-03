@@ -42,7 +42,7 @@ export default async function AdminActivationsPage() {
     <div className="page-shell">
       <PageHeading
         title="Activations"
-        description="Managed activation queue. Verify payment, approved profile, phone-routing evidence, capability readiness, and compliance before go-live."
+        description="Managed activation queue. Verify payment, the exact approved profile, routing evidence, customer authorization, and compliance before go-live."
       />
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -87,6 +87,7 @@ export default async function AdminActivationsPage() {
                 <th>Essentials</th>
                 <th>Forwarding</th>
                 <th>Test</th>
+                <th>Customer approval</th>
                 <th>Profile</th>
                 <th>Go-live</th>
                 <th>Action</th>
@@ -95,7 +96,7 @@ export default async function AdminActivationsPage() {
             <tbody>
               {activations.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="py-12 text-center text-slate-500">
+                  <td colSpan={12} className="py-12 text-center text-slate-500">
                     No activations found.
                   </td>
                 </tr>
@@ -117,6 +118,7 @@ export default async function AdminActivationsPage() {
                       <td><ReviewSignal ok={essentialsOk} label={a.profileApproved ? "Approved" : a.profileStrength != null ? `${a.profileStrength}%` : "Missing"} /></td>
                       <td><ReviewSignal ok={forwardingOk} label={forwardingOk ? a.endpointAddress ?? "Configured" : "Not verified"} /></td>
                       <td><ReviewSignal ok={testOk} label={`${a.verifiedScenarioCount}/${a.requiredScenarioCount} required`} /></td>
+                      <td><ReviewSignal ok={a.customerApproved} label={a.customerApproved ? "Approved" : "Required"} /></td>
                       <td className="text-slate-700">{a.profileStrength != null ? `${a.profileStrength}%` : "-"}</td>
                       <td className="text-slate-500">
                         {a.go_live_at ? new Date(a.go_live_at).toLocaleDateString() : "-"}

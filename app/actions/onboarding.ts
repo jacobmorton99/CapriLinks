@@ -21,7 +21,7 @@ export async function completeOnboardingSetupAction(
 ): Promise<OnboardingActionState> {
   const setupPackage = selectedPackage(text(formData, "selected_package"));
   if (!setupPackage) {
-    return { message: "Pro+ requires a scoped setup call before account onboarding or payment.", error: true };
+    return { message: "Enterprise requires a scoped conversation before account onboarding or payment.", error: true };
   }
   const businessName = text(formData, "business_name");
   const phone = text(formData, "business_phone");

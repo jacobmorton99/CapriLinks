@@ -74,7 +74,9 @@ test("one centralized registry owns package Worker presentation and only the cur
   assert.match(registry, /prohibitedCapabilities: STANDARD_PROHIBITIONS/);
   assert.match(siteData, /getWorkerDefinitionsForPackage\("standard"\)/);
   assert.match(siteData, /getWorkerDefinitionsForPackage\("pro"\)/);
-  assert.match(siteData, /getWorkerDefinitionsForPackage\("pro_plus"\)/);
+  // "enterprise" superseded "pro_plus" as the third public package slug 2026-07-27
+  // (docs/caprilinks-phase0-reconciliation-2026-07.md §2).
+  assert.match(siteData, /getWorkerDefinitionsForPackage\("enterprise"\)/);
 });
 
 test("trace context and incident ownership are persisted across run, call, intake, and reliability records", async () => {

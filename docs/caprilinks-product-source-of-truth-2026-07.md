@@ -1,5 +1,7 @@
 # CapriLinks Product Source of Truth — July 2026
 
+> **Superseded 2026-07-27 where noted below.** §4 (packages/pricing/boundaries) and §5 (Worker naming) are superseded by [`caprilinks-phase0-reconciliation-2026-07.md`](./caprilinks-phase0-reconciliation-2026-07.md) §2–§3: the public package structure is now Standard/Pro/Enterprise (not Standard/Pro/Pro+), and the canonical customer-facing Worker roster is now five Workers (not eleven). Everything else in this document — the conflict-resolution precedence, tenancy model, Business AI Profile authority, telephony architecture, phone-setup foundation, onboarding model, and implementation ledger — remains current and is unaffected by that reconciliation. Read §4/§5 below as historical record of the prior state, not current truth.
+
 > Internal engineering, product, operations, and review document. Do not publish this document or treat it as legal advice.
 
 ## 1. Purpose and status of this document
@@ -54,7 +56,9 @@ The local seed subscription now derives `scope`, `plan_code`, and `billing_plan_
 
 Public package names are **Standard**, **Pro**, and **Pro+**. The legacy identifiers `communication_hub`, `ai_front_desk`, and `ai_business_operations` may remain inside migrations, enums, plan codes, and routes until an intentional migration is safe. They must not be used as public package names.
 
-## 4. Packages, prices, purchase paths, and behavior
+## 4. Packages, prices, purchase paths, and behavior — SUPERSEDED 2026-07-27
+
+> See [`caprilinks-phase0-reconciliation-2026-07.md`](./caprilinks-phase0-reconciliation-2026-07.md) §2 for the current package structure (Standard/Pro/Enterprise). The table and boundaries below describe the prior Standard/Pro/Pro+ state and are retained for historical record only.
 
 | Package | Current public price | Current setup fee | Purchase path | Caller-facing role | Locked responsibility |
 |---|---:|---:|---|---|---|
@@ -90,15 +94,23 @@ Human transfer is part of the target Pro behavior only when the transfer destina
 
 Pro+ is a scoped operating engagement, not unlimited automation. Scheduling and CRM language means approved support within an agreed process; it does not mean every calendar, CRM, or workflow provider is generally connected. Custom integration work is reviewed and priced separately. Manual Tasks are a Pro+ operation: customer task routes and actions fail closed outside Pro+, and a database trigger requires the exact location's `ai_business_operations` entitlement for inserts, updates, and deletes. That write gate does not make the broader Pro+ workflow runtime operational. Commitment-producing actions require human approval, entitlement checks, auditability, and a sandbox or test path before live use.
 
-## 5. AI Workforce naming and one-voice rule
+## 5. AI Workforce naming and one-voice rule — SUPERSEDED 2026-07-27
+
+> See [`caprilinks-phase0-reconciliation-2026-07.md`](./caprilinks-phase0-reconciliation-2026-07.md) §3 for the current five-Worker canonical roster. The eleven-role table below is retained for historical record and for the mapping in the reconciliation doc §3.1, which references these exact legacy role names.
 
 “AI Workers” is the umbrella term. Individual Workers use familiar business job titles and a short plain-language description. Do not append “Worker” to every title and do not publish software-style labels such as Knowledge Worker, Message Worker, Task Worker, Routing Worker, Workflow Worker, CRM Worker, Lead Worker, Qualification Worker, Front Desk Worker, or Missed Call Worker.
 
 | Package | Caller-facing role | Supporting roles behind the conversation |
 |---|---|---|
-| Standard | Call Intake Specialist | Customer Response Specialist; Lead Coordinator |
+| Standard | Call Intake Specialist | Customer Response Coordinator; Lead Coordinator |
 | Pro | AI Receptionist | Customer Service Representative; Lead Specialist; Dispatcher |
-| Pro+ | AI Receptionist during the live conversation | Scheduling Coordinator; Follow-Up Specialist; CRM Specialist; Operations Coordinator |
+| Pro+ | AI Receptionist during the live conversation | Scheduling Coordinator; Follow-Up Coordinator; CRM Specialist; Workflow Coordinator |
+
+Naming authority: the registry (`lib/workers/registry.ts`) is the source of truth for which roles exist,
+their build status, and their entitlement boundaries — it is not the final authority on what a role is
+*called*. Display titles are a business/org-design decision; see
+`docs/caprilinks-worker-naming-authority-2026-07.md` for the naming test and the reasoning behind each
+locked title.
 
 The caller hears one consistent front-line voice. Supporting roles represent responsibilities and ownership inside the system; they do not take turns speaking to the caller. The Performance Analyst role remains withheld until real Worker-performance reporting exists.
 
@@ -185,19 +197,17 @@ CapriLinks is an ISV/SaaS platform. Each client business requires its own applic
 
 ## 10. Onboarding, activation, and ownership
 
-The target experience is visible construction with a short Time to First Wow:
+The canonical public journey is:
 
-1. initial business intake;
-2. visible, real import or analysis where available;
-3. account creation;
-4. package selection;
-5. payment or test-mode authorization;
-6. immediate real voice test;
-7. Teach Your AI guided completion;
-8. CapriLinks quality review;
-9. phone routing setup;
-10. capability-specific verification; and
-11. managed go-live.
+1. **Choose a Package** — review purpose, Workers, monthly price, activation fee, usage disclosure, limitations, and the per-location rule;
+2. **Experience CapriLinks** — run a bounded business-context preview and confirm industry, channels, systems, location count, and package fit;
+3. **Create Your Account** — create the login, select the location, review the order, and complete payment where self-serve is allowed;
+4. **Complete Your Business Setup** — provide the Setup Brief and allow CapriLinks to configure the included Workers;
+5. **Review and Test Your Workers** — review responsibilities, responses, escalation, and handoff behavior, run applicable scenarios, and complete internal verification;
+6. **Approve Activation** — authorize the verified configuration for the selected location; and
+7. **Go Live** — activate the verified Workers and unlock the operating portal.
+
+The detailed internal workflow may contain more operational checkpoints, but public copy must preserve these seven stages and must not imply that payment itself activates a Worker.
 
 Ownership labels are mandatory:
 
@@ -251,18 +261,18 @@ HubSpot, Apollo, OpenAI or Claude, n8n, scheduling tools, and later Clay are can
 
 The visual implementation rules, official logo assignments, page hierarchy, tokens, responsive behavior, and visual QA requirements are locked in [CapriLinks Design Source of Truth - July 2026](./caprilinks-design-source-of-truth-2026-07.md). Product truth in this document remains authoritative for claims, package boundaries, entitlements, and operational readiness.
 
-The public direction is premium and restrained: black or near-black surfaces, cream text, limited gold accent, structured cards, large confident typography, generous spacing, minimal gradients, and business-focused copy. The main positioning is “AI Workers built around how your business runs.” Claims must remain bounded by package, entitlement, scoping, and verified capability.
+The public direction is premium and restrained: black or near-black surfaces, cream text, limited gold accent, structured cards, large confident typography, generous spacing, minimal gradients, and business-focused copy. The category remains managed AI Workers built around approved business context. The homepage now leads with the explicit product offer “AI Workers for customer calls, messages, and follow-through,” immediately defines the purchase as a location-specific AI Worker package for customer communication, and names the Standard, Pro, and Pro+ coverage differences above the fold. Claims must remain bounded by package, entitlement, scoping, and verified capability.
 
-The current worktree adapts the standalone prototype into the existing Next.js site rather than copying it wholesale. It adds a responsive homepage, real route targets, centralized catalog pricing, approved job titles, reduced-motion handling, semantic navigation improvements, and a keyboard-operable Worker-system tab experience that reinforces one voice per caller.
+The current worktree adapts the standalone prototype into the existing Next.js site rather than copying it wholesale. The responsive homepage now leads with the AI Worker category and concrete customer-communication responsibilities, names the Call Intake Specialist and AI Receptionist before the abstract system architecture, includes an explicitly illustrative keyboard-operable package-depth experience, centralized catalog pricing, explicit boundaries, eligibility and system requirements, per-location and nonnumeric usage disclosures, the seven-stage approval journey, reduced-motion handling, and real route targets.
 
-The supplied July 2026 CapriLinks identity board is now the official design direction. Deterministic SVG assets and the shared `CapriLinksLogo` component implement its primary, horizontal, compact, icon, and monochrome assignments. The former `public/images/caprilinks-logo-mark.png` is deprecated and must not be used by active application surfaces.
+The supplied July 2026 CapriLinks identity board is the official design direction. Exact approved PNG renderers and the shared `BrandLogo` selector implement the primary, horizontal, and standalone assignments by page context. Earlier reconstructed SVG assets and the former `public/images/caprilinks-logo-mark.png` are archival and must not be used by active application surfaces.
 
 ## 14. Implementation ledger as of July 13, 2026
 
 | Area | Current-worktree state | Production or external gate |
 |---|---|---|
 | Central package catalog and public package pages | Implemented in current worktree; Standard/Pro/Pro+ copy, roles, prices, Pro+ “From,” and CTA gates are centralized, and the final local application/build/E2E suite is green. | Merge/deploy review remains; runtime still follows database entitlements. |
-| Homepage and public shell | Implemented in current worktree from the locked July 2026 reference layout, with official logo assignments, responsive structure, real links, accessible tabs/navigation, and bounded claims. | Deployment review and dedicated external accessibility review remain gates. |
+| Homepage and public shell | Founder-approved AI Worker clarity revision implemented in current worktree with official logo assignments, explicit product-category hierarchy, named customer-communication Worker responsibilities, illustrative package-depth tabs, centralized commercial facts, explicit fit/boundary copy, seven-stage approval journey, responsive structure, real links, and accessible navigation. | Deployment review and dedicated external accessibility review remain gates. |
 | Standard/Pro voice prompt boundary | Implemented in current worktree in the Vapi compiler, with one voice, no action tools, removal-only overrides, and a mandatory answer/message/lead/notification baseline that fails compilation if stripped. | Pilot flag, Vapi number, endpoint provisioning, credentials, hosted migration, and live payload verification remain open. |
 | Fail-closed Vapi routing | Implemented in current worktree for explicit negatives and unknown failures before positive endpoint/tenant/location/entitlement/profile resolution; fallback is post-boundary only. | Validate the exact provider payload, signature, timing, failure telemetry, and hosted RPC with real signed traffic. |
 | Standard missed-call transport | Existing Twilio signed webhook, missed-call persistence, notification, and optional consent-gated SMS queue. | Caller intake is not conversational and no durable lead is created. |

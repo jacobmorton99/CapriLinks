@@ -30,7 +30,8 @@ function priceIdsForPlan(planCode: string, activationFeeCents: number) {
 
 export function isStripeCheckoutCatalogConfigured() {
   return Boolean(
-    getClient()
+    process.env.BACC_STRIPE_CHECKOUT_ENABLED === "true"
+    && getClient()
     && priceIdsForPlan("communication_hub_monthly", 0)
     && priceIdsForPlan("ai_front_desk_monthly", 29_900)
   );

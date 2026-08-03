@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
+import {
+  DemoPackageButton,
+  PackageDemoExplorer,
+  PackageDemoProvider
+} from "@/components/package-demo-explorer";
+import { PackageWorkerRoster } from "@/components/package-worker-roster";
+import { PackageSelectLink } from "@/components/package-select-link";
 import { PublicPage } from "@/components/public-shell";
+import { TrackPageView } from "@/components/track-page-view";
 import { Button } from "@/components/ui/button";
 import { pricingPlans } from "@/lib/site-data";
 
@@ -15,15 +23,18 @@ const shared = [
 export default function PackagesPage() {
   return (
     <PublicPage>
+      <TrackPageView eventName="packages_viewed" />
       <section className="border-b border-[#c7a15d]/10 bg-[#050505]">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#c7a15d]">Packages</p>
             <h1 className="mt-5 font-serif text-5xl font-semibold leading-[1.05] tracking-normal text-[#f4efe7] md:text-6xl">
-              Choose the package that matches how your business handles customers.
+              Choose how much of your front office CapriLinks manages.
             </h1>
             <p className="mt-6 text-base leading-8 text-[#cfc6b8]">
-              Each package solves a different level of customer-work complexity. Pick the one that fits your business, then create your account and prepare your setup. You&apos;ll see full pricing before you pay anything.
+              Standard includes the Receptionist and Customer Care roles. Pro includes all five roles.
+              Expand each Worker to see its distinct ownership, what is verified today, and what remains
+              planned before you choose a package.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild variant="outline" className="border-[#c7a15d]/25 bg-transparent text-[#e8e0d2] hover:bg-[#c7a15d]/10 hover:text-white">
@@ -40,61 +51,96 @@ export default function PackagesPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="grid gap-5 lg:grid-cols-3">
-            {pricingPlans.map((plan) => {
-              const highlight = plan.slug === "pro";
+      <PackageDemoProvider>
+        <section className="bg-[#080807] text-[#f4efe7]">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+            <div className="grid gap-5 lg:grid-cols-3">
+              {pricingPlans.map((plan) => {
+                const highlight = plan.slug === "pro";
 
-              return (
-                <article
-                  key={plan.slug}
-                  className={`relative flex min-h-full flex-col border bg-[#f6f0e6] p-6 ${
-                    highlight ? "border-[#b58d45] shadow-2xl shadow-[#100f0d]/10" : "border-[#d7cbbb]"
-                  }`}
-                >
-                  {highlight ? (
-                    <span className="absolute right-5 top-5 border border-[#b58d45]/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9b7435]">
-                      Live answering
-                    </span>
-                  ) : null}
-                  <h2 className="font-serif text-3xl font-semibold">{plan.name}</h2>
-                  <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Who it is for</p>
-                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.bestFor}</p>
-                  <div className="mt-6 border-y border-[#d7cbbb] py-5">
-                    <p className="text-4xl font-semibold tracking-tight">
-                      {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly}
-                    </p>
-                    <p className="mt-1 text-sm text-[#7d7469]">{plan.setup} one-time</p>
-                  </div>
-                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">What it helps with</p>
-                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.helpsWith}</p>
-                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9b7435]">Included outcome</p>
-                  <p className="mt-2 text-sm leading-6 text-[#5d554b]">{plan.outcome}</p>
-                  <ul className="mt-6 flex-1 space-y-3">
-                    {plan.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-3 text-sm text-[#2a241d]">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#b58d45]" aria-hidden />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <Button asChild className="mt-8 bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
-                    {plan.selfServe ? (
-                      <Link href={`/setup?plan=${plan.slug}`}>
-                        Start {plan.name} Setup
-                        <ArrowRight className="h-4 w-4" aria-hidden />
-                      </Link>
-                    ) : (
-                      <Link href="/contact">
-                        Talk to Us
-                        <ArrowRight className="h-4 w-4" aria-hidden />
-                      </Link>
-                    )}
-                  </Button>
-                </article>
-              );
-            })}
+                return (
+                  <article
+                    key={plan.slug}
+                    className={`relative flex min-h-full flex-col overflow-hidden rounded-[2rem] border bg-[#0b0a08] p-6 ${
+                      highlight ? "border-[#b58d45] shadow-2xl shadow-[#100f0d]/10" : "border-[#2a2925]"
+                    }`}
+                  >
+                    {highlight ? (
+                      <span className="absolute right-5 top-5 rounded-full border border-[#b58d45]/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c7a15d]">
+                        Managed follow-through
+                      </span>
+                    ) : null}
+                    <h2 className="font-serif text-3xl font-semibold">{plan.name}</h2>
+                    <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#c7a15d]">Who it is for</p>
+                    <p className="mt-2 text-sm leading-6 text-[#a29f98]">{plan.bestFor}</p>
+                    <div className="mt-6 border-y border-[#2a2925] py-5">
+                      <p className="text-4xl font-semibold tracking-tight">
+                        {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}{plan.monthly}
+                      </p>
+                      <p className="mt-1 text-sm text-[#7d7469]">{plan.setup} one-time</p>
+                    </div>
+                    <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#c7a15d]">What it helps with</p>
+                    <p className="mt-2 text-sm leading-6 text-[#a29f98]">{plan.helpsWith}</p>
+                    <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#c7a15d]">Included outcome</p>
+                    <p className="mt-2 text-sm leading-6 text-[#a29f98]">{plan.outcome}</p>
+                    <ul className="mt-6 flex-1 space-y-3">
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex items-start gap-3 text-sm text-[#cfc6b8]">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#b58d45]" aria-hidden />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-8 grid gap-3">
+                      <DemoPackageButton planSlug={plan.slug} planName={plan.name} />
+                      <Button asChild className="bg-[#100f0d] px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f4efe7] hover:bg-[#2a241d]">
+                        <PackageSelectLink planSlug={plan.slug} href={`/setup?plan=${plan.slug}`}>
+                          Review {plan.name}
+                          <ArrowRight className="h-4 w-4" aria-hidden />
+                        </PackageSelectLink>
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <PackageDemoExplorer />
+      </PackageDemoProvider>
+
+      <section className="bg-[#080807] text-[#f4efe7]" id="workers">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">What&apos;s Included</p>
+            <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight">
+              See exactly who handles your customers, role by role.
+            </h2>
+            <p className="mt-4 text-sm leading-6 text-[#b8afa2]">
+              Standard has two defined Workers. Pro includes those two and adds Follow-Up, Office Manager,
+              and Dispatcher. A roster assignment is not a claim that a planned Worker is already operational.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-8 lg:grid-cols-3">
+            {pricingPlans.map((plan) => (
+              <div key={plan.slug}>
+                <h3 className="font-serif text-xl font-semibold text-[#f4efe7]">{plan.name}</h3>
+                <p className="mt-2 text-xs leading-5 text-[#8f877c]">
+                  {plan.workers.length
+                    ? `${plan.workers.length} ${plan.workers.length === 1 ? "Worker" : "Workers"}`
+                    : "Worker assignments are contract-defined."}
+                </p>
+                {plan.workers.length ? (
+                  <PackageWorkerRoster workers={plan.workers} className="mt-4" />
+                ) : (
+                  <p className="mt-4 rounded-2xl border border-[#2a2925] bg-[#0b0a08] p-4 text-sm leading-6 text-[#a29f98]">
+                    Enterprise has no fixed public Worker roster. The confirmed engagement defines assignments, responsibilities, and availability.
+                  </p>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -107,9 +153,9 @@ export default function PackagesPage() {
               The package changes the depth. The setup discipline stays the same.
             </h2>
           </div>
-          <div className="grid gap-px border border-[#c7a15d]/18 bg-[#c7a15d]/18 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {shared.map((item) => (
-              <div key={item} className="flex items-start gap-3 bg-[#0b0a08] p-5">
+              <div key={item} className="flex items-start gap-3 rounded-3xl border border-[#c7a15d]/18 bg-[#0b0a08] p-5">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#c7a15d]" aria-hidden />
                 <p className="text-sm leading-6 text-[#eee8dd]">{item}</p>
               </div>
@@ -127,23 +173,23 @@ export default function PackagesPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">Which Package Fits?</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Which Package Fits?</p>
             <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight">
               Choose by the business problem, not by a list of technical features.
             </h2>
           </div>
-          <div className="mt-10 grid gap-px border border-[#2a2925] bg-[#2a2925] md:grid-cols-3">
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
             {pricingPlans.map((plan) => (
-              <article key={plan.slug} className="bg-[#0b0a08] p-6">
+              <article key={plan.slug} className="rounded-3xl border border-[#2a2925] bg-[#0b0a08] p-6">
                 <h3 className="text-lg font-semibold text-[#f4efe7]">{plan.name}</h3>
                 <p className="mt-3 text-sm leading-6 text-[#b8afa2]">{plan.publicFraming}</p>
               </article>
             ))}
           </div>
-          <div className="mt-8 rounded-xl border border-[#c7a15d]/18 bg-[#0b0a08] p-5">
+          <div className="mt-8 rounded-3xl border border-[#c7a15d]/18 bg-[#0b0a08] p-5">
             <p className="text-sm font-semibold text-[#f4efe7]">Not sure which package fits?</p>
             <p className="mt-1 text-sm leading-6 text-[#b8afa2]">
               The package recommendation helper is optional. If you already know what you want, choose a package directly above.

@@ -14,19 +14,25 @@ async function readSource(...parts) {
   return readFile(path.join(root, ...parts), "utf8");
 }
 
-test("internal plan codes map explicitly to canonical package slugs, including annual variants", async () => {
+test("internal plan codes map explicitly to canonical package slugs by price lineage, including annual variants", async () => {
   const src = await readSource("lib", "package-identity.ts");
+  // communication_hub (old $399 tier) is retired from the public ladder — maps
+  // to no current public package, not silently relabeled as new Standard.
+  for (const code of ["communication_hub", "communication_hub_monthly", "communication_hub_annual"]) {
+    assert.match(src, new RegExp(`${code}: null`));
+  }
+  // Price-lineage mapping (reconciliation doc §2): old Pro (ai_front_desk) is
+  // now Standard's position; old Pro+ (ai_business_operations) is now Pro's.
   for (const [code, slug] of [
-    ["communication_hub_monthly", "standard"],
-    ["communication_hub_annual", "standard"],
-    ["ai_front_desk_monthly", "pro"],
-    ["ai_front_desk_annual", "pro"],
-    ["ai_business_operations_monthly", "pro_plus"],
-    ["ai_business_operations_annual", "pro_plus"]
+    ["ai_front_desk_monthly", "standard"],
+    ["ai_front_desk_annual", "standard"],
+    ["ai_business_operations_monthly", "pro"],
+    ["ai_business_operations_annual", "pro"]
   ]) {
     assert.match(src, new RegExp(`${code}: "${slug}"`));
   }
   assert.doesNotMatch(src, /includes\("pro"\)/);
+  assert.doesNotMatch(src, /: "pro_plus"/);
 });
 
 test("customer access is location-scoped, catalog-consistent, and fails closed", async () => {
@@ -35,7 +41,11 @@ test("customer access is location-scoped, catalog-consistent, and fails closed",
   assert.match(src, /subscription\.location_id === locationId/);
   assert.match(src, /plan\.plan_code !== subscription\.plan_code \|\| plan\.scope !== subscription\.scope/);
   assert.match(src, /subscription\.scope === "organization" && subscription\.location_id === null/);
-  const catchBlock = src.slice(src.lastIndexOf("} catch"));
+  const accessFunction = src.slice(
+    src.indexOf("export const getCustomerAccess"),
+    src.indexOf("export const isCustomerLocationLive")
+  );
+  const catchBlock = accessFunction.slice(accessFunction.lastIndexOf("} catch"));
   assert.match(catchBlock, /level: "no_subscription"/);
   assert.doesNotMatch(catchBlock, /level: "active"/);
 });
@@ -54,14 +64,14 @@ test("every customer access call supplies the current location", async () => {
 
 test("customer navigation exposes higher-tier surfaces only to their package", async () => {
   const src = await readSource("components", "customer-shell.tsx");
-  assert.match(src, /href: "\/ai-front-desk"[^\n]+packages: \["pro", "pro_plus"\]/);
-  assert.match(src, /href: "\/tasks"[^\n]+packages: \["pro_plus"\]/);
+  assert.match(src, /href: "\/ai-front-desk"[^\n]+packages: \["standard", "pro"\]/);
+  assert.match(src, /href: "\/tasks"[^\n]+packages: \["pro"\]/);
   assert.match(src, /planSlugFromCode/);
 });
 
 test("profile setup uses exact plan identity and keeps Standard and Pro inside their behavior boundaries", async () => {
   const src = await readSource("components", "profile-editor.tsx");
-  assert.match(src, /return planSlugFromCode\(planCode\) \?\? "standard"/);
+  assert.match(src, /const slug = planSlugFromCode\(planCode\) \?\? "standard"/);
   assert.match(src, /Standard is limited to callback essentials after a missed call/);
   assert.match(src, /setupPackage === "pro"/);
   assert.match(src, /\{includesProPlus && \(\s*<Card>\s*<CardHeader>\s*<CardTitle[^>]*>Scheduling & booking preferences/);
@@ -97,18 +107,24 @@ test("launch confirmation wording is plan-aware and authorizes a reviewed route"
   assert.doesNotMatch(action, /connect missed-call forwarding and place a test call/);
 });
 
-test("self-serve onboarding distinguishes Standard from Pro and rejects forged Pro+", async () => {
+test("self-serve onboarding shows the canonical Standard and Pro Worker rosters and rejects Enterprise", async () => {
   const [form, action, signup] = await Promise.all([
     readSource("components", "onboarding-form.tsx"),
     readSource("app", "actions", "onboarding.ts"),
     readSource("app", "signup", "page.tsx")
   ]);
   assert.match(form, /standard: \[/);
-  assert.match(form, /"Missed-call callback essentials"/);
+  assert.match(form, /"AI Receptionist — first contact and intake"/);
+  assert.match(form, /"AI Customer Care Representative — planned routine customer care"/);
   assert.match(form, /pro: \[/);
-  assert.match(form, /"Live AI Receptionist"/);
-  assert.match(action, /Pro\+ requires a scoped setup call/);
-  assert.match(signup, /if \(plan === "pro_plus"\) redirect\("\/contact\?interest=pro_plus"\)/);
+  assert.match(form, /"AI Follow-Up Representative — planned pending conversations"/);
+  assert.match(form, /"AI Office Manager — planned digital administration"/);
+  assert.match(form, /"AI Dispatcher — planned service coordination"/);
+  assert.match(action, /Enterprise requires a scoped conversation/);
+  // "enterprise" superseded "pro_plus" as the contact-gated slug 2026-07-27
+  // (docs/caprilinks-phase0-reconciliation-2026-07.md §2); the old pro_plus
+  // redirect is kept in code for backward-compatible old-link handling.
+  assert.match(signup, /if \(plan === "pro_plus" \|\| plan === "enterprise"\) redirect\("\/contact\?interest=enterprise"\)/);
 });
 
 test("self-serve onboarding uses one server-checked allowlist for only the three approved initial verticals", async () => {
@@ -232,7 +248,7 @@ test("database package templates are cumulative across Standard, Pro, and Pro+",
   assert.match(sql, /where public\.activated_services\.status = 'active'/i);
 });
 
-test("tasks are gated to Pro+ in routes, actions, dashboards, and the database", async () => {
+test("tasks are gated to Pro in routes, actions, dashboards, and the database", async () => {
   const [listPage, detailPage, actions, dashboard, sql] = await Promise.all([
     readSource("app", "(customer)", "(product)", "tasks", "page.tsx"),
     readSource("app", "(customer)", "(product)", "tasks", "[taskId]", "page.tsx"),
@@ -241,9 +257,11 @@ test("tasks are gated to Pro+ in routes, actions, dashboards, and the database",
     readSource("supabase", "migrations", "202607130005_cumulative_package_entitlements.sql")
   ]);
   for (const source of [listPage, detailPage, actions]) {
-    assert.match(source, /planSlugFromCode\(current\.planCode\) !== "pro_plus"/);
+    assert.match(source, /planSlugFromCode\(current\.planCode\) !== "pro"/);
   }
   assert.match(dashboard, /isProPlus \? <Card>/);
+  // The real DB-level security boundary is keyed to the stable ai_business_operations
+  // entitlement identifier, unaffected by the display-slug crosswalk correction above.
   assert.match(sql, /create trigger enforce_pro_plus_task_mutation/i);
   assert.match(sql, /before insert or update or delete on public\.tasks/i);
   assert.match(sql, /'ai_business_operations'/i);

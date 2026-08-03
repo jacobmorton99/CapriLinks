@@ -5,14 +5,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[#060606] disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-cl-control text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-[#d8b15d] text-[#111111] hover:bg-[#efd18d]",
-        secondary: "border border-[#232323] bg-[#161616] text-[#f5f5f1] hover:border-[#35312c] hover:bg-[#1b1b1b]",
-        outline: "border border-[#35312c] bg-[#0d0d0d] text-[#f5f5f1] hover:border-[#d8b15d] hover:bg-[#161616]",
-        ghost: "text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]"
+        default: "bg-primary text-primary-foreground hover:bg-accent",
+        secondary: "border border-border bg-secondary text-foreground hover:border-input hover:bg-accent/5",
+        outline: "border border-input bg-card text-foreground hover:border-primary hover:bg-secondary",
+        ghost: "text-muted-foreground hover:bg-primary/10 hover:text-foreground",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90"
       },
       size: {
         default: "h-10 px-4 py-2",

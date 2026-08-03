@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { planSlugFromCode } from "@/lib/package-identity";
+import { isRetiredLegacyPlanCode, packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
 import type { ProfileRevisionView } from "@/lib/profile";
 
 // ─── Row types ────────────────────────────────────────────────────────────────
@@ -25,7 +25,12 @@ type FaqRow = { id?: string; question: string; answer: string };
 type PolicyRow = { id?: string; policyType: string; policyCustom: string; description: string };
 type StaffRow = { id?: string; name: string; roleCategory: string; roleCustom: string; email: string; phone: string; notificationScope: string; isPrimary: boolean };
 type KnowledgeRow = { id?: string; name: string; sourceType: string; url: string };
-type SetupPackage = "standard" | "pro" | "pro_plus";
+// "pro_plus" retired as a value here — planSlugFromCode never produces it
+// (docs/caprilinks-phase0-reconciliation-2026-07.md §2, §9b item 3 fix).
+// "enterprise" is kept for type-parity with lib/site-data.ts's PlanSlug but is
+// not granted any elevated capability below — Enterprise entitlements are
+// contract-defined and there's no approved database entitlement convention yet.
+type SetupPackage = "standard" | "pro" | "enterprise";
 
 function newRowId() {
   return crypto.randomUUID();
@@ -166,16 +171,18 @@ function decodeStaffRole(role: string): { roleCategory: string; roleCustom: stri
 }
 
 function normalizeSetupPackage(planCode: string | null | undefined): SetupPackage {
-  return planSlugFromCode(planCode) ?? "standard";
+  const slug = planSlugFromCode(planCode) ?? "standard";
+  // planSlugFromCode never actually produces "pro_plus" (it's retired as a
+  // target — see lib/package-identity.ts), but PlanSlug keeps that member for
+  // lib/workers/registry.ts's unrelated legacy Worker lookups, so it's still
+  // part of the return type here. This narrows it away defensively.
+  return slug === "pro_plus" ? "standard" : slug;
 }
 
-function setupPackageLabel(setupPackage: SetupPackage) {
-  if (setupPackage === "pro_plus") return "Pro+";
-  if (setupPackage === "pro") return "Pro";
-  return "Standard";
-}
-
-function setupBriefSections(setupPackage: SetupPackage): Array<readonly [string, string]> {
+// Section availability now follows real granted capability (includesPro /
+// includesProPlus), not the raw setupPackage slug — this stays consistent with
+// the actual form below, including the retired-legacy-plan exception.
+function setupBriefSections(includesPro: boolean, includesProPlus: boolean): Array<readonly [string, string]> {
   const base: Array<readonly [string, string]> = [
     ["Business Basics", "Name, website, phone, location, and the main outcome you want."],
     ["Hours & Availability", "When customers can reach you and what happens after hours."],
@@ -184,11 +191,11 @@ function setupBriefSections(setupPackage: SetupPackage): Array<readonly [string,
     ["Team Alerts", "Who needs to know when something important happens."]
   ];
 
-  if (setupPackage !== "standard") {
+  if (includesPro) {
     base.push(["Questions & Policies", "Approved answers and business rules for the AI Receptionist."]);
     base.push(["Qualification & Handoff", "Lead qualification, urgency, and handoff preferences."]);
   }
-  if (setupPackage === "pro_plus") {
+  if (includesProPlus) {
     base.push(["Advanced Operations", "Workflow, lead tracking, and business-resource setup."]);
   }
   return base;
@@ -257,9 +264,16 @@ const initialState: ProfileActionState = { message: "", error: false };
 export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisionView; planCode?: string | null }) {
   const [state, formAction, pending] = useActionState(profileEditorAction, initialState);
   const setupPackage = normalizeSetupPackage(planCode);
-  const includesPro = setupPackage === "pro" || setupPackage === "pro_plus";
-  const includesProPlus = setupPackage === "pro_plus";
-  const primaryGoalOptions = setupPackage === "standard"
+  // Retired-legacy (old $399 communication_hub) accounts must not ride the same
+  // null-fallback as a brand-new customer into the new, more capable Standard —
+  // see isRetiredLegacyPlanCode's doc comment and reconciliation doc §9b item 3.
+  const isRetiredLegacy = isRetiredLegacyPlanCode(planCode);
+  // Old Pro's capability set became new Standard's; old Pro+'s became new Pro's
+  // (docs/caprilinks-phase0-reconciliation-2026-07.md §2). "enterprise" is
+  // deliberately excluded from both — no approved DB entitlement convention yet.
+  const includesPro = !isRetiredLegacy && (setupPackage === "standard" || setupPackage === "pro");
+  const includesProPlus = !isRetiredLegacy && setupPackage === "pro";
+  const primaryGoalOptions = !includesPro
     ? PRIMARY_GOAL_OPTIONS.filter((option) => !["Answer common customer questions", "Capture appointment requests for team follow-up"].includes(option))
     : PRIMARY_GOAL_OPTIONS;
 
@@ -489,7 +503,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
           <HF name="crm_rules" value={revision.crmRules.join("\n")} />
         </>
       )}
-      {setupPackage === "pro" && (
+      {includesPro && !includesProPlus && (
         <>
           <HF name="workflow_rules" value={revision.workflowRules.join("\n")} />
           <HF name="scheduling_rules" value={revision.schedulingRules.join("\n")} />
@@ -506,7 +520,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
         </>
       )}
 
-      <SetupBriefIntro setupPackage={setupPackage} />
+      <SetupBriefIntro planCode={planCode} includesPro={includesPro} includesProPlus={includesProPlus} />
       <ActionBar />
 
       {/* ─── A: Business Basics ───────────────────────────────────────── */}
@@ -584,7 +598,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
                 value={primaryGoalNotes}
                 onChange={e => setPrimaryGoalNotes(e.target.value)}
                 placeholder={primaryGoalCategory === "Mixed / custom"
-                  ? (setupPackage === "standard"
+                  ? (!includesPro
                     ? "e.g., Capture callback details after missed calls and alert our team when a request is urgent."
                     : "e.g., Handle approved questions, capture service needs, and route urgent callers to our team.")
                   : "e.g., Specifically for missed calls outside business hours. Alert our team right away for urgent requests."}
@@ -599,10 +613,10 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-sm font-semibold">
-              {setupPackage === "standard" ? "Opening tone notes (optional)" : <>How should callers be greeted? <RequiredMark /></>}
+              {!includesPro ? "Opening tone notes (optional)" : <>How should callers be greeted? <RequiredMark /></>}
             </CardTitle>
             <CardDescription>
-              {setupPackage === "standard"
+              {!includesPro
                 ? "Standard uses a safety-normalized missed-call opening. Add brand-tone notes here for review; this text is not used verbatim at runtime."
                 : "This reviewed greeting sets the opening tone for the live AI Receptionist."}
             </CardDescription>
@@ -611,12 +625,12 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
             <textarea
               name="greeting"
               defaultValue={revision.greeting}
-              placeholder={setupPackage === "standard"
+              placeholder={!includesPro
                 ? "e.g., Thanks for calling Sunrise Plumbing. I can take a few details so the team can call you back."
                 : "e.g., Thanks for calling Sunrise Plumbing. I can help with approved questions and your service request."}
               rows={2}
               className={TEXTAREA}
-              required={setupPackage !== "standard"}
+              required={includesPro}
             />
           </CardContent>
         </Card>
@@ -816,7 +830,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
       ) : (
         <LockedPackageSection
           title="Approved Questions & Policies"
-          badge="Pro and Pro+"
+          badge="Standard and Pro"
           description="Standard is limited to callback essentials after a missed call. It does not answer detailed questions, quote, diagnose, or schedule; any existing reference content is preserved for review or a future package change."
         />
       )}
@@ -949,7 +963,7 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
             <div>
               <div className="flex flex-wrap items-baseline gap-2">
                 <h2 className="font-serif text-xl font-semibold text-[#100f0d]">{includesProPlus ? "Advanced Operations" : "Qualification & Handoff"}</h2>
-                <Badge variant="outline" className="border-[#b58d45]/30 bg-[#f8f2e8] text-xs font-medium text-[#9b7435]">{includesProPlus ? "Pro+" : "Pro"}</Badge>
+                <Badge variant="outline" className="border-[#b58d45]/30 bg-[#f8f2e8] text-xs font-medium text-[#9b7435]">{includesProPlus ? "Pro" : "Standard"}</Badge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-[#6b6257]">
                 {includesProPlus
@@ -1039,15 +1053,15 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
       ) : (
         <LockedPackageSection
           title="Qualification & Handoff"
-          badge="Pro and Pro+"
-          description="Standard collects callback essentials and basic urgency only. Deeper qualification and handoff preferences begin with Pro; scheduling, CRM, and workflow support remain Pro+ scope."
+          badge="Standard and Pro"
+          description="Standard collects callback essentials and basic urgency only. Deeper qualification and handoff preferences begin with Standard; scheduling, CRM, and workflow support are part of Pro."
         />
       )}
       {includesPro && !includesProPlus && (
         <LockedPackageSection
           title="Advanced Operations"
-          badge="Pro+"
-          description="CRM-style tracking rules, business-resource review, and advanced workflow setup are only collected for Pro+ customers."
+          badge="Pro"
+          description="CRM-style tracking rules, business-resource review, and advanced workflow setup are only collected for Pro customers."
         />
       )}
 
@@ -1084,9 +1098,17 @@ export function ProfileEditor({ revision, planCode }: { revision: ProfileRevisio
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function SetupBriefIntro({ setupPackage }: { setupPackage: SetupPackage }) {
-  const packageLabel = setupPackageLabel(setupPackage);
-  const sections = setupBriefSections(setupPackage);
+function SetupBriefIntro({
+  planCode,
+  includesPro,
+  includesProPlus
+}: {
+  planCode?: string | null;
+  includesPro: boolean;
+  includesProPlus: boolean;
+}) {
+  const packageLabel = packageNameFromPlanCode(planCode, "Standard");
+  const sections = setupBriefSections(includesPro, includesProPlus);
   return (
     <div className="relative overflow-hidden rounded-xl border border-[#c7a15d]/25 bg-[#050505] text-[#f4efe7] shadow-[0_26px_90px_rgba(16,15,13,0.2)]">
       <div className="pointer-events-none absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(216,180,111,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(216,180,111,0.09)_1px,transparent_1px)] [background-size:28px_28px]" aria-hidden />

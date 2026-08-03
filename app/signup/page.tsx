@@ -1,5 +1,7 @@
 import { AuthCard } from "@/components/auth-card";
 import { ComingSoon } from "@/components/coming-soon";
+import { PlanSelectionGuard } from "@/components/plan-selection-guard";
+import { TrackPageView } from "@/components/track-page-view";
 import { safeAuthNextPath } from "@/lib/auth/safe-next-path";
 import { redirect } from "next/navigation";
 
@@ -23,15 +25,20 @@ export default async function SignupPage({
   }
 
   const { next, plan } = await searchParams;
-  if (plan === "pro_plus") redirect("/contact?interest=pro_plus");
+  // "pro_plus" kept for old-link compatibility; "enterprise" is the current contact-gated slug.
+  if (plan === "pro_plus" || plan === "enterprise") redirect("/contact?interest=enterprise");
   const normalizedPlan = plan && ["standard", "pro"].includes(plan) ? plan : "standard";
   const fallbackNext = `/onboarding?plan=${normalizedPlan}`;
   return (
-    <AuthCard
-      title="Create your setup account"
-      description="Create your account so we can save your setup and prepare your activation."
-      mode="signup"
-      next={safeAuthNextPath(next) ?? fallbackNext}
-    />
+    <>
+      <PlanSelectionGuard requestedPlan={plan} />
+      <TrackPageView eventName="signup_started" planSlug={normalizedPlan} />
+      <AuthCard
+        title="Create your CapriLinks account"
+        description="Enter the account owner and business details, then select the first location you want to activate."
+        mode="signup"
+        next={safeAuthNextPath(next) ?? fallbackNext}
+      />
+    </>
   );
 }

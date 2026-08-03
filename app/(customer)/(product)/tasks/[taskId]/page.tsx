@@ -24,7 +24,7 @@ export default async function TaskDetailPage({
   searchParams: Promise<{ success?: string }>;
 }) {
   const { current } = await getCurrentWorkspace();
-  if (planSlugFromCode(current.planCode) !== "pro_plus") redirect("/forbidden");
+  if (planSlugFromCode(current.planCode) !== "pro") redirect("/forbidden");
 
   const { taskId } = await params;
   const { success } = await searchParams;

@@ -7,17 +7,17 @@ const STEPS = [
   {
     key: "profile",
     href: "/business-ai-profile",
-    title: "Teach Your AI",
-    command: "Train signal",
-    detail: "Build and review the Business AI Profile: knowledge, tone, services, coverage, and rules.",
+    title: "Complete Setup Brief",
+    command: "Stage 4",
+    detail: "Build and review the Business AI Profile: hours, services, approved answers, people, knowledge, and rules.",
     icon: BrainCircuit
   },
   {
     key: "activation",
     href: "/activation",
-    title: "Managed Activation",
-    command: "Launch system",
-    detail: "Phone environment, routing, voice evidence, capability status, and go-live.",
+    title: "Review, Test & Approve",
+    command: "Stages 5-7",
+    detail: "Review Worker behavior, verify routing and evidence, approve activation, and track go-live.",
     icon: PhoneForwarded
   }
 ] as const;
@@ -44,7 +44,7 @@ export function StandardJourneyNav({ active }: { active: "profile" | "activation
             </div>
           </div>
           <p className="mt-4 max-w-md text-sm leading-6 text-[#9f968a]">
-            Teach the approved business context, then connect and verify the phone experience for this location.
+            Complete the approved business context, then review, test, and authorize the exact configuration for this location.
           </p>
         </div>
 

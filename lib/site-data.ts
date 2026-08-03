@@ -1,30 +1,35 @@
+import { getWorkerDefinitionsForPackage } from "@/lib/workers/registry";
+
+// Solution slugs and copy predate the 2026-07-27 package reconciliation and describe
+// capability areas, not entitlements. The tier labels below identify the relevant public
+// roster while each entry states whether the underlying behavior is verified or planned.
 export const solutionItems = [
   {
     slug: "communication-hub",
-    title: "Missed Call & Message Handling",
-    description: "Capture missed calls and supported messages so customer requests stay visible when your team is busy.",
-    helps: "Busy teams that need every customer request organized, routed, and easy to follow up on.",
-    capabilities: ["Missed-call intake", "Message organization", "Request capture", "Team notifications"],
-    profileConnection: "Uses your approved business hours, service details, contact preferences, and handoff rules.",
-    tiers: ["Standard", "Pro", "Pro+"]
+    title: "Phone Intake Records",
+    description: "Capture a verified inbound phone conversation, transcript, summary, and structured intake record for human review.",
+    helps: "Busy teams that need approved caller context preserved without claiming an unconnected next action.",
+    capabilities: ["Verified inbound phone intake", "Transcript and summary storage", "Structured call-intake record", "Human review boundary"],
+    profileConnection: "Uses the active, approved business profile and verified phone path.",
+    tiers: ["Standard", "Pro"]
   },
   {
     slug: "ai-front-desk",
-    title: "After-Hours & Lead Requests",
-    description: "Give new customers a faster first response when your team is in the field, off hours, or unavailable.",
-    helps: "Businesses that miss revenue when the phone is busy, after-hours, or the team is short-staffed.",
-    capabilities: ["Live approved intake", "Lead capture", "Urgency capture", "Human handoff support"],
-    profileConnection: "Uses reviewed business details so answers and routing stay consistent before activation.",
-    tiers: ["Pro", "Pro+"]
+    title: "Approved Live Phone Answers",
+    description: "Give callers a prompt response on a verified inbound phone path using active, approved business information.",
+    helps: "Businesses that need supported questions and intake handled without booking, transfer, or service promises.",
+    capabilities: ["Approved question handling", "Service and location intake", "Urgency and qualification detail capture", "Escalation to human review"],
+    profileConnection: "Uses reviewed business details so answers and intake stay consistent before activation.",
+    tiers: ["Standard", "Pro"]
   },
   {
     slug: "ai-business-operations",
-    title: "Follow-Up & Team Handoffs",
-    description: "Scope approved follow-up, reminders, tasks, updates, and handoffs after a customer conversation.",
-    helps: "Teams that need cleaner follow-up without adding another complicated workflow tool.",
-    capabilities: ["Approved reminders", "Lead next steps", "Coordinated tasks", "Scoped updates"],
-    profileConnection: "Uses setup rules to decide what should become a task, notification, or review item.",
-    tiers: ["Pro+"]
+    title: "Defined Pro Worker Roles",
+    description: "See who will own follow-up, digital administration, and service coordination without presenting planned Workers as active.",
+    helps: "Teams evaluating the complete five-role virtual front-office model with transparent implementation status.",
+    capabilities: ["Follow-Up ownership — planned", "Office Manager ownership — planned", "Dispatcher ownership — planned", "No production action claim"],
+    profileConnection: "Future activation would require reviewed rules, a supported runtime, tests, and approval for each role.",
+    tiers: ["Pro"]
   }
 ];
 
@@ -45,19 +50,19 @@ export const industryItems = [
     slug: "plumbing",
     title: "Plumbing",
     description: "Handle urgent calls and new service requests without missing a lead while the team is already on a job.",
-    useCases: ["Urgent call capture", "Callback requests", "Lead follow-up", "Team notifications"]
+    useCases: ["Urgent call capture", "Callback details", "Service details", "Human review"]
   },
   {
     slug: "roofing",
     title: "Roofing",
     description: "Capture storm damage calls, estimate requests, and insurance-related intake for human follow-up.",
-    useCases: ["Storm damage intake", "Estimate follow-up", "Insurance-related intake", "Lead routing"]
+    useCases: ["Storm damage intake", "Estimate requests", "Insurance-related intake", "Human review"]
   },
   {
     slug: "electrical",
     title: "Electrical",
     description: "Respond to service calls, permit questions, and upgrade requests without adding office overhead.",
-    useCases: ["Service request intake", "After-hours urgency capture", "Job follow-up", "Team alerts"]
+    useCases: ["Service request intake", "After-hours urgency capture", "Approved questions", "Human review"]
   },
   {
     slug: "cleaning-services",
@@ -69,31 +74,31 @@ export const industryItems = [
     slug: "landscaping",
     title: "Landscaping",
     description: "Capture seasonal service requests, estimates, and maintenance inquiries when the crew is in the field.",
-    useCases: ["Estimate requests", "Service inquiries", "After-hours lead capture", "Team handoff"]
+    useCases: ["Estimate requests", "Service inquiries", "After-hours intake records", "Human review"]
   },
   {
     slug: "pest-control",
     title: "Pest Control",
     description: "Handle new service calls and recurring customer questions without letting urgent requests wait.",
-    useCases: ["Service call intake", "Urgent request routing", "Customer follow-up context", "Appointment-request capture"]
+    useCases: ["Service call intake", "Urgency capture", "Service-detail capture", "Appointment-request capture"]
   },
   {
     slug: "property-services",
     title: "Property Services",
-    description: "Handle maintenance requests, tenant inquiries, and property-related service calls from one organized system.",
-    useCases: ["Maintenance intake", "Tenant communications", "Vendor coordination", "Urgent escalations"]
+    description: "Capture maintenance requests, supported tenant questions, and property-related service-call details for human review.",
+    useCases: ["Maintenance intake", "Supported tenant questions", "Property details", "Urgency capture"]
   },
   {
     slug: "home-services",
     title: "Home Services",
-    description: "Capture new jobs, qualify requests, collect details, and keep technicians moving.",
-    useCases: ["Quote requests", "Urgent intake", "Service details", "Approved reminders"]
+    description: "Capture new service requests, approved qualification details, and the context a person needs for the next step.",
+    useCases: ["Quote requests", "Urgent intake", "Service details", "Saved call context"]
   },
   {
     slug: "mobile-service-teams",
     title: "Mobile Service Teams",
-    description: "Capture after-hours requests and keep field teams informed when the office is not always reachable.",
-    useCases: ["Field team alerts", "Request summaries", "Lead routing", "After-hours intake"]
+    description: "Capture after-hours requests and preserve the details for a field team to review when the office is not always reachable.",
+    useCases: ["Request summaries", "Service details", "Urgency capture", "After-hours intake"]
   }
 ];
 
@@ -101,7 +106,7 @@ export const resourceItems = [
   {
     slug: "business-ai-profile-guide",
     title: "Setup Readiness Guide",
-    description: "What to prepare before customer requests, team alerts, and follow-up rules are activated."
+    description: "What to prepare before the verified inbound phone experience is reviewed and activated."
   },
   {
     slug: "managed-activation-guide",
@@ -116,20 +121,27 @@ export const resourceItems = [
   {
     slug: "ai-front-desk-guide",
     title: "Lead Response Guide",
-    description: "How approved live intake, qualification, routing, and human handoff support a busy team."
+    description: "How approved live intake and qualification details are captured for human review."
   },
   {
     slug: "ai-business-operations-guide",
     title: "Follow-Up Organization Guide",
-    description: "How a scoped Pro+ process can define approved tasks, lead updates, and reminders."
+    description: "How Pro defines planned follow-up, administration, and dispatch ownership without presenting those Workers as active."
   }
 ];
 
-export type PlanSlug = "standard" | "pro" | "pro_plus";
+/**
+ * "pro_plus" is retained only because lib/workers/registry.ts still carries legacy
+ * pro_plus.* Worker entries (real database/route coupling — see that file's header).
+ * It is not part of the public catalog below. Canonical public packages, locked
+ * 2026-07-27, are standard / pro / enterprise — see
+ * docs/caprilinks-phase0-reconciliation-2026-07.md §2.
+ */
+export type PlanSlug = "standard" | "pro" | "pro_plus" | "enterprise";
 
 export type ProductPlan = {
   slug: PlanSlug;
-  name: "Standard" | "Pro" | "Pro+";
+  name: "Standard" | "Pro" | "Enterprise";
   setup: string;
   monthly: string;
   monthlyPrefix?: string;
@@ -139,107 +151,115 @@ export type ProductPlan = {
   helpsWith: string;
   outcome: string;
   features: string[];
-  callerRole: "Call Intake Specialist" | "AI Receptionist";
+  callerRole: "AI Receptionist";
   workerRoles: string[];
+  workers: ReturnType<typeof getWorkerDefinitionsForPackage>;
   selfServe: boolean;
   recommendationTag: string;
   recommendationWhy: string;
 };
 
-/** Public presentation data only. Runtime access remains database-entitlement driven. */
+/**
+ * Public presentation data only. Runtime access remains database-entitlement driven.
+ *
+ * Package structure locked 2026-07-27 (docs/caprilinks-phase0-reconciliation-2026-07.md §2),
+ * superseding the Standard($399)/Pro($599)/Pro+($1,499) model. All prices, setup fees, and
+ * Public usage and overage values remain order-level terms until product and legal publish
+ * a final commercial allowance; see lib/customer-journey.ts.
+ */
 export const pricingPlans: ProductPlan[] = [
   {
     slug: "standard",
     name: "Standard",
-    setup: "$0 setup",
-    monthly: "$399/mo",
-    description: "For businesses that need a dependable response after the team misses a call.",
+    setup: "$299 setup",
+    monthly: "$599/mo",
+    description: "Your virtual front desk and customer care team, with two clearly defined Workers and honest availability for each.",
     publicFraming:
-      "Answers after the team misses the call, collects callback essentials, and creates an organized lead.",
+      "Standard includes the AI Receptionist for first contact and intake and the AI Customer Care Representative for questions and routine resolution. The Receptionist is available during managed activation; Customer Care is planned and not yet available.",
     bestFor:
-      "Service businesses that need missed calls turned into clear callback requests without adding a full live receptionist.",
+      "Businesses that need a managed, approved inbound phone experience and want the Standard two-Worker front-office structure made explicit.",
     helpsWith:
-      "Missed-call intake, callback details, basic urgency, organized lead context, and team notification.",
+      "Verified live phone answering, approved question handling, intake detail capture, and saved call records through the AI Receptionist.",
     outcome:
-      "A caller knows the request was captured, and the team receives the essentials needed to call back.",
+      "New callers can receive an approved live response and leave structured intake context; actions outside the call remain with your team.",
     features: [
-      "Missed-call voice intake",
-      "Name, callback number, and reason for calling",
-      "Service, location, and basic urgency capture",
-      "Organized lead and conversation history",
-      "Team notification and managed activation"
+      "2 included Workers",
+      "AI Receptionist — available during managed activation",
+      "AI Customer Care Representative — planned, not yet available",
+      "Verified inbound phone answering and call-intake records",
+      "No connected booking, transfer, lead-creation, or staff-notification tools"
     ],
-    callerRole: "Call Intake Specialist",
+    callerRole: "AI Receptionist",
     workerRoles: getWorkerDefinitionsForPackage("standard").map((worker) => worker.publicTitle),
+    workers: getWorkerDefinitionsForPackage("standard"),
     selfServe: true,
-    recommendationTag: "Focused missed-call coverage",
+    recommendationTag: "Managed phone intake",
     recommendationWhy:
-      "Choose Standard when your team will handle the callback and needs CapriLinks to capture the essentials after an unanswered call."
+      "Choose Standard for the two-role front-office model and the managed, verified AI Receptionist phone path; Customer Care remains planned."
   },
   {
     slug: "pro",
     name: "Pro",
-    setup: "$299 setup",
-    monthly: "$599/mo",
-    description: "For teams that want an AI Receptionist to answer live and move each caller toward the right next step.",
+    setup: "$799 setup",
+    monthly: "$1,499/mo",
+    description: "An expanded virtual front office with all five Workers across intake, care, follow-up, administration, and service coordination.",
     publicFraming:
-      "Answers live as the AI Receptionist, handles approved questions and service intake, qualifies the opportunity, and routes the caller toward the right next step.",
+      "Pro includes both Standard Workers and adds the AI Follow-Up Representative, AI Office Manager, and AI Dispatcher. The three Pro additions are planned and do not have production runtimes today.",
     bestFor:
-      "Busier service teams that need approved answers, deeper intake, qualification, and a clear human handoff.",
+      "Businesses choosing the five-role operating model with clear ownership boundaries and accepting that the added Pro Workers are not yet operational.",
     helpsWith:
-      "Live answering, approved business questions, service intake, urgency and fit, routing, and handoff.",
+      "Everything currently verified in Standard, plus a defined future roster for pending conversations, digital administration, and service-work coordination.",
     outcome:
-      "More callers receive an immediate, business-approved response and a clear path to the right person.",
+      "Your package names who will own each front-office responsibility without presenting planned follow-up, office, or dispatch work as active automation.",
     features: [
       "Everything in Standard",
-      "Live AI Receptionist",
-      "Approved question and service intake handling",
-      "Deeper qualification, urgency, and fit",
-      "Routing and human handoff support"
+      "5 included Workers total",
+      "AI Follow-Up Representative — planned, not yet available",
+      "AI Office Manager — planned, not yet available",
+      "AI Dispatcher — planned, not yet available"
     ],
     callerRole: "AI Receptionist",
     workerRoles: getWorkerDefinitionsForPackage("pro").map((worker) => worker.publicTitle),
+    workers: getWorkerDefinitionsForPackage("pro"),
     selfServe: true,
-    recommendationTag: "Live conversation handling",
+    recommendationTag: "Five-role ownership model",
     recommendationWhy:
-      "Choose Pro when callers need approved answers and qualification before your team takes over."
+      "Choose Pro for the complete five-role ownership model, with the understanding that only the AI Receptionist has a verified production path today."
   },
   {
-    slug: "pro_plus",
-    name: "Pro+",
-    setup: "$799 setup",
-    monthly: "$1,499/mo",
-    monthlyPrefix: "From",
-    description: "For teams that need approved follow-through after the conversation, scoped around their operating process.",
+    slug: "enterprise",
+    name: "Enterprise",
+    setup: "Custom",
+    monthly: "Contact Sales",
+    description: "A contact-only custom commercial path with contract-defined Worker scope, pricing, and availability.",
     publicFraming:
-      "Continues approved work after the conversation with follow-up, reminders, scheduling support, CRM support, updates, tasks, and coordinated handoffs.",
+      "Enterprise does not publish a fixed Worker roster or feature entitlement. Any responsibilities, integrations, commercial terms, and availability are defined in the confirmed engagement.",
     bestFor:
-      "Growing or multi-location teams with repeatable follow-up, scheduling, CRM, and handoff requirements.",
+      "Organizations whose requirements cannot be represented safely by the published Standard or Pro packages and need a scoped conversation.",
     helpsWith:
-      "Approved follow-up, reminders, scheduling support, CRM support, task coordination, and repeatable handoffs.",
+      "Clarifying a custom operating requirement before any Worker responsibility or integration is promised.",
     outcome:
-      "Customer conversations can continue into an agreed operating workflow while people retain approval over commitments.",
+      "The customer receives a written, reviewed scope instead of relying on an unapproved public entitlement list.",
     features: [
-      "Everything in Pro",
-      "Approved follow-up and reminders",
-      "Scheduling and CRM support",
-      "Updates, tasks, and coordinated handoffs",
-      "Scoped workflows and custom-integration review"
+      "Contract-defined Worker assignments",
+      "Contract-defined availability and responsibilities",
+      "Contract-defined integrations and commercial terms",
+      "Contact-only path — no self-serve checkout",
+      "No fixed public feature commitment"
     ],
     callerRole: "AI Receptionist",
-    workerRoles: getWorkerDefinitionsForPackage("pro_plus").map((worker) => worker.publicTitle),
-    // Pro+ involves multi-location/custom routing scoping, so it's contact-gated
-    // before payment — not self-serve checkout. This does not change how it's
-    // reviewed after payment: the same managed review/activation pipeline
-    // applies to every tier (see docs/customer-activation-checklist.md).
+    workerRoles: getWorkerDefinitionsForPackage("enterprise").map((worker) => worker.publicTitle),
+    workers: getWorkerDefinitionsForPackage("enterprise"),
+    // Enterprise is a scoped commercial engagement, not self-serve checkout — a
+    // multi-location or corporate customer is never required to land here; Standard
+    // and Pro remain available per location. See reconciliation doc §2.
     selfServe: false,
-    recommendationTag: "Scoped operational follow-through",
+    recommendationTag: "Contract-defined scope",
     recommendationWhy:
-      "Choose Pro+ when approved work must continue after the call and the exact workflow should be scoped with CapriLinks first."
+      "Choose Enterprise when the organization needs a written custom scope; no Worker, integration, or availability is included until that scope is confirmed."
   }
 ];
 
-export function getPricingPlan(slug: PlanSlug) {
-  return pricingPlans.find((plan) => plan.slug === slug)!;
+export function getPricingPlan(slug: PlanSlug): ProductPlan | undefined {
+  return pricingPlans.find((plan) => plan.slug === slug);
 }
-import { getWorkerDefinitionsForPackage } from "@/lib/workers/registry";

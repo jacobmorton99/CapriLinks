@@ -13,7 +13,7 @@ const sections = [
   },
   {
     title: "Description of Service",
-    body: "CapriLinks is a managed B2B SaaS platform that provides AI-assisted customer communication, lead capture, team alerts, and business profile management for service businesses. The service includes a managed setup process conducted by our team before activation. Service levels and features vary by subscription package (Standard, Pro, Pro+)."
+    body: "CapriLinks is a managed B2B SaaS platform that provides AI-assisted customer communication, lead capture, team alerts, and business profile management for businesses that serve customers. The service includes a managed setup process conducted by our team before activation. Service levels and features vary by subscription package (Standard, Pro, Enterprise)."
   },
   {
     title: "Subscriptions and Payment",
@@ -66,7 +66,7 @@ export default function TermsPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
 
           {/* Draft notice */}
@@ -82,8 +82,8 @@ export default function TermsPage() {
           <div className="space-y-10">
             {sections.map((section) => (
               <div key={section.title} className="border-t border-[#d7cbbb] pt-8 first:border-0 first:pt-0">
-                <h2 className="font-serif text-2xl font-semibold text-[#100f0d]">{section.title}</h2>
-                <p className="mt-4 text-sm leading-7 text-[#5d554b]">{section.body}</p>
+                <h2 className="font-serif text-2xl font-semibold text-[#f4efe7]">{section.title}</h2>
+                <p className="mt-4 text-sm leading-7 text-[#a29f98]">{section.body}</p>
               </div>
             ))}
           </div>

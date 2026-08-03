@@ -83,7 +83,7 @@ test("admin activation readiness uses the bound subscription and excludes legacy
   const fn = extractFunction(src, "getAdminActivations");
 
   assert.match(fn, /target_subscription_id/);
-  assert.match(fn, /subscription\.id === a\.target_subscription_id/);
+  assert.match(fn, /subscription\.id === activation\.target_subscription_id/);
   assert.match(fn, /targetPlan\?\.package === "ai_business_operations"/);
   assert.match(fn, /targetSubscription\?\.scope === "organization"/);
   assert.match(fn, /grace_period_ends_at/);

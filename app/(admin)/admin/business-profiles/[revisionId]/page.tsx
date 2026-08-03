@@ -118,7 +118,10 @@ export default async function BusinessProfileReviewDetailPage({
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-medium text-amber-900">Activation checks incomplete</CardTitle>
                 <CardDescription className="text-amber-800">
-                  Final activation stays locked until the exact paid package, approved revision, configured phone destination, and fresh verification evidence all pass review.
+                  Final activation stays locked until the exact paid package,
+                  approved revision, configured phone destination, fresh
+                  verification evidence, required consent confirmations, and
+                  matching customer approval all pass review.
                 </CardDescription>
               </CardHeader>
             </Card>

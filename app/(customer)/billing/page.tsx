@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getBillingPlans, getOrgInvoices, getOrgSubscriptions } from "@/lib/billing";
 import { isStripeCheckoutCatalogConfigured } from "@/lib/billing/stripe-checkout";
+import { ORDER_USAGE_DISCLOSURES, PER_LOCATION_RULE } from "@/lib/customer-journey";
 import { formatPortalDate } from "@/lib/portal/format";
 import { packageNameFromPlanCode } from "@/lib/package-identity";
 import { getCurrentWorkspace } from "@/lib/workspace";
@@ -44,18 +45,21 @@ function subscriptionStatusIcon(status: string) {
 
 const PACKAGE_LABELS: Record<string, string> = {
   standard: "Standard",
-  pro: "Pro",
-  pro_plus: "Pro+"
+  pro: "Pro"
 };
 
 function normalizePackage(value: string | undefined) {
   return value && ["standard", "pro"].includes(value) ? value : null;
 }
 
+// Price-lineage mapping (docs/caprilinks-phase0-reconciliation-2026-07.md §2,
+// §9b item 3): new Standard is the repositioned ai_front_desk tier; new Pro is
+// the repositioned ai_business_operations tier. Used only to highlight which
+// plan card matches a `?plan=` query-param preselection from an upstream
+// package-selection page — not a real access-control boundary.
 const PACKAGE_TO_BILLING_PACKAGE: Record<string, string> = {
-  standard: "communication_hub",
-  pro: "ai_front_desk",
-  pro_plus: "ai_business_operations"
+  standard: "ai_front_desk",
+  pro: "ai_business_operations"
 };
 
 function planMatchesSelected(plan: { package: string; name: string }, selectedPackage: string | null) {
@@ -121,18 +125,20 @@ export default async function BillingPage({
           <Card className="overflow-hidden border-[#c7a15d]/30 bg-[#0b0a08] text-[#f4efe7]">
             <CardContent className="grid gap-5 p-6 lg:grid-cols-[1fr_0.75fr] lg:items-center">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Review complete</p>
-                <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start {selectedLabel} activation.</h2>
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Stage 3 of 7 · Account, Location &amp; Payment</p>
+                <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Confirm the {selectedLabel} order for this location.</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
-                  Your setup is ready to start. The payment path confirms the applicable recurring price, one-time setup fee, and timing before sending you to managed activation.
+                  Review the recurring price, activation fee, included usage,
+                  overage rules, and billing terms. Payment starts managed setup;
+                  it does not make a Worker live.
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
                 <p className="text-sm font-semibold text-white">After payment</p>
                 <div className="mt-3 space-y-2 text-sm text-[#b8afa2]">
-                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Confirm the original number and phone environment</p>
-                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Follow the reviewed routing and rollback path</p>
-                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Complete evidence review before activation</p>
+                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Complete the full Business Setup Brief</p>
+                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Review and test the configured Workers</p>
+                  <p className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#d8b46f]" aria-hidden />Approve the verified setup before go-live</p>
                 </div>
               </div>
             </CardContent>
@@ -246,7 +252,7 @@ export default async function BillingPage({
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Clock3 className="h-4 w-4 text-[#9b7435]" />
+                <Clock3 className="h-4 w-4 text-[#c7a15d]" />
                 <CardTitle className="text-base">Trial Active</CardTitle>
               </div>
               <CardDescription>
@@ -315,11 +321,12 @@ export default async function BillingPage({
                         <p className="mb-4 text-sm leading-6 text-muted-foreground">
                           A confirmed order starts managed activation. Phone routing, capability checks, and required evidence are reviewed separately before go-live.
                         </p>
+                        <OrderTermsSummary />
                         <form action={beginCheckoutAction}>
                           <input type="hidden" name="planId"     value={plan.id} />
                           <input type="hidden" name="locationId" value={current.locationId} />
-                          <Button type="submit" size="sm" className="w-full">
-                            Start {packageNameFromPlanCode(plan.planCode, "Package")} Activation
+                          <Button type="submit" size="sm" className="mt-4 w-full">
+                            Confirm Order &amp; Start Managed Setup
                           </Button>
                         </form>
                       </CardContent>
@@ -359,10 +366,11 @@ export default async function BillingPage({
                         <p className="mb-4 text-sm leading-6 text-muted-foreground">
                           A confirmed order starts managed activation. Scope, location coverage, and required evidence are reviewed separately before go-live.
                         </p>
+                        <OrderTermsSummary />
                         <form action={beginCheckoutAction}>
                           <input type="hidden" name="planId" value={plan.id} />
-                          <Button type="submit" size="sm" className="w-full">
-                            Start {packageNameFromPlanCode(plan.planCode, "Package")} Activation
+                          <Button type="submit" size="sm" className="mt-4 w-full">
+                            Confirm Order &amp; Start Managed Setup
                           </Button>
                         </form>
                       </CardContent>
@@ -423,5 +431,25 @@ export default async function BillingPage({
         )}
       </div>
     </>
+  );
+}
+
+function OrderTermsSummary() {
+  return (
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-600">
+      <div>
+        <p className="font-semibold text-slate-900">Included usage</p>
+        <p>{ORDER_USAGE_DISCLOSURES.includedUsage}</p>
+      </div>
+      <div>
+        <p className="font-semibold text-slate-900">Overage rules</p>
+        <p>{ORDER_USAGE_DISCLOSURES.overage}</p>
+      </div>
+      <div>
+        <p className="font-semibold text-slate-900">Billing and location terms</p>
+        <p>{ORDER_USAGE_DISCLOSURES.billing}</p>
+        <p className="mt-1">{PER_LOCATION_RULE}</p>
+      </div>
+    </div>
   );
 }

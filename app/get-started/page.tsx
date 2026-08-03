@@ -21,6 +21,14 @@ interface Question {
   options: QuestionOption[];
 }
 
+// Remapped 2026-07-27 (docs/caprilinks-phase0-reconciliation-2026-07.md §2): live
+// answering/qualification is now baseline Standard, not a Pro differentiator, so
+// former "pro" options now recommend "standard" and former "pro_plus" options now
+// recommend "pro". This means most questions below have two options that both
+// resolve to "standard" — functionally correct, but the copy needs a real rewrite
+// pass, not just this remap, and this quiz cannot currently recommend Enterprise
+// at all (no question probes multi-location/custom-integration needs). Flagged,
+// not fixed, in this pass.
 const QUESTIONS: Question[] = [
   {
     id: "primary_need",
@@ -32,14 +40,14 @@ const QUESTIONS: Question[] = [
         detail: "Collect the essentials after an unanswered call so your team can follow up."
       },
       {
-        value: "pro",
+        value: "standard",
         label: "Answer live and qualify callers",
         detail: "Handle approved questions and service intake before routing the caller to your team."
       },
       {
-        value: "pro_plus",
-        label: "Continue approved work after the conversation",
-        detail: "Scope follow-up, reminders, scheduling or CRM support, tasks, and coordinated handoffs."
+        value: "pro",
+        label: "Define ownership after the conversation",
+        detail: "Choose the five-role roster while the added Follow-Up, Office Manager, and Dispatcher Workers remain planned."
       }
     ]
   },
@@ -53,14 +61,14 @@ const QUESTIONS: Question[] = [
         detail: "Capture the caller's name, callback number, reason, service, location, and basic urgency."
       },
       {
-        value: "pro",
+        value: "standard",
         label: "A live, business-approved conversation",
         detail: "Answer approved questions, collect deeper intake, and assess urgency and fit."
       },
       {
-        value: "pro_plus",
-        label: "A live conversation tied to a scoped next-step process",
-        detail: "Use live handling as the start of an agreed follow-through and handoff workflow."
+        value: "pro",
+        label: "The verified call plus the five-role Pro roster",
+        detail: "The Receptionist handles the verified phone path; the added Pro Workers are planned, not active workflow automation."
       }
     ]
   },
@@ -70,18 +78,18 @@ const QUESTIONS: Question[] = [
     options: [
       {
         value: "standard",
-        label: "Notify my team so they can call back",
-        detail: "Give the team an organized lead with the essentials needed for follow-up."
+        label: "Save the intake so a person can respond",
+        detail: "Store the transcript, summary, and intake record for human review."
+      },
+      {
+        value: "standard",
+        label: "Keep the next action with my team",
+        detail: "The AI captures context; a person handles callbacks, booking, transfer, and commitments."
       },
       {
         value: "pro",
-        label: "Route the caller toward the right person",
-        detail: "Provide a clear human handoff after approved answers and qualification."
-      },
-      {
-        value: "pro_plus",
-        label: "Continue an approved operating process",
-        detail: "Scope reminders, follow-up, scheduling support, CRM support, updates, or tasks."
+        label: "Assign future ownership across five roles",
+        detail: "Pro defines follow-up, administration, and dispatch ownership, but those added runtimes are planned."
       }
     ]
   },
@@ -95,14 +103,14 @@ const QUESTIONS: Question[] = [
         detail: "A clear reason for calling plus service, location, and basic urgency is enough."
       },
       {
-        value: "pro",
+        value: "standard",
         label: "Deeper qualification and fit",
         detail: "The team needs approved service intake and more context before taking over."
       },
       {
-        value: "pro_plus",
-        label: "Context that supports a repeatable workflow",
-        detail: "The agreed process needs structured details for follow-up, updates, tasks, or handoffs."
+        value: "pro",
+        label: "Context for the complete Pro role model",
+        detail: "Use the verified intake while reviewing how planned roles would divide follow-up, administration, and dispatch."
       }
     ]
   },
@@ -116,14 +124,14 @@ const QUESTIONS: Question[] = [
         detail: "The AI captures and organizes the request; a person handles the next conversation."
       },
       {
-        value: "pro",
-        label: "The AI handles approved answers, then hands off",
-        detail: "People take over when the caller reaches the right next step or needs a commitment."
+        value: "standard",
+        label: "The AI handles approved answers, then saves the intake",
+        detail: "People review the record and take every external action or commitment."
       },
       {
-        value: "pro_plus",
-        label: "People approve commitments within an agreed workflow",
-        detail: "The scoped process can coordinate work while people retain approval over commitments."
+        value: "pro",
+        label: "People remain responsible while Pro roles are planned",
+        detail: "The package defines ownership without representing unbuilt Worker workflows as active."
       }
     ]
   },
@@ -137,14 +145,14 @@ const QUESTIONS: Question[] = [
         detail: "Our team can handle callbacks once the request is captured clearly."
       },
       {
-        value: "pro",
-        label: "We need live answers, qualification, and handoffs",
-        detail: "Callers benefit from an immediate approved response before our team takes over."
+        value: "standard",
+        label: "We need live answers and structured intake",
+        detail: "Callers receive an approved response and our team reviews the saved context."
       },
       {
-        value: "pro_plus",
-        label: "We have repeatable follow-through across a growing operation",
-        detail: "Our locations or teams share scheduling, CRM, follow-up, task, or handoff requirements."
+        value: "pro",
+        label: "We want the five-role Pro operating model",
+        detail: "We understand the added Follow-Up, Office Manager, and Dispatcher Workers are planned."
       }
     ]
   },
@@ -158,30 +166,30 @@ const QUESTIONS: Question[] = [
         detail: "We can confirm services, locations, contacts, and the essentials to collect."
       },
       {
-        value: "pro",
-        label: "Approved answers, intake, and handoff preferences",
-        detail: "We can define what the AI may say, collect, qualify, and route."
+        value: "standard",
+        label: "Approved answers and intake boundaries",
+        detail: "We can define what the AI may say and collect, plus what must stay with a person."
       },
       {
-        value: "pro_plus",
-        label: "A process we are ready to scope together",
-        detail: "We can review follow-through requirements, systems, approvals, and custom integrations."
+        value: "pro",
+        label: "A five-role responsibility model we are ready to review",
+        detail: "We can document future follow-up, administration, and dispatch boundaries without assuming those runtimes exist."
       }
     ]
   }
 ];
 
-const SCORE: Record<PlanSlug, number> = { standard: 1, pro: 2, pro_plus: 3 };
+const SCORE: Record<PlanSlug, number> = { standard: 1, pro: 2, pro_plus: 2, enterprise: 3 };
 
 function getRecommendation(answers: Record<string, PlanSlug>): PlanSlug {
   const values = Object.values(answers);
   if (!values.length) return "standard";
   // A required higher-tier behavior cannot be averaged away by simpler
   // answers elsewhere. Recommend the lowest package that covers the most
-  // advanced capability the customer explicitly selected.
+  // advanced capability the customer explicitly selected. Enterprise is not
+  // currently reachable through this question set — see the note above QUESTIONS.
   const requiredTier = Math.max(...values.map((value) => SCORE[value]));
-  if (requiredTier === SCORE.pro_plus) return "pro_plus";
-  if (requiredTier === SCORE.pro) return "pro";
+  if (requiredTier >= SCORE.pro) return "pro";
   return "standard";
 }
 
@@ -226,8 +234,9 @@ export default function GetStartedPage() {
                 Find the right package for your business.
               </h1>
               <p className="mt-4 text-base leading-7 text-[#b8afa2]">
-                Answer 7 quick questions and we&apos;ll recommend whether Standard, Pro, or Pro+
-                is the best starting point for your team.
+                Answer 7 quick questions and we&apos;ll recommend whether Standard or Pro
+                is the best starting point for your team. Multi-location or custom-integration needs are
+                scoped separately under Enterprise.
               </p>
             </>
           ) : (
@@ -246,7 +255,7 @@ export default function GetStartedPage() {
         </div>
       </div>
 
-      <div className="min-h-[60vh] bg-[#eee8dd] text-[#100f0d]">
+      <div className="min-h-[60vh] bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
           {step === "questions" && (
             <>
@@ -260,12 +269,12 @@ export default function GetStartedPage() {
                 aria-valuetext={`${answeredCount} of ${QUESTIONS.length} questions answered`}
               >
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#5d554b]">
+                  <span className="text-xs font-medium text-[#a29f98]">
                     {answeredCount} of {QUESTIONS.length} answered
                   </span>
-                  <span className="text-xs font-medium text-[#5d554b]">{progress}%</span>
+                  <span className="text-xs font-medium text-[#a29f98]">{progress}%</span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#d7cbbb]" aria-hidden>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#2a2925]" aria-hidden>
                   <div
                     className="h-1.5 rounded-full bg-[#c7a15d] transition-all duration-500 ease-out"
                     style={{ width: `${progress}%` }}
@@ -277,16 +286,16 @@ export default function GetStartedPage() {
                 {QUESTIONS.map((question, index) => (
                   <fieldset
                     key={question.id}
-                    className="overflow-hidden border border-[#d7cbbb] bg-[#f6f0e6]"
+                    className="overflow-hidden border border-[#2a2925] bg-[#0b0a08]"
                   >
                     <legend className="sr-only">{question.question}</legend>
-                    <div className="flex items-start gap-3 border-b border-[#d7cbbb] px-5 py-4">
+                    <div className="flex items-start gap-3 border-b border-[#2a2925] px-5 py-4">
                       <span
                         className={cn(
                           "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors",
                           answers[question.id]
                             ? "bg-[#c7a15d] text-[#080705]"
-                            : "bg-[#e4dcd1] text-[#7d7469]"
+                            : "bg-[#232323] text-[#7d7469]"
                         )}
                         aria-hidden
                       >
@@ -296,12 +305,12 @@ export default function GetStartedPage() {
                           index + 1
                         )}
                       </span>
-                      <p className="text-sm font-semibold leading-6 text-[#100f0d]" aria-hidden>
+                      <p className="text-sm font-semibold leading-6 text-[#f4efe7]" aria-hidden>
                         {question.question}
                       </p>
                     </div>
 
-                    <div className="divide-y divide-[#d7cbbb]">
+                    <div className="divide-y divide-[#2a2925]">
                       {question.options.map((option) => {
                         const selected = answers[question.id] === option.value;
                         const detailId = `${question.id}-${option.value}-detail`;
@@ -313,7 +322,7 @@ export default function GetStartedPage() {
                               "flex cursor-pointer items-start gap-3 px-5 py-3.5 text-left transition-colors",
                               selected
                                 ? "bg-[#100f0d] text-[#f4efe7]"
-                                : "bg-[#f6f0e6] text-[#100f0d] hover:bg-[#ede3d5]"
+                                : "bg-[#0b0a08] text-[#f4efe7] hover:bg-[#161616]"
                             )}
                           >
                             <input
@@ -360,7 +369,7 @@ export default function GetStartedPage() {
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Button>
                   {!allAnswered && (
-                    <p className="text-sm text-[#5d554b]" aria-live="polite">
+                    <p className="text-sm text-[#a29f98]" aria-live="polite">
                       {QUESTIONS.length - answeredCount} question
                       {QUESTIONS.length - answeredCount === 1 ? "" : "s"} remaining
                     </p>
@@ -376,7 +385,7 @@ export default function GetStartedPage() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="text-sm text-[#7d7469] underline-offset-4 hover:text-[#5d554b] hover:underline"
+                className="text-sm text-[#7d7469] underline-offset-4 hover:text-[#a29f98] hover:underline"
               >
                 Retake the questionnaire
               </button>
@@ -390,10 +399,11 @@ export default function GetStartedPage() {
 
 function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
   const plan = getPricingPlan(recommendation);
+  if (!plan) return null;
   const tagColor =
     plan.slug === "pro"
       ? "border-[#c7a15d]/40 bg-[#c7a15d]/10 text-[#d8b46f]"
-      : plan.slug === "pro_plus"
+      : plan.slug === "enterprise"
         ? "border-[#e8c87a]/50 bg-[#e8c87a]/15 text-[#e8c87a]"
         : "border-[#b8afa2]/40 bg-[#b8afa2]/10 text-[#b8afa2]";
   const nextSteps = plan.selfServe
@@ -404,9 +414,9 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
         "Complete managed review and testing before activation"
       ]
     : [
-        "Talk through your operating process and approved follow-through needs",
-        "Review workflow scope, integrations, and pricing before anything is charged",
-        "Complete payment once the scope is confirmed",
+        "Review Enterprise and run the business-context experience",
+        "Talk through your operating footprint and centralized or custom needs",
+        "Review scope, integrations, and pricing before anything is charged",
         "Continue through the same managed review, testing, and activation pipeline"
       ];
 
@@ -434,13 +444,13 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
           <p className="mt-4 text-sm leading-6 text-[#cfc6b8]">{plan.recommendationWhy}</p>
         </div>
 
-        <div className="bg-[#f6f0e6] px-6 py-5">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">
+        <div className="bg-[#0b0a08] px-6 py-5">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">
             What&apos;s included
           </p>
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {plan.features.map((feature) => (
-              <li key={feature} className="flex items-start gap-2 text-sm text-[#2a241d]">
+              <li key={feature} className="flex items-start gap-2 text-sm text-[#cfc6b8]">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#c7a15d]" aria-hidden />
                 {feature}
               </li>
@@ -449,14 +459,12 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
         </div>
       </div>
 
-      <div className="border border-[#d7cbbb] bg-[#f6f0e6] px-5 py-4">
-        <p className="text-sm font-semibold text-[#100f0d]">
-          {plan.selfServe ? "What happens after you choose this package" : "What happens after you contact us"}
-        </p>
+      <div className="border border-[#2a2925] bg-[#0b0a08] px-5 py-4">
+        <p className="text-sm font-semibold text-[#f4efe7]">What happens after you choose this package</p>
         <div className="mt-3 space-y-2">
           {nextSteps.map((stepText, index) => (
-            <div key={stepText} className="flex items-start gap-2.5 text-sm text-[#5d554b]">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e4dcd1] text-xs font-semibold text-[#5d554b]">
+            <div key={stepText} className="flex items-start gap-2.5 text-sm text-[#a29f98]">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#232323] text-xs font-semibold text-[#a29f98]">
                 {index + 1}
               </span>
               {stepText}
@@ -467,17 +475,17 @@ function PackageResult({ recommendation }: { recommendation: PlanSlug }) {
 
       <div className="flex flex-wrap gap-3">
         <Button asChild className="bg-[#d8b46f] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">
-          <Link href={plan.selfServe ? `/setup?plan=${plan.slug}` : "/contact"}>
-            {plan.selfServe ? `Start ${plan.name} Setup` : "Talk to Us About Pro+"}
+          <Link href={`/setup?plan=${plan.slug}`}>
+            Review {plan.name}
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </Button>
         {plan.selfServe ? (
-          <Button asChild variant="outline" className="border-[#d7cbbb] bg-[#f6f0e6] text-[#100f0d] hover:bg-[#ede3d5]">
+          <Button asChild variant="outline" className="border-[#2a2925] bg-[#0b0a08] text-[#f4efe7] hover:bg-[#161616]">
             <Link href="/login">Sign in</Link>
           </Button>
         ) : null}
-        <Button asChild variant="outline" className="border-[#d7cbbb] bg-[#f6f0e6] text-[#100f0d] hover:bg-[#ede3d5]">
+        <Button asChild variant="outline" className="border-[#2a2925] bg-[#0b0a08] text-[#f4efe7] hover:bg-[#161616]">
           <Link href="/packages">Compare all packages</Link>
         </Button>
       </div>

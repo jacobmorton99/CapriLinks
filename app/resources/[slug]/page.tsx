@@ -36,25 +36,25 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.75fr_1.25fr] lg:px-8">
           <aside>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">Overview</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Overview</p>
             <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight">
               A short guide for serious setup decisions.
             </h2>
-            <p className="mt-5 text-sm leading-7 text-[#5d554b]">
+            <p className="mt-5 text-sm leading-7 text-[#a29f98]">
               This resource is a concise planning guide, not a technical manual. Use it to think through the customer work your business needs to capture, route, and follow up.
             </p>
           </aside>
-          <div className="space-y-px border border-[#2a2925] bg-[#2a2925]">
+          <div className="grid gap-4">
             {[
               ["What customer requests are easy to miss?", "Look at calls, texts, forms, and messages that arrive when the team is busy or after hours."],
               ["Who needs to be alerted?", "Define the people or roles responsible for sales, scheduling, urgent requests, and follow-up."],
               ["What should happen next?", "Decide what needs a reminder, assignment, status update, or manager review."],
               ["What should be tested before launch?", "Review customer paths, handoffs, urgent routing, and the language customers will experience."]
             ].map(([title, description]) => (
-              <article key={title} className="bg-[#0b0a08] p-6">
+              <article key={title} className="rounded-3xl border border-[#2a2925] bg-[#0b0a08] p-6">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-[#c7a15d]" aria-hidden />
                   <div>

@@ -49,11 +49,11 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="grid gap-px border border-[#2a2925] bg-[#2a2925] md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             {contactOptions.map(({ icon: Icon, title, body, action, href }) => (
-              <div key={title} className="bg-[#0b0a08] p-8">
+              <div key={title} className="rounded-[28px] border border-[#2a2925] bg-gradient-to-b from-[#100f0d] to-[#0b0a08] p-8">
                 <Icon className="h-7 w-7 text-[#c7a15d]" aria-hidden />
                 <h2 className="mt-5 text-lg font-semibold text-[#f4efe7]">{title}</h2>
                 <p className="mt-3 text-sm leading-6 text-[#b8afa2]">{body}</p>
@@ -81,14 +81,14 @@ export default function ContactPage() {
           <div className="flex flex-col justify-center gap-4 sm:flex-row sm:items-center">
             <Link
               href="/packages"
-              className="inline-flex h-14 items-center justify-center border border-[#d8b46c] bg-[#d8b46c] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#080705] transition hover:bg-[#efcf8a]"
+              className="inline-flex h-14 items-center justify-center rounded-full border border-[#d8b46c] bg-[#d8b46c] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#080705] transition hover:bg-[#efcf8a]"
             >
               Start Setup
               <ArrowRight className="ml-3 h-4 w-4" aria-hidden />
             </Link>
             <Link
               href="/pricing"
-              className="inline-flex h-14 items-center justify-center border border-[#5b503d] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#f7f1e7] transition hover:border-[#c7a15d]"
+              className="inline-flex h-14 items-center justify-center rounded-full border border-[#5b503d] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#f7f1e7] transition hover:border-[#c7a15d]"
             >
               Compare Packages
             </Link>

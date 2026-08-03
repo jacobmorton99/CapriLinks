@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import { planSlugFromCode } from "@/lib/package-identity";
+import { isRetiredLegacyPlanCode, planSlugFromCode } from "@/lib/package-identity";
 import { mapRevision } from "@/lib/profile";
 import { getCurrentWorkspace } from "@/lib/workspace";
 import {
@@ -130,8 +130,15 @@ export async function profileEditorAction(
   }
   const existingRevision = mapRevision(revision as unknown as Record<string, unknown>);
   const packageSlug = planSlugFromCode(current.planCode) ?? "standard";
-  const includesPro = packageSlug === "pro" || packageSlug === "pro_plus";
-  const includesProPlus = packageSlug === "pro_plus";
+  // Mirrors components/profile-editor.tsx's derivation exactly — this is the
+  // authoritative re-derivation deciding which submitted fields are trusted,
+  // so it must match the client's gating or a legitimate edit gets silently
+  // discarded (or a forged one accepted). See that file's comments for why
+  // old-Pro fields now unlock at "standard" and old-Pro+ fields at "pro", and
+  // why a retired-legacy plan code must not inherit the new elevated Standard.
+  const isRetiredLegacy = isRetiredLegacyPlanCode(current.planCode);
+  const includesPro = !isRetiredLegacy && (packageSlug === "standard" || packageSlug === "pro");
+  const includesProPlus = !isRetiredLegacy && packageSlug === "pro";
 
   const businessInformation = serializeBusinessIdentity({
     businessName: String(formData.get("business_name") ?? "").trim(),
