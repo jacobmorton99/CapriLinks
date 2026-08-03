@@ -30,21 +30,21 @@ export default function ResourcesPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-[0.7fr_1.3fr]">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">Guide Library</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Guide Library</p>
               <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight">
                 Practical, business-first reading.
               </h2>
-              <p className="mt-5 text-sm leading-7 text-[#5d554b]">
+              <p className="mt-5 text-sm leading-7 text-[#a29f98]">
                 These resources are intentionally focused. The goal is to help a serious business owner understand what gets set up, what changes operationally, and what to do next.
               </p>
             </div>
-            <div className="grid gap-px border border-[#2a2925] bg-[#2a2925] md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               {resourceItems.map((item) => (
-                <Link key={item.slug} href={`/resources/${item.slug}`} className="group bg-[#0b0a08] p-6 transition hover:bg-[#15130f]">
+                <Link key={item.slug} href={`/resources/${item.slug}`} className="group rounded-3xl border border-[#2a2925] bg-[#0b0a08] p-6 transition hover:-translate-y-1 hover:border-[#c7a15d]/45 hover:bg-[#15130f]">
                   <BookOpen className="h-6 w-6 text-[#c7a15d]" aria-hidden />
                   <h3 className="mt-5 text-lg font-semibold text-[#f4efe7]">{item.title}</h3>
                   <p className="mt-3 text-sm leading-6 text-[#b8afa2]">{item.description}</p>

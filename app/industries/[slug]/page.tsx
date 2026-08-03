@@ -34,7 +34,7 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
               </h1>
               <p className="mt-6 text-base leading-8 text-[#cfc6b8]">{industry.description}</p>
             </div>
-            <div className="border border-[#c7a15d]/18 bg-[#0b0a08] p-6">
+            <div className="rounded-[28px] border border-[#c7a15d]/18 bg-gradient-to-b from-[#12100c] to-[#0b0a08] p-6">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#d8b46f]">Common Requests</p>
               <div className="mt-5 space-y-3">
                 {industry.useCases.map((useCase) => (
@@ -49,21 +49,21 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7435]">How We Help</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">How We Help</p>
             <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight">
               The setup follows the way your customers ask for help.
             </h2>
           </div>
-          <div className="mt-10 grid gap-px border border-[#2a2925] bg-[#2a2925] md:grid-cols-3">
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
             {[
               ["Request intake", "Capture the information your team needs before a lead or service request gets cold."],
               ["Team routing", "Send alerts to the person or role responsible for the next step."],
               ["Follow-up visibility", "Keep customer work moving after the first response, estimate, appointment, or handoff."]
             ].map(([title, description]) => (
-              <article key={title} className="bg-[#0b0a08] p-6">
+              <article key={title} className="rounded-3xl border border-[#2a2925] bg-[#0b0a08] p-6">
                 <h3 className="text-lg font-semibold text-[#f4efe7]">{title}</h3>
                 <p className="mt-3 text-sm leading-6 text-[#b8afa2]">{description}</p>
               </article>
@@ -77,7 +77,7 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#c7a15d]">Package Fit</p>
             <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight text-[#f4efe7]">
-              Standard, Pro, or Pro+ depends on request volume and handoff complexity.
+              Standard, Pro, or Enterprise depends on request volume and operational complexity.
             </h2>
           </div>
           <Button asChild className="bg-[#d8b46f] px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#050505] hover:bg-[#c7a15d]">

@@ -13,7 +13,7 @@ export function AdminTablePage({
   rows: string[][];
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <div className="rounded-xl border border-[#c7a15d]/25 bg-[#0b0a08] p-6 text-[#f4efe7] shadow-2xl shadow-black/10">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>

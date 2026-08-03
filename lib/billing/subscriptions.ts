@@ -139,31 +139,29 @@ export async function reactivateSubscription(
 // Designed to be called by the billing cron once per day.
 export async function suspendExpiredGracePeriods(): Promise<GracePeriodSuspensionResult> {
   const result: GracePeriodSuspensionResult = { suspended: 0, errors: 0 };
-  try {
-    const supabase = createAdminClient();
-    const { data: candidates, error } = await supabase.rpc(
-      "get_grace_period_expired_subscriptions"
-    );
-    if (error || !candidates) return result;
+  const supabase = createAdminClient();
+  const { data: candidates, error } = await supabase.rpc(
+    "get_grace_period_expired_subscriptions"
+  );
+  if (error) throw new Error(error.message);
+  if (!candidates) throw new Error("Grace-period candidate lookup returned no result");
 
-    const rows = candidates as Array<{ subscription_id: string }>;
-    await Promise.allSettled(
-      rows.map(async (row) => {
-        const { error: suspendError } = await supabase.rpc("suspend_subscription", {
-          p_subscription_id: row.subscription_id
-        });
-        if (suspendError) {
-          result.errors += 1;
-        } else {
-          result.suspended += 1;
-          // Notify customer: access suspended due to unresolved payment
-          await createBillingNotifications(row.subscription_id, "suspended");
-          await createBillingEmails(row.subscription_id, "suspended");
-        }
-      })
-    );
-  } catch {
-    result.errors += 1;
+  const rows = candidates as Array<{ subscription_id: string }>;
+  const outcomes = await Promise.allSettled(
+    rows.map(async (row) => {
+      const { error: suspendError } = await supabase.rpc("suspend_subscription", {
+        p_subscription_id: row.subscription_id
+      });
+      if (suspendError) throw new Error(suspendError.message);
+      result.suspended += 1;
+      // Notify customer: access suspended due to unresolved payment
+      await createBillingNotifications(row.subscription_id, "suspended");
+      await createBillingEmails(row.subscription_id, "suspended");
+    })
+  );
+  result.errors = outcomes.filter((outcome) => outcome.status === "rejected").length;
+  if (result.errors > 0) {
+    throw new Error(`Failed to suspend ${result.errors} expired subscription(s)`);
   }
   return result;
 }

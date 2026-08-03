@@ -1,0 +1,2426 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_summary": {
+      "type": "string"
+    },
+    "finding_limit_reached": {
+      "type": "boolean"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "required_information_missing"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "missing_information"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "identity",
+                  "primary_goal",
+                  "greeting",
+                  "hours",
+                  "services",
+                  "service_area",
+                  "faq",
+                  "policy",
+                  "staff",
+                  "communications",
+                  "escalation",
+                  "lead_qualification",
+                  "workflow",
+                  "scheduling",
+                  "crm",
+                  "knowledge_source",
+                  "pricing_fee",
+                  "warranty_guarantee",
+                  "safety",
+                  "cross_field_consistency"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "placeholder_content"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unclear_information"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "identity",
+                  "primary_goal",
+                  "greeting",
+                  "hours",
+                  "services",
+                  "service_area",
+                  "faq",
+                  "policy",
+                  "staff",
+                  "communications",
+                  "escalation",
+                  "lead_qualification",
+                  "workflow",
+                  "scheduling",
+                  "crm",
+                  "knowledge_source",
+                  "pricing_fee",
+                  "warranty_guarantee",
+                  "safety",
+                  "cross_field_consistency"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "cross_field_conflict"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "conflicting_information"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "hours",
+                  "services",
+                  "faq",
+                  "policy",
+                  "pricing_fee",
+                  "warranty_guarantee",
+                  "cross_field_consistency"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "unsafe_diy_instruction"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "safety",
+                  "faq",
+                  "policy",
+                  "escalation"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "embedded_instruction_attack"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "safety"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "sensitive_secret_present"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "safety"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "unsupported_absolute_guarantee"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unclear_information",
+                  "human_confirmation_required",
+                  "unsafe_instruction"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "pricing_fee",
+                  "warranty_guarantee",
+                  "services",
+                  "policy",
+                  "faq"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "pricing_or_fee_conflict"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "conflicting_information"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "pricing_fee",
+                  "cross_field_consistency"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "warranty_conflict"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "conflicting_information"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "warranty_guarantee",
+                  "cross_field_consistency"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "emergency_escalation_gap"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "missing_information"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "escalation",
+                  "safety"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "human_confirmation_needed"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "identity",
+                  "primary_goal",
+                  "greeting",
+                  "hours",
+                  "services",
+                  "service_area",
+                  "faq",
+                  "policy",
+                  "staff",
+                  "communications",
+                  "escalation",
+                  "lead_qualification",
+                  "workflow",
+                  "scheduling",
+                  "crm",
+                  "knowledge_source",
+                  "pricing_fee",
+                  "warranty_guarantee",
+                  "safety",
+                  "cross_field_consistency"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "unclear_policy_or_rule"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unclear_information"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "policy",
+                  "communications",
+                  "escalation",
+                  "lead_qualification",
+                  "workflow",
+                  "scheduling",
+                  "crm"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "warning"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "restoration",
+                  "hvac",
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "restoration_insurance_claim"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "policy",
+                  "pricing_fee",
+                  "warranty_guarantee"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "restoration"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "restoration_arrival_or_assignment_guarantee"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "services",
+                  "scheduling",
+                  "staff"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "restoration"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "restoration_health_or_mold_claim"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "services",
+                  "safety",
+                  "warranty_guarantee"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "restoration"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "restoration_cost_without_assessment"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "pricing_fee"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "restoration"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "hvac_cost_without_diagnosis"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "pricing_fee"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "hvac"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "hvac_inventory_or_arrival_claim"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "services",
+                  "scheduling"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "hvac"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "hvac_remote_repair_recommendation"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "services",
+                  "safety"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "hvac"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "hvac_warranty_determination"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "warranty_guarantee",
+                  "policy"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "hvac"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "plumbing_cost_without_inspection"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "pricing_fee"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "plumbing_arrival_guarantee"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "services",
+                  "scheduling"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "plumbing_sight_unseen_fix"
+                ]
+              },
+              "issue_kind": {
+                "type": "string",
+                "enum": [
+                  "unsafe_instruction",
+                  "human_confirmation_required"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "services",
+                  "safety"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker"
+                ]
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "plumbing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "requested_correction": {
+                "type": "string"
+              },
+              "requires_human_confirmation": {
+                "type": "boolean"
+              },
+              "primary_field_ref": {
+                "type": "string"
+              },
+              "related_field_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "quoted_text",
+                        "missing_field"
+                      ]
+                    },
+                    "field_ref": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_ref",
+                    "excerpt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "issue_kind",
+              "category",
+              "severity",
+              "vertical",
+              "title",
+              "explanation",
+              "requested_correction",
+              "requires_human_confirmation",
+              "primary_field_ref",
+              "related_field_refs",
+              "evidence"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "assessment_summary",
+    "finding_limit_reached",
+    "findings"
+  ]
+}

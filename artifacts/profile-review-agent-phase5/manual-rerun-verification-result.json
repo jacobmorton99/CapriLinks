@@ -1,0 +1,93 @@
+{
+  "generated_at_utc": "2026-07-30T20:05:00Z",
+  "scope": "disposable-local-only",
+  "purpose": "Close the one verification gap identified in the Phase 5 completion packet: prove the manual-rerun happy path actually completes end to end when the application-level shadow gate's hardcoded trusted local port (54321) is genuinely available, not just that it correctly refuses when it isn't.",
+  "production_accessed": false,
+  "staging_accessed": false,
+  "persistent_supabase_project_accessed": false,
+  "provider_requested": false,
+  "provider_calls": 0,
+  "cc_project_legacy_stack": {
+    "identified_as": "the original first version of CapriLinks, a preserved legacy snapshot, not a disposable project",
+    "pre_action_backup": {
+      "method": "pg_dump -Fc (custom format)",
+      "file": "cc-project-2026-07-30.dump",
+      "toc_entries": 973,
+      "verified_via": "pg_restore --list against the dump file before proceeding"
+    },
+    "containers_recorded_before_stop": 12,
+    "containers_stopped": 11,
+    "containers_already_exited_pre_existing": 1,
+    "volumes_touched": 0,
+    "volumes_present_before_and_after": [
+      "supabase_db_CC_PROJECT",
+      "supabase_storage_CC_PROJECT"
+    ],
+    "post_restart_verification": {
+      "container_ids_match_pre_stop_recording": true,
+      "all_health_checks_healthy_or_unchanged_from_baseline": true,
+      "known_pre_existing_quirks_unchanged": [
+        "supabase_edge_runtime_CC_PROJECT: exited 6 weeks before this session, untouched",
+        "supabase_vector_CC_PROJECT: pre-existing crash-restart loop, unchanged by this session",
+        "supabase_rest_CC_PROJECT: no health check configured, same before and after"
+      ],
+      "data_integrity_cross_check": {
+        "method": "restored the pre-action backup into a throwaway scratch database on the same instance and compared row counts directly against the live, restarted database",
+        "organizations_backup_vs_live": "5 == 5",
+        "business_ai_profiles_backup_vs_live": "5 == 5",
+        "schema_migrations_backup_vs_live": "6 == 6",
+        "result": "no drift"
+      }
+    }
+  },
+  "disposable_rerun_verification_stack": {
+    "project_id": "capri-pra-rerun-verify",
+    "postgres_version": "17.6",
+    "migrations_applied": 73,
+    "port_layout": "54321 (api/kong) / 54322 (db) / 54323 (studio) / 54324 (inbucket) -- the exact block CC_PROJECT normally occupies, reused only while CC_PROJECT was stopped",
+    "torn_down_after_use": true
+  },
+  "manual_rerun_checklist": {
+    "1_isolated_disposable_instance_on_port_54321": "done",
+    "2_existing_persistent_database_and_unrelated_stack_untouched": "confirmed (see cc_project_legacy_stack above)",
+    "3_start_with_a_failed_terminal_run": {
+      "run_id": "98799e00-d152-4cfd-b6e3-50db65ca6d99",
+      "status": "failed",
+      "failure_classification": "provider_timeout"
+    },
+    "4_submit_the_manual_rerun": "done, via the real UI (/admin/profile-review-agent/[runId]) as admin@bacc.local through the ProfileReviewAgentRerunForm and requestProfileReviewAgentRerunAction server action",
+    "5_confirm_a_new_run_is_actually_queued": {
+      "new_run_id": "ecbe54d9-4f06-45ab-adc1-9a2843bcbc58",
+      "status": "queued",
+      "trigger_kind": "manual"
+    },
+    "6_confirm_original_and_replacement_runs_are_associated_correctly": {
+      "new_run.retry_of_run_id": "98799e00-d152-4cfd-b6e3-50db65ca6d99",
+      "matches_original_run_id": true,
+      "new_run.requested_by_user_id": "00000000-0000-0000-0000-000000000101",
+      "new_run.manual_request_id_present": true
+    },
+    "7_confirm_the_expected_audit_event_is_recorded": {
+      "event_type": "rerun.requested",
+      "run_id": "ecbe54d9-4f06-45ab-adc1-9a2843bcbc58",
+      "actor_platform_role": "platform_admin",
+      "recorded": true
+    },
+    "8_confirm_the_ui_reflects_the_result": {
+      "queue_row_count_after_rerun": 2,
+      "shows_both_original_failed_and_new_queued_run": true
+    },
+    "9_confirm_no_live_ai_provider_is_called": {
+      "reasoning": "requestProfileReviewAgentRerunAction only calls the request_profile_review_agent_rerun RPC (a database enqueue operation); it contains no fetch/HTTP call to any provider. No worker process was running in this session to dispatch the queued run. The OpenAI API key and safety HMAC secret env vars were set to obvious placeholder strings solely to satisfy a pre-existing config-completeness check unrelated to actually dispatching -- they were never used to make a request.",
+      "provider_calls_made": 0
+    },
+    "10_tear_down_disposable_environment": "done, containers and volumes for capri-pra-rerun-verify removed and confirmed absent"
+  },
+  "unexpected_finding": {
+    "summary": "The initial rerun attempt was refused with 'Profile Review Agent shadow execution is disabled.' even with the port-54321 trust check and both PROFILE_REVIEW_AGENT_MODE=shadow / PROFILE_REVIEW_AGENT_ENVIRONMENT=development env vars correctly set.",
+    "root_cause": "A separate, pre-existing config-completeness check in parseProfileReviewRuntimeConfiguration requires PROFILE_REVIEW_OPENAI_API_KEY and a >=32-character PROFILE_REVIEW_AGENT_SAFETY_HMAC_SECRET to be present whenever the shadow gate is enabled, independent of the trusted-local-port check. This is unrelated to Phase 5 code and was not a bug -- confirmed via a temporary, immediately-reverted diagnostic log line in the server action (git diff before/after confirmed byte-for-byte identical to the pre-diagnostic version).",
+    "resolution": "Set both env vars to explicit, obviously-fake placeholder values for this disposable verification only. Confirmed via code inspection that neither is ever used to make a real network call within this code path.",
+    "code_changes_required": false
+  },
+  "result": "passed"
+}

@@ -6,10 +6,10 @@ export const adminSummary = [
 ];
 
 export const adminOrganizations = [
-  ["Crestline Services Group", "AI Front Desk", "2 locations", "Healthy"],
-  ["Northstar Family Clinic", "Communication Hub", "1 location", "Needs Review"],
-  ["Harbor Property Group", "AI Business Operations", "14 locations", "Healthy"],
-  ["Avalon Home Services", "AI Front Desk", "4 locations", "Action Required"]
+  ["Crestline Services Group", "Pro", "2 locations", "Healthy"],
+  ["Northstar Family Clinic", "Standard", "1 location", "Needs Review"],
+  ["Harbor Property Group", "Pro+", "14 locations", "Healthy"],
+  ["Avalon Home Services", "Pro", "4 locations", "Action Required"]
 ];
 
 export const adminLocations = [
@@ -27,10 +27,10 @@ export const adminUsers = [
 ];
 
 export const adminSubscriptions = [
-  ["Crestline Services Group", "AI Front Desk", "$549/mo", "Current"],
-  ["Northstar Family Clinic", "Communication Hub", "$249/mo", "Trial"],
-  ["Harbor Property Group", "AI Business Operations", "$999/mo", "Current"],
-  ["Avalon Home Services", "AI Front Desk", "$549/mo", "Past Due"]
+  ["Crestline Services Group", "Pro", "$599/mo", "Current"],
+  ["Northstar Family Clinic", "Standard", "$399/mo", "Trial"],
+  ["Harbor Property Group", "Pro+", "From $1,499/mo", "Current"],
+  ["Avalon Home Services", "Pro", "$599/mo", "Past Due"]
 ];
 
 export const adminActivations = [

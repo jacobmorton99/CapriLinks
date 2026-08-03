@@ -11,7 +11,7 @@ import { ingestMissedCall } from "@/lib/communications/service";
 // MVP scope: this number only ever receives calls the business itself did not
 // answer (routed here by the business's own no-answer/busy forwarding), so
 // every hit is treated as a missed call. No <Dial>, no IVR, no recording —
-// just a short static greeting, then log + follow-up.
+// just a short policy-neutral greeting, then log + policy-gated follow-up.
 export async function POST(request: Request) {
   const fields = formDataToTwilioFields(await request.formData());
   const signature = request.headers.get("x-twilio-signature") ?? "";

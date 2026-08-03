@@ -1,4 +1,12 @@
+import { CheckCircle2, OctagonAlert, TriangleAlert } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
+
+const STATUS_ICON = {
+  success: CheckCircle2,
+  warning: TriangleAlert,
+  danger: OctagonAlert
+} as const;
 
 // Explicit map for well-known status strings (checked before the heuristic fallback).
 const STATUS_EXACT_MAP: Record<string, "success" | "warning" | "danger" | "secondary" | "outline"> = {
@@ -6,6 +14,7 @@ const STATUS_EXACT_MAP: Record<string, "success" | "warning" | "danger" | "secon
   "active":              "success",
   "live":                "success",
   "completed":           "success",
+  "succeeded":           "success",
   "approved":            "success",
   "ready":               "success",
   "done":                "success",
@@ -23,6 +32,8 @@ const STATUS_EXACT_MAP: Record<string, "success" | "warning" | "danger" | "secon
   "processing":          "secondary",
   "submitted":           "secondary",
   "draft":               "secondary",
+  "queued":              "secondary",
+  "running":             "secondary",
   "trialing":            "secondary",
   "activation pending":  "secondary",
   // Warning / attention
@@ -55,11 +66,20 @@ export function StatusBadge({ value }: { value: string }) {
 
   // Exact-match lookup first
   const explicit = STATUS_EXACT_MAP[normalized];
-  if (explicit) return <Badge variant={explicit}>{value}</Badge>;
+  const variant = explicit ?? heuristicVariant(normalized);
+  const Icon = variant in STATUS_ICON ? STATUS_ICON[variant as keyof typeof STATUS_ICON] : null;
 
-  // Heuristic fallback for ad-hoc strings
-  const variant =
-    normalized.includes("active") ||
+  return (
+    <Badge variant={variant}>
+      {Icon ? <Icon className="h-3 w-3" aria-hidden /> : null}
+      {value}
+    </Badge>
+  );
+}
+
+// Heuristic fallback for ad-hoc strings not in STATUS_EXACT_MAP
+function heuristicVariant(normalized: string) {
+  return normalized.includes("active") ||
     normalized.includes("booked") ||
     normalized.includes("ready") ||
     normalized.includes("won") ||
@@ -90,6 +110,4 @@ export function StatusBadge({ value }: { value: string }) {
               normalized.includes("draft")
             ? "secondary"
             : "outline";
-
-  return <Badge variant={variant}>{value}</Badge>;
 }

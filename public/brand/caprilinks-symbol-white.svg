@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180" role="img" aria-labelledby="title">
+  <title id="title">CapriLinks symbol in white</title>
+  <g fill="none" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M123 27H82C49 27 29 48 29 76s20 48 53 48h39" stroke="#f5f5f1" stroke-width="18"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="#060606" stroke-width="28"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="#f5f5f1" stroke-width="18"/>
+  </g>
+</svg>

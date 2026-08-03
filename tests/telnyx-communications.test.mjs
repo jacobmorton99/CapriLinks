@@ -281,9 +281,15 @@ test("readiness checks do not hardcode Twilio-only field names or SID patterns a
   assert.match(readiness, /PROVIDER_CREDENTIAL_CHECKS/);
 });
 
-test("readiness-policy no longer treats every non-Twilio provider key as unregistered", async () => {
+// Telnyx removed from active launch dispatch 2026-07-27
+// (docs/caprilinks-phase0-reconciliation-2026-07.md §4.1) — the adapter is preserved
+// (see the other tests in this file, all still passing), but readiness-policy no
+// longer classifies it as a live dispatch key. This test now checks the opposite of
+// its original assertion: the set abstraction stays provider-neutral (not a hardcoded
+// Twilio-only equality check), and Telnyx is deliberately absent from the active set.
+test("readiness-policy uses the provider-neutral set abstraction and excludes inactive Telnyx from live dispatch", async () => {
   const source = await readFile(path.join(root, "lib", "communications", "readiness-policy.mjs"), "utf8");
   assert.doesNotMatch(source, /providerKey !== "twilio"/);
   assert.match(source, /LIVE_DISPATCH_PROVIDER_KEYS/);
-  assert.match(source, /"telnyx"/);
+  assert.match(source, /new Set\(\["twilio"\]\)/);
 });

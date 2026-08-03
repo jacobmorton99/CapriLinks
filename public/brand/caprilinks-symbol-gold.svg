@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180" role="img" aria-labelledby="title">
+  <title id="title">CapriLinks symbol</title>
+  <defs>
+    <linearGradient id="gold" x1="18" y1="14" x2="144" y2="168" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff1bd"/><stop offset=".22" stop-color="#e9bd65"/>
+      <stop offset=".5" stop-color="#a87328"/><stop offset=".72" stop-color="#f0cf82"/>
+      <stop offset="1" stop-color="#ba8132"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".42"/>
+    </filter>
+  </defs>
+  <g fill="none" stroke-linecap="square" stroke-linejoin="round" filter="url(#shadow)">
+    <path d="M123 27H82C49 27 29 48 29 76s20 48 53 48h39" stroke="url(#gold)" stroke-width="18"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="#060606" stroke-width="28"/>
+    <path d="M39 58h39c33 0 53 21 53 48s-20 48-53 48H37" stroke="url(#gold)" stroke-width="18"/>
+  </g>
+</svg>

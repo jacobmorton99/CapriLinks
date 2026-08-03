@@ -39,12 +39,22 @@ const config: Config = {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))"
-        }
+        },
+        gold: {
+          DEFAULT: "hsl(var(--primary))",
+          highlight: "hsl(var(--accent))"
+        },
+        "surface-raised": "hsl(var(--cl-panel-raised-hsl))",
+        dim: "hsl(var(--cl-dim-hsl))"
       },
       borderRadius: {
         lg: "0.5rem",
         md: "calc(0.5rem - 2px)",
-        sm: "calc(0.5rem - 4px)"
+        sm: "calc(0.5rem - 4px)",
+        "cl-chip": "var(--cl-radius-chip)",
+        "cl-control": "var(--cl-radius-control)",
+        "cl-surface": "var(--cl-radius-surface)",
+        "cl-overlay": "var(--cl-radius-overlay)"
       }
     }
   },

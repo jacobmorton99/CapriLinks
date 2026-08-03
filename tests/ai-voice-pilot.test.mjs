@@ -4,7 +4,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { getEffectiveVoiceCapabilities, hasVoiceCapability, VOICE_CAPABILITY_MATRIX } from "../lib/ai-voice/capabilities.mjs";
+import {
+  getEffectiveVoiceCapabilities,
+  hasVoiceCapability,
+  MANDATORY_INTAKE_VOICE_CAPABILITIES,
+  VOICE_CAPABILITY_MATRIX
+} from "../lib/ai-voice/capabilities.mjs";
 import { computeVapiSignature, verifyVapiSignature, isVapiTimestampFresh } from "../lib/communications/providers/vapi-signature.mjs";
 import { computeAssistantConfigFingerprint, compileVapiAssistantConfig } from "../lib/ai-voice/config-compiler.mjs";
 import { extractMessageType, extractAssistantRequestFields } from "../lib/ai-voice/parse-webhook.mjs";
@@ -19,6 +24,7 @@ async function readSource(...parts) {
 test("Standard plan grants only the base call-handling capabilities", () => {
   const caps = getEffectiveVoiceCapabilities({ planCode: "communication_hub_monthly", subscriptionStatus: "active" });
   assert.deepEqual(caps, ["answer_call", "capture_lead", "notify_team", "take_message"].sort());
+  assert.deepEqual(caps, [...MANDATORY_INTAKE_VOICE_CAPABILITIES].sort());
   assert.equal(hasVoiceCapability(caps, "scheduling"), false);
   assert.equal(hasVoiceCapability(caps, "human_handoff"), false);
 });
@@ -51,8 +57,19 @@ test("a caller claiming a higher plan never unlocks capabilities — only planCo
   assert.deepEqual(caps, []);
 });
 
-test("an inactive, past_due, or cancelled subscription grants zero voice capabilities regardless of plan", () => {
-  for (const status of ["past_due", "cancelled", "paused", "expired", undefined, null]) {
+test("past_due retains voice during the grace period, while suspended or terminal states grant nothing", () => {
+  assert.deepEqual(
+    getEffectiveVoiceCapabilities({
+      planCode: "ai_front_desk_monthly",
+      subscriptionStatus: "past_due"
+    }),
+    getEffectiveVoiceCapabilities({
+      planCode: "ai_front_desk_monthly",
+      subscriptionStatus: "active"
+    })
+  );
+
+  for (const status of ["cancelled", "paused", "expired", undefined, null]) {
     const caps = getEffectiveVoiceCapabilities({ planCode: "ai_business_operations_monthly", subscriptionStatus: status });
     assert.deepEqual(caps, [], `status ${status} should grant nothing`);
   }
@@ -63,13 +80,13 @@ test("an unrecognized plan code grants zero capabilities — fails closed, never
   assert.deepEqual(caps, []);
 });
 
-test("entitlement overrides can add or remove a capability without changing the base plan matrix", () => {
+test("entitlement overrides are removal-only and cannot promote a lower package", () => {
   const withExtra = getEffectiveVoiceCapabilities({
     planCode: "communication_hub_monthly",
     subscriptionStatus: "active",
     entitlements: { voice_capability_overrides: { scheduling: true } }
   });
-  assert.equal(hasVoiceCapability(withExtra, "scheduling"), true);
+  assert.equal(hasVoiceCapability(withExtra, "scheduling"), false);
 
   const withRemoval = getEffectiveVoiceCapabilities({
     planCode: "ai_business_operations_monthly",
@@ -78,6 +95,19 @@ test("entitlement overrides can add or remove a capability without changing the 
   });
   assert.equal(hasVoiceCapability(withRemoval, "scheduling"), false);
   assert.equal(hasVoiceCapability(withRemoval, "crm_actions"), true);
+});
+
+test("annual plan codes use the same bounded capability matrix as monthly variants", () => {
+  for (const [monthly, annual] of [
+    ["communication_hub_monthly", "communication_hub_annual"],
+    ["ai_front_desk_monthly", "ai_front_desk_annual"],
+    ["ai_business_operations_monthly", "ai_business_operations_annual"]
+  ]) {
+    assert.deepEqual(
+      getEffectiveVoiceCapabilities({ planCode: annual, subscriptionStatus: "active" }),
+      getEffectiveVoiceCapabilities({ planCode: monthly, subscriptionStatus: "active" })
+    );
+  }
 });
 
 // ─── VAPI SIGNATURE VERIFICATION ───────────────────────────────────────────────────
@@ -218,6 +248,7 @@ const masterTemplate = {
   transcriberLanguage: "multi",
   templateVersion: "test-template-v1"
 };
+const baselineIntakeCapabilities = ["answer_call", "take_message", "capture_lead", "notify_team"];
 
 const sampleRevision = {
   businessIdentity: { businessName: "Acme Plumbing" },
@@ -233,7 +264,7 @@ const sampleRevision = {
 };
 
 test("compileVapiAssistantConfig produces the model/voice/transcriber shape from the master template, not hardcoded", () => {
-  const config = compileVapiAssistantConfig({ revision: sampleRevision, effectiveCapabilities: ["answer_call"], transferDestination: null, masterTemplate });
+  const config = compileVapiAssistantConfig({ revision: sampleRevision, planCode: "ai_front_desk_monthly", effectiveCapabilities: baselineIntakeCapabilities, transferDestination: null, masterTemplate });
   assert.equal(config.model.provider, "openai");
   assert.equal(config.model.model, "gpt-4.1-mini");
   assert.equal(config.voice.provider, "vapi");
@@ -244,37 +275,163 @@ test("compileVapiAssistantConfig produces the model/voice/transcriber shape from
 });
 
 test("compileVapiAssistantConfig's firstMessage uses the approved profile's greeting, business-specific", () => {
-  const config = compileVapiAssistantConfig({ revision: sampleRevision, effectiveCapabilities: ["answer_call"], transferDestination: null, masterTemplate });
+  const config = compileVapiAssistantConfig({ revision: sampleRevision, planCode: "ai_front_desk_monthly", effectiveCapabilities: baselineIntakeCapabilities, transferDestination: null, masterTemplate });
   assert.equal(config.firstMessage, "Thanks for calling Acme Plumbing!");
 });
 
 test("compileVapiAssistantConfig falls back to a business-name-templated greeting when none is set", () => {
-  const config = compileVapiAssistantConfig({ revision: { ...sampleRevision, greeting: "" }, effectiveCapabilities: ["answer_call"], transferDestination: null, masterTemplate });
+  const config = compileVapiAssistantConfig({ revision: { ...sampleRevision, greeting: "" }, planCode: "ai_front_desk_monthly", effectiveCapabilities: baselineIntakeCapabilities, transferDestination: null, masterTemplate });
   assert.match(config.firstMessage, /Acme Plumbing/);
 });
 
 test("compileVapiAssistantConfig's system prompt embeds real profile content (hours, services, escalation rules)", () => {
-  const config = compileVapiAssistantConfig({ revision: sampleRevision, effectiveCapabilities: ["answer_call"], transferDestination: null, masterTemplate });
+  const config = compileVapiAssistantConfig({
+    revision: sampleRevision,
+    planCode: "ai_front_desk_monthly",
+    effectiveCapabilities: [...baselineIntakeCapabilities, "answer_faq", "service_intake", "qualify_lead"],
+    transferDestination: null,
+    masterTemplate
+  });
   const prompt = config.model.messages[0].content;
   assert.match(prompt, /Monday: 8am-5pm/);
   assert.match(prompt, /Drain cleaning/);
   assert.match(prompt, /Escalate active flooding immediately/);
 });
 
-test("compileVapiAssistantConfig's system prompt always includes the hard DIY-safety-instruction rule, regardless of capabilities", () => {
-  const config = compileVapiAssistantConfig({ revision: sampleRevision, effectiveCapabilities: [], transferDestination: null, masterTemplate });
+test("compileVapiAssistantConfig's system prompt always includes the hard DIY-safety-instruction rule", () => {
+  const config = compileVapiAssistantConfig({ revision: sampleRevision, planCode: "communication_hub_monthly", effectiveCapabilities: baselineIntakeCapabilities, transferDestination: null, masterTemplate });
   assert.match(config.model.messages[0].content, /[Nn]ever invent do-it-yourself safety instructions/);
 });
 
-test("compileVapiAssistantConfig only exposes tools for capabilities the location actually has", () => {
-  const withHandoff = compileVapiAssistantConfig({ revision: sampleRevision, effectiveCapabilities: ["answer_call", "human_handoff"], transferDestination: "+15551234567", masterTemplate });
-  const toolNames = withHandoff.model.tools.map((tool) => tool.function.name);
-  assert.ok(toolNames.includes("human_handoff"));
-  assert.ok(!toolNames.includes("scheduling"));
+test("the compiler refuses to answer when a mandatory intake capability is removed", () => {
+  for (const removed of baselineIntakeCapabilities) {
+    assert.throws(
+      () => compileVapiAssistantConfig({
+        revision: sampleRevision,
+        planCode: "communication_hub_monthly",
+        effectiveCapabilities: baselineIntakeCapabilities.filter((capability) => capability !== removed),
+        masterTemplate
+      }),
+      new RegExp(`mandatory intake capabilities are missing:.*${removed}`)
+    );
+  }
+});
 
-  const withoutHandoff = compileVapiAssistantConfig({ revision: sampleRevision, effectiveCapabilities: ["answer_call"], transferDestination: null, masterTemplate });
-  assert.equal(withoutHandoff.model.tools.length, 0);
-  assert.match(withoutHandoff.model.messages[0].content, /does not include live human transfer/);
+test("Standard compiles as a missed-call-only Call Intake Specialist and ignores injected Pro/Pro+ capabilities", () => {
+  const config = compileVapiAssistantConfig({
+    revision: { ...sampleRevision, greeting: "Drain cleaning is $99 and I can schedule you now." },
+    planCode: "communication_hub_monthly",
+    effectiveCapabilities: [
+      "answer_call",
+      "take_message",
+      "capture_lead",
+      "notify_team",
+      "answer_faq",
+      "service_intake",
+      "qualify_lead",
+      "human_handoff",
+      "scheduling",
+      "crm_actions"
+    ],
+    transferDestination: "+15551234567",
+    masterTemplate
+  });
+  const prompt = config.model.messages[0].content;
+
+  assert.match(config.name, /Call Intake Specialist$/);
+  assert.match(prompt, /missed-call intake experience/);
+  for (const requiredField of [
+    "Caller name",
+    "Best callback number",
+    "Short reason for the call",
+    "Requested service or type of help",
+    "Service address or location",
+    "Urgency",
+    "Preferred callback time"
+  ]) {
+    assert.match(prompt, new RegExp(requiredField));
+  }
+  assert.match(prompt, /Do not answer FAQs/);
+  assert.match(prompt, /Do not quote or estimate pricing/);
+  assert.match(prompt, /Do not diagnose/);
+  assert.match(prompt, /schedule or confirm an appointment/);
+  assert.match(prompt, /deep qualification/);
+  assert.doesNotMatch(prompt, /Do you offer financing/);
+  assert.doesNotMatch(prompt, /Drain cleaning/);
+  assert.doesNotMatch(prompt, /Escalate active flooding/);
+  assert.doesNotMatch(prompt, /\$99/);
+  assert.doesNotMatch(config.firstMessage, /\$99|schedule/i);
+  assert.match(config.firstMessage, /team can call you back/);
+  assert.deepEqual(config.model.tools, []);
+});
+
+test("Pro compiles as the one live AI Receptionist using approved content, without unimplemented action tools", () => {
+  const config = compileVapiAssistantConfig({
+    revision: { ...sampleRevision, leadQualificationRules: ["Ask whether service is needed today"] },
+    planCode: "ai_front_desk_monthly",
+    effectiveCapabilities: [
+      "answer_call",
+      "take_message",
+      "capture_lead",
+      "notify_team",
+      "answer_faq",
+      "service_intake",
+      "qualify_lead",
+      "human_handoff"
+    ],
+    transferDestination: "+15551234567",
+    masterTemplate
+  });
+  const prompt = config.model.messages[0].content;
+
+  assert.match(config.name, /AI Receptionist$/);
+  assert.match(prompt, /one caller-facing assistant for live inbound calls/);
+  assert.match(prompt, /Monday: 8am-5pm/);
+  assert.match(prompt, /Drain cleaning/);
+  assert.match(prompt, /Do you offer financing/);
+  assert.match(prompt, /Ask whether service is needed today/);
+  assert.match(prompt, /No external action tools are connected/);
+  assert.doesNotMatch(prompt, /use the human_handoff tool/);
+  assert.deepEqual(config.model.tools, []);
+});
+
+test("Pro+ scheduling intake guidance remains gated by both plan and effective entitlement", () => {
+  const proPlusWithScheduling = compileVapiAssistantConfig({
+    revision: sampleRevision,
+    planCode: "ai_business_operations_monthly",
+    effectiveCapabilities: [...baselineIntakeCapabilities, "scheduling"],
+    masterTemplate
+  });
+  const proPlusWithoutScheduling = compileVapiAssistantConfig({
+    revision: sampleRevision,
+    planCode: "ai_business_operations_monthly",
+    effectiveCapabilities: baselineIntakeCapabilities,
+    masterTemplate
+  });
+  const proWithInjectedScheduling = compileVapiAssistantConfig({
+    revision: sampleRevision,
+    planCode: "ai_front_desk_monthly",
+    effectiveCapabilities: [...baselineIntakeCapabilities, "scheduling"],
+    masterTemplate
+  });
+
+  assert.match(proPlusWithScheduling.model.messages[0].content, /collect preferred appointment dates and times/);
+  assert.doesNotMatch(proPlusWithoutScheduling.model.messages[0].content, /collect preferred appointment dates and times/);
+  assert.doesNotMatch(proWithInjectedScheduling.model.messages[0].content, /collect preferred appointment dates and times/);
+  assert.deepEqual(proPlusWithScheduling.model.tools, []);
+});
+
+test("the compiler rejects an unknown plan code instead of guessing a voice experience", () => {
+  assert.throws(
+    () => compileVapiAssistantConfig({ revision: sampleRevision, planCode: "attacker_claims_pro", effectiveCapabilities: ["answer_call"], masterTemplate }),
+    /Unsupported voice plan code/
+  );
+});
+
+test("the inbound handler passes only the server-resolved subscription plan into the compiler", async () => {
+  const src = await readSource("lib", "ai-voice", "inbound-call.ts");
+  assert.match(src, /const planCode = resolution\.subscription_plan_code;/);
+  assert.match(src, /compileVapiAssistantConfig\(\{ revision, planCode, effectiveCapabilities/);
 });
 
 // ─── WEBHOOK PAYLOAD PARSING (defensive multi-path, per the verify-live TODO) ────
@@ -330,6 +487,42 @@ test("handleVapiAssistantRequest wraps everything in try/catch and never rethrow
   assert.match(src, /try \{/);
   assert.match(src, /\} catch \(error\) \{/);
   assert.match(src, /kind: "fallback"/);
+});
+
+test("routing, entitlement, and required-config failures fail closed instead of receiving the live fallback assistant", async () => {
+  const [handler, migration] = await Promise.all([
+    readSource("lib", "ai-voice", "inbound-call.ts"),
+    readSource("supabase", "migrations", "202607100002_ai_voice_pilot_foundation.sql")
+  ]);
+
+  assert.match(migration, /'reason', 'endpoint_not_found'/);
+  assert.match(migration, /'reason', 'not_entitled'/);
+  assert.match(handler, /if \(!resolution\.resolved\) return \{ kind: "unavailable", reason: resolution\.reason \?\? "unresolved" \};/);
+  for (const reason of [
+    "no_approved_profile",
+    "missing_plan_code",
+    "no_voice_capabilities",
+    "mandatory_intake_capability_missing",
+    "assistant_config_invalid"
+  ]) {
+    assert.match(handler, new RegExp(`kind: "unavailable", reason: "${reason}"`));
+  }
+  assert.match(handler, /MANDATORY_INTAKE_VOICE_CAPABILITIES\.every/);
+  assert.match(handler, /catch \{\s*return \{ kind: "unavailable", reason: "assistant_config_invalid" \};\s*\}/);
+  assert.ok(
+    handler.indexOf("mandatory_intake_capability_missing") < handler.indexOf("protectedBoundaryResolved = true"),
+    "mandatory intake must be proven before the transient fallback boundary opens"
+  );
+  assert.doesNotMatch(handler, /if \(!resolution\.resolved\) return \{ kind: "fallback"/);
+});
+
+test("pre-authorization unknown failures fail closed while post-authorization failures may use the minimal fallback", async () => {
+  const handler = await readSource("lib", "ai-voice", "inbound-call.ts");
+  assert.match(handler, /let protectedBoundaryResolved = false/);
+  assert.match(handler, /if \(error\) return \{ kind: "unavailable", reason: `rpc_error:/);
+  assert.match(handler, /protectedBoundaryResolved = true/);
+  assert.match(handler, /revisionError \|\| !revisionRow\) return \{ kind: "fallback", reason: "profile_fetch_failed" \}/);
+  assert.match(handler, /return protectedBoundaryResolved \? \{ kind: "fallback", reason \} : \{ kind: "unavailable", reason \}/);
 });
 
 test("master template defaults match the real saved Vapi assistant (GPT-4.1 Mini, Vapi Elliot, Deepgram Nova 3 multilingual)", async () => {
@@ -414,11 +607,28 @@ test("vapi-signature.mjs signs exactly '{timestamp}.{rawBody}', hex-encoded, pla
   assert.doesNotMatch(src, /["'`]sha256=/); // no "sha256=" or similar prefix stripped/expected
 });
 
-test("assistant-request route always returns a response for assistant-request — parsed-fields path and unparsed path both resolve", async () => {
+test("assistant-request route rejects an unparseable call identity instead of serving a fallback assistant", async () => {
   const src = await readSource("app", "api", "webhooks", "communications", "vapi", "assistant-request", "route.ts");
-  assert.match(src, /if \(!fields\) \{/);
-  assert.match(src, /getFallbackAssistantConfig\(\)/);
+  const unparsedStart = src.indexOf("if (!fields) {");
+  const outcomeStart = src.indexOf("const outcome = await handleVapiAssistantRequest");
+  const unparsedBlock = src.slice(unparsedStart, outcomeStart);
+
+  assert.ok(unparsedStart > -1 && outcomeStart > unparsedStart);
+  assert.match(unparsedBlock, /Invalid assistant request identity/);
+  assert.match(unparsedBlock, /status: 400/);
+  assert.doesNotMatch(unparsedBlock, /getFallbackAssistantConfig/);
+});
+
+test("assistant-request route maps unavailable routing/authorization outcomes to one generic 404", async () => {
+  const src = await readSource("app", "api", "webhooks", "communications", "vapi", "assistant-request", "route.ts");
   assert.match(src, /outcome\.kind === "assistant"/);
+  assert.match(src, /outcome\.kind === "unavailable"/);
+  assert.match(src, /Voice assistant unavailable/);
+  assert.match(src, /status: 404/);
+
+  const unavailableIndex = src.indexOf('outcome.kind === "unavailable"');
+  const fallbackIndex = src.indexOf("getFallbackAssistantConfig()", unavailableIndex);
+  assert.ok(unavailableIndex > -1 && fallbackIndex > unavailableIndex, "transient fallback must only occur after the unavailable branch returns");
 });
 
 // ─── MIGRATION AND ISOLATION FROM THE SMS PATH ────────────────────────────────────

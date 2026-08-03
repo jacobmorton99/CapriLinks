@@ -1,4 +1,4 @@
-import type { PrescreenRevisionLike } from "../profile-prescreen/serialize.d.mts";
+import type { BusinessProfileRevisionLike } from "../profile-shape.d.mts";
 
 export type MasterTemplateConfig = {
   modelProvider: string;
@@ -21,7 +21,8 @@ export function computeAssistantConfigFingerprint(params: {
 }): string;
 
 export function compileVapiAssistantConfig(params: {
-  revision: PrescreenRevisionLike;
+  revision: BusinessProfileRevisionLike;
+  planCode: string;
   effectiveCapabilities: string[];
   transferDestination?: string | null;
   masterTemplate: MasterTemplateConfig;

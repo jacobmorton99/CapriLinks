@@ -44,17 +44,19 @@ export function AdminLoginForm({ devModeEnabled = false }: { devModeEnabled?: bo
   }
 
   return (
-    <main className="min-h-screen bg-[#050505] text-[#f4efe7]">
+    <main className="auth-surface">
       <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
         <section>
-          <div className="flex items-center gap-3">
-            <BrandLogo size="md" textClassName="text-base" />
-            <div className="inline-flex items-center gap-2 border border-[#c7a15d]/30 bg-[#c7a15d]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#d8b46f]">
+          <div className="flex flex-col items-start gap-4">
+            <Link href="/" aria-label="CapriLinks home">
+              <BrandLogo variant="primary" size="lg" />
+            </Link>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#c7a15d]/30 bg-[#c7a15d]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#d8b46f]">
               <LockKeyhole className="h-3 w-3" aria-hidden />
               Internal Access Only
             </div>
           </div>
-          <h1 className="mt-8 max-w-xl font-serif text-4xl font-semibold leading-tight tracking-[-0.02em] text-[#f4efe7]">
+          <h1 className="mt-8 max-w-xl text-4xl font-medium uppercase leading-[0.94] tracking-[-0.055em] text-[#f5f5f1] sm:text-5xl">
             Platform operations for CapriLinks.
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-[#7d7469]">

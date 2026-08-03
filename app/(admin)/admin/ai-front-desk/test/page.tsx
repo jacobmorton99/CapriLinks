@@ -21,7 +21,7 @@ export default async function AdminAiFrontDeskTestPage({
   const selected = location ? locations.find((item) => item.locationId === location) : undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
+    <div className="page-shell max-w-5xl">
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <Link href="/admin/ai-front-desk" className="text-xs font-medium text-cyan-700 hover:underline">← AI Front Desk readiness</Link>
         <h1 className="mt-2 text-2xl font-semibold text-slate-900">AI Front Desk Test Panel</h1>

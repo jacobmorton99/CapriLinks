@@ -17,7 +17,7 @@ export async function getCommunicationReadinessOverview() {
       .from("activated_services")
       .select("id,organization_id,location_id,status,subscription_id")
       .eq("service_type", "communication_hub"),
-    supabase.from("subscriptions").select("id,status"),
+    supabase.from("subscriptions").select("id,status,grace_period_ends_at"),
     supabase.from("locations").select("id,name,organization_id"),
     supabase.from("organizations").select("id,name"),
     supabase
@@ -29,7 +29,7 @@ export async function getCommunicationReadinessOverview() {
     if (result.error) throw result.error;
   }
 
-  const subscriptionStatusById = new Map((subscriptionsResult.data ?? []).map((s) => [s.id, s.status]));
+  const subscriptionById = new Map((subscriptionsResult.data ?? []).map((s) => [s.id, s]));
   const locationById = new Map((locationsResult.data ?? []).map((l) => [l.id, l]));
   const orgNameById = new Map((orgsResult.data ?? []).map((o) => [o.id, o.name]));
   const endpointsByLocation = new Map<string, NonNullable<typeof endpointsResult.data>[number][]>();
@@ -41,9 +41,15 @@ export async function getCommunicationReadinessOverview() {
 
   return (servicesResult.data ?? []).map((service) => {
     const location = locationById.get(service.location_id);
-    const subscriptionStatus = service.subscription_id ? subscriptionStatusById.get(service.subscription_id) ?? null : null;
+    const subscription = service.subscription_id ? subscriptionById.get(service.subscription_id) ?? null : null;
+    const subscriptionStatus = subscription?.status ?? null;
+    const graceActive = subscriptionStatus !== "past_due" || Boolean(
+      subscription?.grace_period_ends_at && new Date(subscription.grace_period_ends_at).getTime() > Date.now()
+    );
     const serviceActive = service.status === "active";
-    const entitlementActive = serviceActive && (subscriptionStatus === "trialing" || subscriptionStatus === "active");
+    const entitlementActive = serviceActive && graceActive && ["trialing", "active", "past_due"].includes(subscriptionStatus ?? "");
+    const setupEligible = service.status === "setup" && graceActive &&
+      ["pending_activation", "trialing", "active", "past_due"].includes(subscriptionStatus ?? "");
 
     // Prefer an active endpoint when one exists; otherwise surface the most recent one
     // (e.g. paused/disabled) so the admin can re-activate instead of provisioning a duplicate.
@@ -67,6 +73,7 @@ export async function getCommunicationReadinessOverview() {
       organizationName: orgNameById.get(service.organization_id) ?? service.organization_id,
       serviceStatus: service.status,
       entitlementActive,
+      setupEligible,
       endpoint: endpoint
         ? {
             id: endpoint.id,
@@ -88,5 +95,5 @@ export type CommunicationReadinessLocation = Awaited<ReturnType<typeof getCommun
 // the provisioning form's location picker.
 export async function getProvisioningCandidates() {
   const overview = await getCommunicationReadinessOverview();
-  return overview.filter((item) => item.entitlementActive && !item.endpoint);
+  return overview.filter((item) => (item.entitlementActive || item.setupEligible) && !item.endpoint);
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { planSlugFromCode } from "@/lib/package-identity";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
 export type TaskActionState = { message: string; error: boolean };
@@ -16,6 +17,9 @@ export async function createTaskAction(
   formData: FormData
 ): Promise<TaskActionState> {
   const { current } = await getCurrentWorkspace();
+  if (planSlugFromCode(current.planCode) !== "pro") {
+    return { message: "Task management is available only in an approved Pro setup.", error: true };
+  }
   const title = String(formData.get("title") ?? "").trim();
   const priority = String(formData.get("priority") ?? "normal");
   const dueDateRaw = String(formData.get("due_date") ?? "").trim();
@@ -52,6 +56,11 @@ export async function updateTaskAction(
   _prev: TaskActionState,
   formData: FormData
 ): Promise<TaskActionState> {
+  const { current } = await getCurrentWorkspace();
+  if (planSlugFromCode(current.planCode) !== "pro") {
+    return { message: "Task management is available only in an approved Pro setup.", error: true };
+  }
+
   const taskId = String(formData.get("task_id") ?? "").trim();
   if (!taskId) return { message: "Task ID is missing.", error: true };
 

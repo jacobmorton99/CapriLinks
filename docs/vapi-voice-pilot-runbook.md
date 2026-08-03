@@ -85,12 +85,14 @@ decisions, in case they need to be revisited:
    selection; everything business-specific is generated fresh from the
    approved profile revision on every call (or served from the fingerprinted
    cache).
-8. **Fallback on any failure is a minimal message-taking assistant** — never
-   a spoken error, never a blind transfer. An immediate transfer with no
-   context risks paging someone with no information; a spoken error wastes
-   the call. The fallback assistant apologizes, collects name/number/reason,
-   and ends politely. See `FALLBACK_ASSISTANT_CONFIG` in
-   `lib/ai-voice/inbound-call.ts`.
+8. **Routing and authorization failures fail closed; only internal failures
+   degrade to the minimal message-taking assistant.** `endpoint_not_found`,
+   `not_entitled`, and missing required voice configuration all return the
+   same generic 404 without an assistant body, so an unknown or unauthorized
+   number never receives a live fallback assistant. An assistant request whose
+   call identity cannot be parsed returns 400. After routing and authorization
+   succeed, transient profile-fetch/compiler failures may still use
+   `FALLBACK_ASSISTANT_CONFIG` from `lib/ai-voice/inbound-call.ts`.
 9. **Post-call event processing is a deliberate stub for this phase.**
    `processVapiCallEvent` only logs non-`assistant-request` server messages
    (end-of-call-report, status-update, etc.) into `provider_events` for
@@ -290,13 +292,11 @@ remains genuinely unverified is narrower now:
   a wrong unit here would make every request look either always-stale or
   always-fresh, so this is worth checking explicitly in step 1 below.
 
-If any of these turn out wrong, the safe-fallback design means calls still
-get answered by the minimal message-taking assistant (unparsed body field
-paths) — that part of the design is unaffected by the signature-settings fix
-above. A timestamp-unit mismatch is the one item in this remaining list that
-could cause a *legitimate* Vapi request to be rejected (403) rather than
-degrade to the fallback assistant, so check it first during Live
-Verification.
+If the body field paths are wrong, the request now fails closed with 400
+because the receiving endpoint cannot be authorized. It does not receive the
+minimal assistant. A timestamp-unit mismatch rejects a legitimate request
+with 403, so check both the timestamp unit and identity paths first during
+Live Verification.
 
 ## Live Verification Checklist
 
@@ -328,16 +328,18 @@ trusting this with anything beyond that single test line:
 7. Place a second call and confirm `call_sessions` still has only one row
    for the same `provider_call_id` (idempotency) and that the cached config
    was reused rather than recompiled (check `compiled_at` didn't change).
-8. Force a failure — e.g. temporarily point the test location's Business AI
-   Profile away from "approved," or use a to-number with no matching
-   `communication_endpoints` row — and confirm the fallback message-taking
-   assistant answers instead of the call failing or erroring.
+8. Exercise both failure classes in a safe test environment. A to-number with
+   no matching `communication_endpoints` row and a not-entitled location must
+   both receive the same generic 404 with no assistant. Separately simulate a
+   transient internal failure after successful routing/authorization and
+   confirm only that path receives the minimal message-taking assistant.
 9. Confirm total response time from Vapi's `assistant-request` to your
    response is comfortably under the 7.5-second budget (target: well under
    1 second for the compiled-cache-hit path).
-10. Only after all of the above pass: test a plan-gated tool. Confirm a tool
-    only offered when `getEffectiveVoiceCapabilities` grants it (e.g.
-    `human_handoff` only appears for a Pro/Pro+ test location), and that
+10. Confirm the compiled assistant advertises no external action tools in this
+    pilot slice. Tool execution endpoints do not exist yet; entitlement alone
+    must not cause `human_handoff`, scheduling, CRM, workflow, or follow-up
+    tools to appear. When a real endpoint is implemented later, verify that
     calling it on a Standard-tier test location is denied server-side even
     if attempted.
 

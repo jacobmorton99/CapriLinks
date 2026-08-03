@@ -5,6 +5,7 @@ import { PageHeading } from "@/components/page-heading";
 import { ProfileReadOnly } from "@/components/profile-read-only";
 import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getActivationReadinessForAdmin } from "@/lib/admin/queries";
 import { getProfileReviewDetail } from "@/lib/profile";
 
 export default async function BusinessProfileReviewDetailPage({
@@ -16,10 +17,16 @@ export default async function BusinessProfileReviewDetailPage({
 }) {
   const { revisionId } = await params;
   const { success } = await searchParams;
-  const { revision, profile, organization, location, activation, completeness } = await getProfileReviewDetail(revisionId);
+  const [detail, activationReadiness] = await Promise.all([
+    getProfileReviewDetail(revisionId),
+    getActivationReadinessForAdmin(revisionId)
+  ]);
+  const { revision, profile, organization, location, activation, completeness } = detail;
 
   const canReview     = revision.status === "in_review";
-  const canActivate   = activation?.status === "activation_pending" && Boolean(profile);
+  const activationPending = activation?.status === "activation_pending";
+  const canActivate = activationPending && Boolean(profile) &&
+    activationReadiness?.id === activation.id && activationReadiness.readyToActivate;
 
   return (
     <div className="page-shell">
@@ -106,8 +113,22 @@ export default async function BusinessProfileReviewDetailPage({
             </Card>
           )}
 
+          {activationPending && !canActivate && (
+            <Card className="border-amber-200 bg-amber-50">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-amber-900">Activation checks incomplete</CardTitle>
+                <CardDescription className="text-amber-800">
+                  Final activation stays locked until the exact paid package,
+                  approved revision, configured phone destination, fresh
+                  verification evidence, required consent confirmations, and
+                  matching customer approval all pass review.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          )}
+
           {/* Approved but no activation record yet */}
-          {!canReview && !canActivate && (
+          {!canReview && !activationPending && (
             <Card className="border-slate-200 bg-slate-50">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-medium text-slate-600">No action needed</CardTitle>

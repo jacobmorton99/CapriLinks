@@ -3,7 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccessBlocked } from "@/components/access-blocked";
-import { getCustomerAccess, isBlocked } from "@/lib/access/customer-gate";
+import {
+  getCustomerAccess,
+  isBlocked,
+  isCustomerLocationLive
+} from "@/lib/access/customer-gate";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
 function formatDate(value: string | null) {
@@ -13,7 +17,10 @@ function formatDate(value: string | null) {
 
 export default async function ProductLayout({ children }: { children: React.ReactNode }) {
   const { current } = await getCurrentWorkspace();
-  const access = await getCustomerAccess(current.organizationId);
+  const [access, activationLive] = await Promise.all([
+    getCustomerAccess(current.organizationId, current.locationId),
+    isCustomerLocationLive(current.organizationId, current.locationId)
+  ]);
 
   // No subscription or payment not yet received → show plan selector
   if (access.level === "no_subscription" || access.level === "pending_payment") {
@@ -29,6 +36,10 @@ export default async function ProductLayout({ children }: { children: React.Reac
   // the block page has the action buttons the customer needs)
   if (isBlocked(access)) {
     return <AccessBlocked level={access.level} />;
+  }
+
+  if (!activationLive) {
+    redirect("/activation");
   }
 
   // active or past_due — allow through. Show banner when past due.

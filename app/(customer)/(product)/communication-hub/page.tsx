@@ -114,7 +114,7 @@ export default async function CommunicationHubPage({
       ) : view.outboundPolicy.mode === "test_allowlist" ? (
         <div className="flex gap-3 rounded-md border border-[#b58d45]/40 bg-[#f8f2e8] p-4 text-sm text-[#6b6257]" role="status">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-          <div><p className="font-medium text-[#100f0d]">Internal message testing is active</p><p>Replies may only be queued for approved test recipients. No production customer traffic is enabled.</p></div>
+          <div><p className="font-medium text-[#f4efe7]">Internal message testing is active</p><p>Replies may only be queued for approved test recipients. No production customer traffic is enabled.</p></div>
         </div>
       ) : null}
 

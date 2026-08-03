@@ -1,70 +1,56 @@
-import Image from "next/image";
-
+import { CapriLinksHorizontalLogo } from "@/components/brand/CapriLinksHorizontalLogo";
+import { CapriLinksPrimaryLogo } from "@/components/brand/CapriLinksPrimaryLogo";
+import { CapriLinksSymbolLogo } from "@/components/brand/CapriLinksSymbolLogo";
 import { cn } from "@/lib/utils";
 
-const MARK_SIZE = {
-  sm: "h-10 w-8",
-  md: "h-14 w-11",
-  lg: "h-20 w-16"
-};
+const HORIZONTAL_WIDTH = {
+  sm: "w-32",
+  md: "w-40",
+  lg: "w-48",
+  xl: "w-64"
+} as const;
 
-const TEXT_SIZE = {
-  sm: "text-base",
-  md: "text-xl",
-  lg: "text-3xl"
-};
+const PRIMARY_WIDTH = {
+  sm: "w-40",
+  md: "w-48",
+  lg: "w-64",
+  xl: "w-80"
+} as const;
 
-export function BrandMark({
-  className,
-  size = "md"
-}: {
-  className?: string;
-  size?: keyof typeof MARK_SIZE;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center",
-        MARK_SIZE[size],
-        className
-      )}
-      aria-hidden
-    >
-      <Image
-        src="/images/caprilinks-logo-mark.png"
-        alt=""
-        width={1072}
-        height={1392}
-        className="h-full w-full object-contain"
-        draggable={false}
-      />
-    </span>
-  );
-}
+const SYMBOL_WIDTH = {
+  sm: "w-10",
+  md: "w-14",
+  lg: "w-20",
+  xl: "w-24"
+} as const;
+
+export type BrandLogoVariant = "horizontal" | "primary" | "symbol";
 
 export function BrandLogo({
   className,
-  markClassName,
-  textClassName,
-  size = "md"
+  size = "md",
+  variant
 }: {
   className?: string;
-  markClassName?: string;
-  textClassName?: string;
-  size?: keyof typeof MARK_SIZE;
+  size?: keyof typeof HORIZONTAL_WIDTH;
+  variant: BrandLogoVariant;
 }) {
+  const width =
+    variant === "primary"
+      ? PRIMARY_WIDTH[size]
+      : variant === "symbol"
+        ? SYMBOL_WIDTH[size]
+        : HORIZONTAL_WIDTH[size];
+
   return (
-    <span className={cn("inline-flex items-center gap-3", className)}>
-      <BrandMark size={size} className={markClassName} />
-      <span
-        className={cn(
-          "font-serif font-semibold leading-none tracking-[-0.01em] text-[#f4efe7]",
-          TEXT_SIZE[size],
-          textClassName
-        )}
-      >
-        CapriLinks
-      </span>
-    </span>
+    <div className={cn("overflow-hidden", width, variant !== "symbol" && "rounded-lg", className)}>
+      {variant === "primary" ? (
+        <CapriLinksPrimaryLogo />
+      ) : variant === "symbol" ? (
+        <CapriLinksSymbolLogo />
+      ) : (
+        <CapriLinksHorizontalLogo presentation="navigation" />
+      )}
+    </div>
   );
 }

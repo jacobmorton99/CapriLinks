@@ -65,15 +65,35 @@ test("customer-gate treats trialing as active access (legacy accounts)", async (
   assert.match(src, /isTrialing.*true|isTrialing: true/);
 });
 
+test("customer-gate treats an expired or missing past-due grace deadline as suspended", async () => {
+  const src = await readSource("lib", "access", "customer-gate.ts");
+  assert.match(src, /bestStatus === "past_due"/);
+  assert.match(src, /new Date\(best\.grace_period_ends_at\)\.getTime\(\) <= Date\.now\(\)/);
+  assert.match(src, /level: "suspended"/);
+});
+
 test("customer-gate is server-only", async () => {
   const src = await readSource("lib", "access", "customer-gate.ts");
   assert.match(src, /import "server-only"/);
 });
 
-test("customer-gate fails open (returns active) on DB error to avoid outage lockouts", async () => {
+test("customer-gate fails closed on DB error because access must be proven", async () => {
   const src = await readSource("lib", "access", "customer-gate.ts");
   // The catch block must not rethrow — it returns a fallback access level
-  assert.match(src, /catch[\s\S]{0,300}active/);
+  const accessFunction = src.slice(
+    src.indexOf("export const getCustomerAccess"),
+    src.indexOf("export const isCustomerLocationLive")
+  );
+  const catchBlock = accessFunction.slice(accessFunction.lastIndexOf("} catch"));
+  assert.match(catchBlock, /no_subscription/);
+  assert.doesNotMatch(catchBlock, /level:\s*"active"/);
+});
+
+test("customer-gate does not turn legacy organization-scoped Pro+ into portal access for every location", async () => {
+  const src = await readSource("lib", "access", "customer-gate.ts");
+  assert.match(src, /select\("id, plan_code, scope, package"\)/);
+  assert.match(src, /subscription\.scope === "organization" && plan\.package === "ai_business_operations"/);
+  assert.match(src, /return false/);
 });
 
 // ─── PRODUCT ROUTE GROUP ─────────────────────────────────────────────────────

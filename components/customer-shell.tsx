@@ -2,83 +2,98 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
   Bell,
   Building2,
   ClipboardCheck,
   CreditCard,
+  Gauge,
   Headset,
   LayoutDashboard,
   ListTodo,
   LogOut,
   MapPin,
+  Menu,
   MessageSquareText,
   Settings,
-  UsersRound
+  UsersRound,
+  UserRoundCog,
+  X
 } from "lucide-react";
 
 import { selectWorkspaceAction } from "@/app/actions/workspace";
-import { BrandMark } from "@/components/brand-logo";
+import { CapriLinksHorizontalLogo } from "@/components/brand/CapriLinksHorizontalLogo";
+import { CapriLinksSymbolLogo } from "@/components/brand/CapriLinksSymbolLogo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CustomerAccess } from "@/lib/access/customer-gate";
+import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
 import type { WorkspaceOption } from "@/lib/workspace";
 
-// Routes that require an active/past_due subscription.
+// Routes that require both service-eligible billing and a live managed activation.
 const PRODUCT_ROUTES = new Set([
   "/dashboard",
+  "/my-ai-workers",
   "/leads",
   "/tasks",
+  "/usage",
+  "/notifications",
+  "/settings",
   "/communication-hub",
   "/ai-front-desk"
 ]);
 
 const ALL_NAV_ITEMS = [
   { href: "/dashboard",           label: "Overview",         icon: LayoutDashboard },
+  { href: "/my-ai-workers",       label: "My AI Workers",    icon: UserRoundCog },
   { href: "/leads",               label: "Leads",            icon: UsersRound },
-  { href: "/tasks",               label: "Tasks",            icon: ListTodo },
-  { href: "/communication-hub",   label: "Messages",         icon: MessageSquareText },
-  { href: "/ai-front-desk",       label: "Customer Answering", icon: Headset },
-  { href: "/business-ai-profile", label: "Business AI Profile", icon: Building2 },
-  { href: "/activation",          label: "Standard Activation", icon: ClipboardCheck },
+  { href: "/tasks",               label: "Tasks",            icon: ListTodo, packages: ["pro"] },
+  { href: "/communication-hub",   label: "Conversations",    icon: MessageSquareText },
+  { href: "/ai-front-desk",       label: "AI Receptionist",  icon: Headset, packages: ["standard", "pro"] },
+  { href: "/business-ai-profile", label: "Business Setup",    icon: Building2 },
+  { href: "/activation",          label: "Review & Activation", icon: ClipboardCheck },
   { href: "/notifications",       label: "Notifications",    icon: Bell },
+  { href: "/usage",               label: "Usage",            icon: Gauge },
   { href: "/settings",            label: "Settings",         icon: Settings },
   { href: "/billing",             label: "Billing",          icon: CreditCard }
 ];
 
 const NAV_GROUPS = [
-  { label: null as string | null, hrefs: ["/dashboard", "/leads", "/tasks"] },
+  { label: null as string | null, hrefs: ["/dashboard", "/my-ai-workers", "/leads", "/tasks"] },
   { label: "Customer Work",       hrefs: ["/communication-hub", "/ai-front-desk"] },
   { label: "Managed Setup",       hrefs: ["/business-ai-profile", "/activation"] },
-  { label: "Account",             hrefs: ["/notifications", "/settings", "/billing"] }
+  { label: "Account",             hrefs: ["/notifications", "/usage", "/settings", "/billing"] }
 ];
-
-const packageLabels: Record<string, string> = {
-  communication_hub:      "Standard",
-  ai_front_desk:          "Standard",
-  ai_business_operations: "Pro+"
-};
 
 export function CustomerShell({
   children,
   workspace,
   access,
+  activationLive,
   unreviewedCount = 0
 }: {
   children: React.ReactNode;
   workspace: { workspaces: WorkspaceOption[]; current: WorkspaceOption };
   access: CustomerAccess;
+  activationLive: boolean;
   unreviewedCount?: number;
 }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const { current, workspaces } = workspace;
-  const packageName = current.planCode ? packageLabels[current.planCode] ?? current.planCode : "No package";
+  const packageSlug = planSlugFromCode(current.planCode);
+  const packageName = current.planCode ? packageNameFromPlanCode(current.planCode, "Package pending review") : "No package";
 
-  const productUnlocked = access.level === "active" || access.level === "past_due";
-  const navItems = ALL_NAV_ITEMS.filter(
-    (item) => !PRODUCT_ROUTES.has(item.href) || productUnlocked
-  );
+  const productUnlocked =
+    activationLive &&
+    (access.level === "active" || access.level === "past_due");
+  const navItems = ALL_NAV_ITEMS.filter((item) => {
+    const packages = "packages" in item ? item.packages : undefined;
+    return (!PRODUCT_ROUTES.has(item.href) || productUnlocked)
+      && (!packages || (packageSlug !== null && packages.includes(packageSlug)));
+  });
   const navByHref = Object.fromEntries(navItems.map((item) => [item.href, item]));
 
   function NavLink({ item }: { item: (typeof ALL_NAV_ITEMS)[number] }) {
@@ -90,6 +105,8 @@ export function CustomerShell({
     return (
       <Link
         href={item.href}
+        onClick={() => setMobileOpen(false)}
+        aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-[#7d7469] transition-colors hover:bg-white/[0.06] hover:text-[#d8d0c2]",
           active && "bg-white/[0.09] text-[#f4efe7]"
@@ -121,9 +138,11 @@ export function CustomerShell({
     return (
       <Link
         href={item.href}
+        onClick={() => setMobileOpen(false)}
+        aria-current={active ? "page" : undefined}
         className={cn(
-          "flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-[#7d7469]",
-          active && "bg-[#0a0907] text-[#f4efe7]"
+          "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#a29f98] hover:bg-[#d8b15d]/10 hover:text-[#f5f5f1]",
+          active && "bg-[#d8b15d]/10 text-[#efd18d]"
         )}
       >
         <Icon className="h-4 w-4" aria-hidden />
@@ -139,14 +158,14 @@ export function CustomerShell({
 
   return (
     <div className="portal-bg min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#c7a15d]/10 bg-[#050505] text-[#f4efe7] lg:flex lg:flex-col">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#c7a15d]/10 bg-black text-[#f4efe7] lg:flex lg:flex-col">
         <div className="border-b border-[#c7a15d]/10 p-5">
-          <div className="flex items-center gap-3">
-            <BrandMark size="sm" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
-              <p className="text-xs text-[#5d554b]">{packageName}</p>
-            </div>
+          <Link href="/" className="block w-40 overflow-hidden rounded-lg" aria-label="CapriLinks home">
+            <CapriLinksHorizontalLogo presentation="navigation" />
+          </Link>
+          <div className="mt-5 min-w-0 border-t border-[#232323] pt-4">
+            <p className="truncate text-sm font-semibold text-[#f5f5f1]">{current.organizationName}</p>
+            <p className="mt-1 text-xs text-[#716d66]">{packageName}</p>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-2">
@@ -192,7 +211,7 @@ export function CustomerShell({
             return (
               <div key={gi} className={cn("px-2", gi > 0 && "mt-5")}>
                 {group.label && (
-                  <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#3d362e]">
+                  <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#857c6d]">
                     {group.label}
                   </p>
                 )}
@@ -223,40 +242,61 @@ export function CustomerShell({
 
       <div className="lg:pl-64">
         <div className="hidden h-px bg-gradient-to-r from-[#c7a15d]/50 via-[#c7a15d]/20 to-transparent lg:block" aria-hidden />
-        <header className="sticky top-0 z-20 border-b border-[#c7a15d]/10 bg-[#050505]/95 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-[#232323] bg-black/95 backdrop-blur lg:hidden">
           <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <BrandMark size="sm" className="h-8 w-6" />
+              <Link href="/" className="block w-10 shrink-0" aria-label="CapriLinks home">
+                <CapriLinksSymbolLogo />
+              </Link>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[#f4efe7]">{current.organizationName}</p>
                 <p className="truncate text-xs text-[#5d554b]">{current.locationName}</p>
               </div>
             </div>
-            <Badge variant="outline" className="border-[#c7a15d]/20 text-[10px] text-[#7d7469]">{current.role}</Badge>
+            <button
+              type="button"
+              onClick={() => setMobileOpen((open) => !open)}
+              className="grid h-10 w-10 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1] hover:border-[#d8b15d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efd18d]"
+              aria-label={mobileOpen ? "Close portal navigation" : "Open portal navigation"}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X className="h-4 w-4" aria-hidden /> : <Menu className="h-4 w-4" aria-hidden />}
+            </button>
           </div>
-          {workspaces.length > 1 && (
-            <form action={selectWorkspaceAction} className="flex gap-2 border-t border-[#c7a15d]/10 px-3 py-2">
-              <select
-                name="location_id"
-                defaultValue={current.locationId}
-                aria-label="Workspace location"
-                className="h-9 min-w-0 flex-1 rounded-md border border-[#c7a15d]/15 bg-[#0a0907] px-2 text-sm text-[#f4efe7]"
-              >
-                {workspaces.map((option) => (
-                  <option key={option.locationId} value={option.locationId}>
-                    {option.organizationName} - {option.locationName}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" size="sm" className="border border-[#c7a15d]/15 bg-[#0a0907] text-[#f4efe7] hover:bg-[#c7a15d]/10">Switch</Button>
-            </form>
-          )}
-          <nav className="flex flex-wrap gap-1 border-t border-[#c7a15d]/10 px-3 py-2">
-            {navItems.map((item) => (
-              <MobileNavLink key={item.href} item={item} />
-            ))}
-          </nav>
         </header>
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <button type="button" className="absolute inset-0 bg-black/70" onClick={() => setMobileOpen(false)} aria-label="Close portal navigation" />
+            <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l border-[#35312c] bg-[#0b0b09] shadow-2xl shadow-black">
+              <div className="flex items-center justify-between border-b border-[#232323] p-4">
+                <Link href="/" className="block w-36 overflow-hidden rounded-lg" aria-label="CapriLinks home" onClick={() => setMobileOpen(false)}>
+                  <CapriLinksHorizontalLogo presentation="navigation" />
+                </Link>
+                <button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-[#35312c] text-[#f5f5f1]" aria-label="Close portal navigation"><X className="h-4 w-4" aria-hidden /></button>
+              </div>
+              <div className="border-b border-[#232323] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold">{current.organizationName}</p><p className="mt-1 truncate text-xs text-[#716d66]">{current.locationName} · {packageName}</p></div>
+                  <Badge variant="outline" className="border-[#35312c] text-[10px] text-[#a29f98]">{current.role}</Badge>
+                </div>
+                {workspaces.length > 1 ? (
+                  <form action={selectWorkspaceAction} className="mt-4 flex gap-2">
+                    <select name="location_id" defaultValue={current.locationId} aria-label="Workspace location" className="h-10 min-w-0 flex-1 rounded-lg border border-[#35312c] bg-[#0d0d0d] px-2 text-sm text-[#f5f5f1]">
+                      {workspaces.map((option) => <option key={option.locationId} value={option.locationId}>{option.organizationName} - {option.locationName}</option>)}
+                    </select>
+                    <Button type="submit" size="sm" variant="outline" className="h-10">Switch</Button>
+                  </form>
+                ) : null}
+              </div>
+              <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Customer portal">
+                {navItems.map((item) => <MobileNavLink key={item.href} item={item} />)}
+              </nav>
+              <form action="/auth/logout" method="post" className="border-t border-[#232323] p-4">
+                <Button type="submit" variant="outline" className="w-full"><LogOut className="h-4 w-4" aria-hidden />Sign out</Button>
+              </form>
+            </aside>
+          </div>
+        ) : null}
         <main className="portal-content">{children}</main>
       </div>
     </div>

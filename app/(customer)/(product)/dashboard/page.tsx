@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency, formatPortalDate, formatPortalDateTime, titleCase } from "@/lib/portal/format";
 import { getDashboardData } from "@/lib/portal/dashboard";
+import { packageNameFromPlanCode, planSlugFromCode } from "@/lib/package-identity";
 
 function setupReadinessLabel(status: string | null | undefined) {
   if (status === "healthy") return "Ready for service";
@@ -30,6 +31,11 @@ function setupReadinessLabel(status: string | null | undefined) {
 
 export default async function DashboardPage() {
   const data = await getDashboardData();
+  const currentPackageLabel = packageNameFromPlanCode(data.workspace.planCode);
+  const currentPackageSlug = planSlugFromCode(data.workspace.planCode);
+  // Real gate is the ai_business_operations entitlement, which now maps to the
+  // "pro" canonical slug (docs/caprilinks-phase0-reconciliation-2026-07.md §2).
+  const isProPlus = currentPackageSlug === "pro";
 
   const hasProfile     = Boolean(data.profile);
   const activeServices = data.services.filter((s) => s.status === "active");
@@ -47,15 +53,14 @@ export default async function DashboardPage() {
               Welcome, {data.workspace.locationName}
             </h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-[#cfc6b8]">
-              Start your Standard activation. Complete the essentials, connect missed-call forwarding, place a test call,
-              and our team handles activation.
+              Start managed activation. Teach the approved business context, identify the phone environment, and complete real voice checks before go-live.
             </p>
             <Button
               asChild
               className="mt-6 bg-[#d8b46f] font-semibold text-[#050505] hover:bg-[#c7a15d]"
             >
               <Link href="/activation">
-                Start Standard activation
+                Start {currentPackageLabel} activation
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </Button>
@@ -66,22 +71,22 @@ export default async function DashboardPage() {
         {/* How it works */}
         <Card>
           <CardHeader>
-            <CardTitle>How Standard activation works</CardTitle>
-            <CardDescription>A quick activation path, not a long system build.</CardDescription>
+            <CardTitle>How managed activation works</CardTitle>
+            <CardDescription>A visible path from business context to verified capabilities.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {/* Step 1: active */}
-            <div className="flex items-start gap-4 rounded-xl border border-[#b58d45]/40 bg-[#f8f2e8] p-4">
-              <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c7a15d] text-sm font-bold text-[#050505]">
+            <div className="flex items-start gap-4 rounded-xl border border-primary/40 bg-primary/10 p-4">
+              <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                 1
               </span>
               <div className="flex-1">
-                <p className="font-semibold text-[#100f0d]">Complete essentials</p>
-                <p className="mt-0.5 text-sm text-[#6b6257]">
+                <p className="font-semibold text-foreground">Complete essentials</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   Add your business basics, alert contact, and missed-call follow-up confirmations.
                 </p>
               </div>
-              <span className="shrink-0 rounded-full bg-[#eadfce] px-2.5 py-1 text-[11px] font-semibold text-[#9b7435]">
+              <span className="shrink-0 rounded-full bg-primary/20 px-2.5 py-1 text-[11px] font-semibold text-primary">
                 Start here
               </span>
             </div>
@@ -90,27 +95,27 @@ export default async function DashboardPage() {
             {([
               {
                 step: 2,
-                label: "Connect missed-call forwarding",
-                detail: "Forward missed calls to your assigned system number and place a test call."
+                label: "Connect the right phone path",
+                detail: "Keep your public number and configure the reviewed route for your actual phone environment."
               },
               {
                 step: 3,
                 label: "We verify and activate",
-                detail: "Our team confirms essentials, forwarding, alerts, and compliance before go-live."
+                detail: "Our team records voice, caller-ID, voicemail, notification, lead, and rollback evidence before go-live."
               },
               {
                 step: 4,
-                label: "Your Standard system works",
-                detail: "Missed opportunities are captured and routed to your alert contact."
+                label: `Your ${currentPackageLabel} capabilities go live`,
+                detail: "Only the package capabilities that are configured and verified are activated."
               }
             ] as const).map((item) => (
-              <div key={item.step} className="flex items-start gap-4 rounded-xl border border-[#e8e0d4] bg-[#faf6f0] p-4">
-                <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#ede5d8] text-sm font-semibold text-[#9b8c7a]">
+              <div key={item.step} className="flex items-start gap-4 rounded-xl border border-border bg-card p-4">
+                <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-muted-foreground">
                   {item.step}
                 </span>
                 <div>
-                  <p className="font-medium text-[#4a4038]">{item.label}</p>
-                  <p className="mt-0.5 text-sm text-[#7d7469]">{item.detail}</p>
+                  <p className="font-medium text-foreground">{item.label}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{item.detail}</p>
                 </div>
               </div>
             ))}
@@ -128,20 +133,20 @@ export default async function DashboardPage() {
     const profileApproved   = Boolean(data.profile!.approved_revision_id);
     const activationPending = data.activation?.status === "activation_pending" || data.activation?.status === "live";
     const serviceLive       = data.activation?.status === "live";
-    const endpointActive    = data.endpoint?.status === "active";
+    const routingVerified = data.phoneRouting?.status === "verified" && data.phoneRouting.destinationReady;
 
     const steps: { label: string; done: boolean; hint: string; waiting: "you" | "team" | "done" }[] = [
       {
-        label:   "Standard essentials saved",
+        label:   "Business AI Profile essentials saved",
         done:    data.profile!.profile_strength >= 25 || profileSubmitted,
-        hint:    "Complete the short essentials checklist on the Standard Activation page.",
+        hint:    "Complete the essentials on Managed Activation.",
         waiting: data.profile!.profile_strength >= 25 || profileSubmitted ? "done" : "you"
       },
       {
-        label:   "Missed-call forwarding connected",
-        done:    endpointActive,
-        hint:    "Forward missed calls to your assigned system number and place a test call.",
-        waiting: endpointActive ? "done" : "you"
+        label:   "Phone routing evidence verified",
+        done:    routingVerified,
+        hint:    "Select the phone environment, follow reviewed instructions, and complete the applicable tests.",
+        waiting: routingVerified ? "done" : "you"
       },
       {
         label:   "Activation review by our team",
@@ -150,7 +155,7 @@ export default async function DashboardPage() {
         waiting: profileApproved || activationPending ? "done" : "team"
       },
       {
-        label:   "Standard system is active",
+        label:   `${currentPackageLabel} system is active`,
         done:    serviceLive,
         hint:    "Missed-call capture and lead alerts are running.",
         waiting: serviceLive ? "done" : "team"
@@ -164,7 +169,7 @@ export default async function DashboardPage() {
     return (
       <div className="page-shell">
         <PageHeading
-          title="Standard Activation"
+          title={`${currentPackageLabel} Activation`}
           description={`Finish the essentials for ${data.workspace.locationName}. We handle the system setup and activation review.`}
         />
 
@@ -204,9 +209,7 @@ export default async function DashboardPage() {
               </p>
               <div className="mt-2 h-1.5 rounded-full bg-muted">
                 <div
-                  className={`h-1.5 rounded-full transition-all ${
-                    strength >= 80 ? "bg-emerald-500" : strength >= 50 ? "bg-amber-400" : "bg-red-400"
-                  }`}
+                  className="h-1.5 rounded-full bg-primary transition-all"
                   style={{ width: `${strength}%` }}
                 />
               </div>
@@ -235,15 +238,15 @@ export default async function DashboardPage() {
                     key={step.label}
                     className={`flex items-start gap-3 rounded-lg border p-3.5 ${
                       step.done
-                        ? "border-emerald-200 bg-emerald-50/50"
+                        ? "border-border bg-secondary/40"
                         : isCurrentStep && step.waiting === "you"
-                        ? "border-[#b58d45]/40 bg-[#f8f2e8]"
+                        ? "border-primary/40 bg-primary/10"
                         : ""
                     }`}
                   >
                     {step.done
-                      ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
-                      : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" aria-hidden />}
+                      ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />
+                      : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-dim" aria-hidden />}
                     <div className="flex-1">
                       <p className="text-sm font-medium">{step.label}</p>
                       {!step.done && (
@@ -271,14 +274,14 @@ export default async function DashboardPage() {
               })}
               <div className="pt-1">
                 <Button asChild variant="secondary" size="sm">
-                  <Link href="/activation">Open Standard Activation</Link>
+                  <Link href="/activation">Open Managed Activation</Link>
                 </Button>
               </div>
             </CardContent>
           </Card>
 
-          {/* Open tasks */}
-          <Card>
+          {/* Pro operational tasks (real gate: ai_business_operations plan) */}
+          {isProPlus ? <Card>
             <CardHeader>
               <CardTitle>Open Tasks</CardTitle>
               <CardDescription>Tasks ordered by priority.</CardDescription>
@@ -302,14 +305,14 @@ export default async function DashboardPage() {
                 ))
               ) : (
                 <div className="flex flex-col items-center gap-2 py-8 text-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100">
-                    <CalendarCheck className="h-5 w-5 text-slate-400" aria-hidden />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                    <CalendarCheck className="h-5 w-5 text-muted-foreground" aria-hidden />
                   </div>
-                  <p className="text-sm text-slate-500">No open tasks.</p>
+                  <p className="text-sm text-muted-foreground">No open tasks.</p>
                 </div>
               )}
             </CardContent>
-          </Card>
+          </Card> : null}
         </section>
       </div>
     );
@@ -317,10 +320,12 @@ export default async function DashboardPage() {
 
   // ─── STATE 3: Operational dashboard ────────────────────────────────────────
   const metrics = [
-    { label: "Messages today",  value: String(data.metrics.conversationsToday),         detail: "Customer messages received today",  icon: MessageSquareText },
-    { label: "New leads",       value: String(data.metrics.newLeads),                   detail: "New contacts captured so far",      icon: UsersRound },
-    { label: "Open tasks",      value: String(data.metrics.openTasks),                  detail: "Tasks open or in progress",         icon: CalendarCheck },
-    { label: "Notifications",   value: String(data.metrics.unreviewedNotifications),    detail: "Items waiting for your attention",  icon: BellDot },
+    { label: "Messages today", value: String(data.metrics.conversationsToday), detail: "Customer messages received today", icon: MessageSquareText },
+    { label: "New leads", value: String(data.metrics.newLeads), detail: "New contacts captured so far", icon: UsersRound },
+    ...(isProPlus
+      ? [{ label: "Open tasks", value: String(data.metrics.openTasks), detail: "Tasks open or in progress", icon: CalendarCheck }]
+      : []),
+    { label: "Notifications", value: String(data.metrics.unreviewedNotifications), detail: "Items waiting for your attention", icon: BellDot }
   ];
 
   return (
@@ -328,25 +333,25 @@ export default async function DashboardPage() {
       {/* Heading with live status pill */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeading
-          title="Standard Dashboard"
-          description={`Your missed-call capture, lead alerts, and next actions for ${data.workspace.locationName}.`}
+          title={`${currentPackageLabel} Dashboard`}
+          description={`Verified services, customer activity, and next actions for ${data.workspace.locationName}.`}
         />
-        <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
+        <span className="flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-foreground">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
           Service running
         </span>
       </div>
 
       <section className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <Card className="overflow-hidden border-emerald-200">
-          <div className="border-b border-emerald-200 bg-emerald-50 px-5 py-4">
+        <Card className="overflow-hidden">
+          <div className="border-b border-border bg-primary/10 px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="h-5 w-5 text-emerald-700" aria-hidden />
+                <ShieldCheck className="h-5 w-5 text-primary" aria-hidden />
                 <div>
-                  <p className="font-semibold text-emerald-950">Your Standard system is active</p>
-                  <p className="mt-0.5 text-sm text-emerald-800">
-                    Complete your Business AI Profile to improve replies, missed-text handling, and lead routing.
+                  <p className="font-semibold text-foreground">Your {currentPackageLabel} service record is active</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Keep teaching the Business AI Profile to improve approved replies, intake, and lead context.
                   </p>
                 </div>
               </div>
@@ -356,14 +361,14 @@ export default async function DashboardPage() {
           <CardContent className="grid gap-3 p-5 sm:grid-cols-3">
             <StatusTile
               icon={<PhoneForwarded className="h-4 w-4" aria-hidden />}
-              label="Missed-call forwarding"
-              value={data.endpoint?.status === "active" ? "Connected" : "Needs review"}
-              good={data.endpoint?.status === "active"}
+              label="Phone routing evidence"
+              value={data.phoneRouting?.status === "verified" && data.phoneRouting.destinationReady ? "Verified" : "Needs review"}
+              good={data.phoneRouting?.status === "verified" && data.phoneRouting.destinationReady}
             />
             <StatusTile
               icon={<BellDot className="h-4 w-4" aria-hidden />}
-              label="Alert delivery"
-              value={data.metrics.unreviewedNotifications > 0 ? "Needs review" : "Ready"}
+              label="Notification inbox"
+              value={data.metrics.unreviewedNotifications > 0 ? `${data.metrics.unreviewedNotifications} to review` : "Up to date"}
               good={data.metrics.unreviewedNotifications === 0}
             />
             <StatusTile
@@ -378,13 +383,17 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle>Next recommended action</CardTitle>
-            <CardDescription>Keep improving Standard without blocking the active system.</CardDescription>
+            <CardDescription>Keep improving the approved profile without bypassing managed review.</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm leading-6 text-muted-foreground">
               {data.profile!.profile_strength >= 80
                 ? "Your profile is in good shape. Review new leads and notifications as they come in."
-                : "Add business hours, services, FAQs, and routing details to improve how the system handles missed opportunities."}
+                : currentPackageSlug === "standard"
+                  ? "Add business hours, services, service areas, and call-handling details to improve missed-call intake."
+                  : currentPackageSlug === "pro"
+                    ? "Add business hours, services, approved FAQs, and routing details to improve live intake."
+                    : "Add approved service knowledge, routing, handoff, and workflow details for the scoped Enterprise setup."}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild size="sm">
@@ -427,7 +436,7 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
             <div>
-              <CardTitle>Setup Brief</CardTitle>
+              <CardTitle>Teach Your AI</CardTitle>
               <CardDescription>{data.profile!.business_name}</CardDescription>
             </div>
             <StatusBadge value={titleCase(data.profile!.status)} />
@@ -442,9 +451,7 @@ export default async function DashboardPage() {
                 <p className="mt-1 text-xs text-muted-foreground">Setup readiness</p>
                 <div className="mt-2 h-1.5 rounded-full bg-muted">
                   <div
-                    className={`h-1.5 rounded-full transition-all ${
-                      data.profile!.profile_strength >= 80 ? "bg-emerald-500" : "bg-amber-400"
-                    }`}
+                    className="h-1.5 rounded-full bg-primary transition-all"
                     style={{ width: `${data.profile!.profile_strength}%` }}
                   />
                 </div>
@@ -469,7 +476,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        {isProPlus ? <Card>
           <CardHeader>
             <CardTitle>Open Tasks</CardTitle>
             <CardDescription>Work ordered by priority and due date.</CardDescription>
@@ -493,14 +500,14 @@ export default async function DashboardPage() {
               ))
             ) : (
               <div className="flex flex-col items-center gap-2 py-8 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100">
-                  <CalendarCheck className="h-5 w-5 text-slate-400" aria-hidden />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                  <CalendarCheck className="h-5 w-5 text-muted-foreground" aria-hidden />
                 </div>
-                <p className="text-sm text-slate-500">No open tasks.</p>
+                <p className="text-sm text-muted-foreground">No open tasks.</p>
               </div>
             )}
           </CardContent>
-        </Card>
+        </Card> : null}
       </section>
 
       {/* Recent messages + recent leads */}
@@ -534,10 +541,10 @@ export default async function DashboardPage() {
               ))
             ) : (
               <div className="flex flex-col items-center gap-2 py-8 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100">
-                  <MessageSquareText className="h-5 w-5 text-slate-400" aria-hidden />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                  <MessageSquareText className="h-5 w-5 text-muted-foreground" aria-hidden />
                 </div>
-                <p className="text-sm text-slate-500">Your first message will appear here.</p>
+                <p className="text-sm text-muted-foreground">Your first message will appear here.</p>
               </div>
             )}
           </CardContent>
@@ -570,10 +577,10 @@ export default async function DashboardPage() {
               ))
             ) : (
               <div className="flex flex-col items-center gap-2 py-8 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100">
-                  <UsersRound className="h-5 w-5 text-slate-400" aria-hidden />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                  <UsersRound className="h-5 w-5 text-muted-foreground" aria-hidden />
                 </div>
-                <p className="text-sm text-slate-500">New leads will appear here once your service is live.</p>
+                <p className="text-sm text-muted-foreground">New leads will appear here once your service is live.</p>
               </div>
             )}
           </CardContent>
@@ -617,12 +624,12 @@ function StatusTile({
   good: boolean;
 }) {
   return (
-    <div className="rounded-lg border bg-white/70 p-3">
-      <div className={`flex h-8 w-8 items-center justify-center rounded-full ${good ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+    <div className="rounded-lg border border-border bg-card p-3">
+      <div className={`flex h-8 w-8 items-center justify-center rounded-full ${good ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"}`}>
         {icon}
       </div>
       <p className="mt-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={`mt-1 text-sm font-semibold ${good ? "text-emerald-700" : "text-amber-700"}`}>{value}</p>
+      <p className={`mt-1 text-sm font-semibold ${good ? "text-primary" : "text-muted-foreground"}`}>{value}</p>
     </div>
   );
 }

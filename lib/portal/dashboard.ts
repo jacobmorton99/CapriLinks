@@ -18,7 +18,8 @@ export async function getDashboardData() {
     attentionTasksResult,
     conversationsResult,
     leadsResult,
-    endpointResult
+    endpointResult,
+    phoneRoutingResult
   ] = await Promise.all([
     supabase.from("business_ai_profiles").select("id,business_name,status,profile_strength,profile_health,current_revision_id,approved_revision_id").eq("location_id", workspace.locationId).maybeSingle(),
     supabase.from("managed_activations").select("status,go_live_at").eq("location_id", workspace.locationId).maybeSingle(),
@@ -30,13 +31,18 @@ export async function getDashboardData() {
     supabase.from("tasks").select("id,title,owner_label,due_at,priority,status").eq("location_id", workspace.locationId).in("status", ["open", "in_progress"]).order("priority", { ascending: false }).order("due_at", { ascending: true, nullsFirst: false }).limit(3),
     supabase.from("conversations").select("id,customer_name,channel,status,summary,last_activity_at").eq("location_id", workspace.locationId).order("last_activity_at", { ascending: false }).limit(5),
     supabase.from("leads").select("id,name,source,stage,estimated_value,next_step,updated_at").eq("location_id", workspace.locationId).order("updated_at", { ascending: false }).limit(5),
-    supabase.from("communication_endpoints").select("id,status,normalized_address,provider_key").eq("location_id", workspace.locationId).order("status", { ascending: true }).limit(5)
+    supabase.from("communication_endpoints").select("id,status,normalized_address,provider_key").eq("location_id", workspace.locationId).eq("channel", "phone").order("status", { ascending: true }).limit(5),
+    supabase.from("phone_routing_setups").select("status,instruction_version,environment_type,destination_endpoint_id").eq("location_id", workspace.locationId).maybeSingle()
   ]);
 
-  for (const result of [profileResult, activationResult, servicesResult, conversationCountResult, newLeadCountResult, openTaskCountResult, unreviewedNotificationCountResult, attentionTasksResult, conversationsResult, leadsResult, endpointResult]) {
+  for (const result of [profileResult, activationResult, servicesResult, conversationCountResult, newLeadCountResult, openTaskCountResult, unreviewedNotificationCountResult, attentionTasksResult, conversationsResult, leadsResult, endpointResult, phoneRoutingResult]) {
     if (result.error) throw result.error;
   }
-  const endpoint = endpointResult.data?.find((item) => item.status === "active") ?? endpointResult.data?.[0] ?? null;
+  const endpoint = phoneRoutingResult.data?.destination_endpoint_id
+    ? endpointResult.data?.find(
+        (item) => item.id === phoneRoutingResult.data?.destination_endpoint_id && item.status === "active"
+      ) ?? null
+    : null;
 
   return {
     workspace,
@@ -53,6 +59,9 @@ export async function getDashboardData() {
     attentionTasks: attentionTasksResult.data ?? [],
     recentConversations: conversationsResult.data ?? [],
     recentLeads: leadsResult.data ?? [],
-    endpoint
+    endpoint,
+    phoneRouting: phoneRoutingResult.data
+      ? { ...phoneRoutingResult.data, destinationReady: Boolean(endpoint) }
+      : null
   };
 }

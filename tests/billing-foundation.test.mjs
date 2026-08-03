@@ -278,12 +278,13 @@ test("suspendExpiredGracePeriods calls get_grace_period_expired_subscriptions th
   assert.match(src, /Promise\.allSettled/);
 });
 
-test("suspendExpiredGracePeriods tracks suspended count and error count", async () => {
+test("suspendExpiredGracePeriods tracks outcomes and surfaces any suspension failure", async () => {
   const src = await readSource("lib", "billing", "subscriptions.ts");
   assert.match(src, /suspended.*0/);
   assert.match(src, /errors.*0/);
   assert.match(src, /result\.suspended \+= 1/);
-  assert.match(src, /result\.errors \+= 1/);
+  assert.match(src, /outcomes\.filter\(\(outcome\) => outcome\.status === "rejected"\)/);
+  assert.match(src, /if \(result\.errors > 0\)[\s\S]*throw new Error/);
 });
 
 // ─── API ROUTES ──────────────────────────────────────────────────────────────

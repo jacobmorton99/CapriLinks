@@ -52,7 +52,7 @@ select is((select count(*)::integer from public.audit_logs where entity_id = '81
 set local role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', true);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000104', true);
-select lives_ok(
+select throws_ok(
   $$ insert into public.tasks (
        id, organization_id, location_id, business_ai_profile_id, lead_id,
        title, assigned_to, priority, status
@@ -63,12 +63,13 @@ select lives_ok(
        null, '81000000-0000-0000-0000-000000000001',
        'Human-created task', '00000000-0000-0000-0000-000000000104', 'normal', 'open'
      ) $$,
-  'staff can create a tenant-scoped human task'
+  'Pro+ task management entitlement required',
+  'staff cannot create tasks for a Pro location even with the role capability'
 );
-select is((select business_ai_profile_id from public.tasks where id = '82000000-0000-0000-0000-000000000001'), null, 'human task persists without an AI profile');
+select is((select count(*)::integer from public.tasks where id = '82000000-0000-0000-0000-000000000001'), 0, 'package-blocked task does not persist');
 
 reset role;
-select is((select count(*)::integer from public.audit_logs where entity_id = '82000000-0000-0000-0000-000000000001' and action = 'task.created'), 1, 'task creation creates one audit record');
+select is((select count(*)::integer from public.audit_logs where entity_id = '82000000-0000-0000-0000-000000000001' and action = 'task.created'), 0, 'package-blocked task creates no audit record');
 
 set local role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', true);
@@ -82,8 +83,8 @@ select throws_ok(
        'Invalid cross-location assignment',
        '00000000-0000-0000-0000-000000000103'
      ) $$,
-  'Assignee must be an active member with access to the record location',
-  'task assignment cannot cross location access boundaries'
+  'Pro+ task management entitlement required',
+  'task writes fail closed before cross-location assignment on an unentitled location'
 );
 
 reset role;

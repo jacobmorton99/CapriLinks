@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { friendlyRevisionStatus, getCurrentProfileView } from "@/lib/profile";
 
 const successMessages: Record<string, string> = {
-  "profile-created": "Standard activation started. Add the essentials now and improve the profile when ready.",
+  "profile-created": "Managed activation started. Add the essentials now and improve the profile when ready.",
   "draft-created":   "New draft created from the previous version.",
   submitted:         "Profile update submitted for managed review. Our team will take a look and reach out if anything is needed."
 };
@@ -28,22 +28,22 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
     return (
       <>
         <PortalPageHeader
-          title="Business AI Profile"
-          description="Add more business details to improve replies, missed-text handling, routing, and lead context."
+          title="Complete Your Business Setup"
+          description="Stage 4 of 7: complete the reviewed Setup Brief that governs every included Worker's approved information, rules, routing, and boundaries."
         />
         <div className="page-shell-body">
           <ActionNotice message={success ? successMessages[success] : null} />
           <StandardJourneyNav active="profile" />
           <Card className="overflow-hidden">
             <div className="border-b border-[#c7a15d]/20 bg-[#0b0a08] px-5 py-6 text-[#f4efe7]">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Standard Improvement</p>
-              <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start your Business AI Profile</h2>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c7a15d]">Stage 4 of 7 · Complete Your Business Setup</p>
+              <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight">Start your Business AI Profile and Setup Brief</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cfc6b8]">
-                Standard can start with essentials. This profile helps our team improve customer replies, missed-text handling, routing, and lead details over time.
+                Start with the essentials. This reviewed profile becomes the source of truth for every capability approved for this location.
               </p>
             </div>
             <CardHeader>
-              <CardTitle>Improve your Standard setup</CardTitle>
+              <CardTitle>Teach the system how your business works</CardTitle>
               <CardDescription>
                 {editable
                   ? "Add what you know now. You can save a draft, come back later, and submit updates for managed review."
@@ -60,7 +60,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
                     "What should happen before activation"
                   ].map((item) => (
                     <p key={item} className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-dim" aria-hidden />
                       {item}
                     </p>
                   ))}
@@ -83,8 +83,8 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
   return (
     <>
         <PortalPageHeader
-        title="Business AI Profile"
-        description="Complete more details to improve the full Standard experience. Essentials and activation live on the Standard Activation page."
+        title="Complete Your Business Setup"
+        description="Stage 4 of 7: complete or improve the Setup Brief without bypassing review. Phone setup, Worker testing, and launch evidence continue in Managed Activation."
       />
 
       <div className="page-shell-body">
@@ -120,7 +120,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
                 </div>
                 <div className="mt-2 h-1 rounded-full bg-white/10">
                   <div
-                    className={`h-1 rounded-full transition-all ${completeness >= 80 ? "bg-emerald-400" : completeness >= 50 ? "bg-amber-400" : "bg-red-400"}`}
+                    className="h-1 rounded-full bg-primary transition-all"
                     style={{ width: `${completeness}%` }}
                   />
                 </div>
@@ -128,7 +128,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
               {/* Service status */}
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Service status</p>
-                <p className={`mt-2 text-sm font-semibold capitalize ${isLive ? "text-emerald-400" : "text-slate-300"}`}>
+                <p className={`mt-2 text-sm font-semibold capitalize ${isLive ? "text-primary" : "text-slate-300"}`}>
                   {activation?.status?.replaceAll("_", " ") ?? "Not yet activated"}
                 </p>
                 {activation?.go_live_at && (
@@ -159,7 +159,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
                   </p>
                 )}
                 {isLive && (
-                  <p className="mt-2 text-sm font-medium text-emerald-400">
+                  <p className="mt-2 text-sm font-medium text-primary">
                     Your service is live and handling customer contacts.
                   </p>
                 )}
@@ -169,7 +169,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
             {isDraft && editable && (
               <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3">
                 <p className="text-xs text-slate-400">
-                  <span className="font-semibold text-slate-300">After you submit:</span> Our team reviews your updates, tests your configuration, and reaches out if anything affects activation. Most reviews are completed within 1 to 2 business days.
+                  <span className="font-semibold text-slate-300">After you submit:</span> Our team reviews your updates, tests affected configuration, and reaches out if anything changes the activation path.
                 </p>
               </div>
             )}
@@ -178,9 +178,9 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
 
         {/* ─── In-review waiting notice ─────────────────────────────────────── */}
         {isInReview && (
-          <div className="rounded-xl border border-[#c7a15d]/20 bg-[#f8f4ee] p-6">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9b7435]">Under Review</p>
-            <p className="mt-2 font-semibold text-[#100f0d]">We received your profile update. Here&apos;s what happens next.</p>
+          <div className="rounded-xl border border-primary/20 bg-card p-6">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Under Review</p>
+            <p className="mt-2 font-semibold text-foreground">We received your profile update. Here&apos;s what happens next.</p>
             <div className="mt-5 space-y-4">
               {([
                 { label: "Profile update received", done: true,  detail: "Your submission is in our review queue." },
@@ -189,28 +189,28 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
                 { label: "Service activation", done: false, detail: "Customer answering and request capture begin once activation is approved." },
               ] as const).map((item) => (
                 <div key={item.label} className="flex items-start gap-3">
-                  <div className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${item.done ? "border-[#c7a15d] bg-[#c7a15d]" : "border-[#d7cbbb] bg-transparent"}`} aria-hidden />
+                  <div className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${item.done ? "border-primary bg-primary" : "border-border bg-transparent"}`} aria-hidden />
                   <div>
-                    <p className={`text-sm font-medium ${item.done ? "text-[#9b7435]" : "text-[#2a2218]"}`}>{item.label}</p>
-                    <p className="mt-0.5 text-xs leading-5 text-[#7d7469]">{item.detail}</p>
+                    <p className={`text-sm font-medium ${item.done ? "text-primary" : "text-foreground"}`}>{item.label}</p>
+                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{item.detail}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-5 text-xs text-[#9b7435]">
-              Most reviews complete within 1 to 2 business days. We&apos;ll contact you if we need anything.
+            <p className="mt-5 text-xs text-primary">
+              We&apos;ll contact you if the review needs clarification or changes the activation path.
             </p>
           </div>
         )}
 
         {/* ─── Approved notice ───────────────────────────────────────────────── */}
         {revision.status === "approved" && !activation && (
-          <div className="flex gap-3 rounded-xl border border-[#c7a15d]/30 bg-[#f8f2e8] p-5 text-[#100f0d]">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#b58d45]" aria-hidden />
+          <div className="flex gap-3 rounded-xl border border-primary/30 bg-primary/10 p-5">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
             <div>
-              <p className="font-semibold text-[#100f0d]">Your Business AI Profile has been approved</p>
-              <p className="mt-1 text-sm leading-6 text-[#5d554b]">
-                Our team has reviewed your setup and it&apos;s ready to activate. We&apos;ll be in touch shortly to confirm your activation date and walk through the next step — your setup fee and first month&apos;s subscription will be collected at that time.
+              <p className="font-semibold text-foreground">Your Business AI Profile has been approved</p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Our team has reviewed your setup and it&apos;s ready for the activation path. We&apos;ll confirm your order or billing status, phone-routing steps, and required verification before anything goes live.
               </p>
             </div>
           </div>
@@ -218,8 +218,8 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
 
         {/* ─── Rejection notice ──────────────────────────────────────────────── */}
         {revision.rejectionReason && (
-          <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          <div className="flex gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-foreground">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden />
             <div>
               <p className="font-semibold">Business AI Profile needs updates</p>
               <p className="mt-1 text-sm">{revision.rejectionReason}</p>
@@ -229,7 +229,7 @@ export default async function BusinessAIProfilePage({ searchParams }: { searchPa
 
         {/* ─── View-only notice for staff ───────────────────────────────────── */}
         {!editable && (
-          <div className="flex gap-3 rounded-xl border border-slate-200 bg-white/70 p-4 text-slate-700">
+          <div className="flex gap-3 rounded-xl border border-border bg-card p-4 text-muted-foreground">
             <FileLock2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <p className="text-sm">Your staff role has view-only access to this Business AI Profile.</p>
           </div>

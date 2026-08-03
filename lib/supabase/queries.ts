@@ -71,27 +71,3 @@ export async function getActivatedServices(locationId: string) {
 
   return data;
 }
-
-export async function createCustomerFoundation({
-  organizationName,
-  locationName,
-  businessName
-}: {
-  organizationName: string;
-  locationName: string;
-  businessName: string;
-}) {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.rpc("create_customer_foundation", {
-    org_name: organizationName,
-    location_name: locationName,
-    business_name: businessName
-  });
-
-  if (error) {
-    throw error;
-  }
-
-  return data ?? null;
-}

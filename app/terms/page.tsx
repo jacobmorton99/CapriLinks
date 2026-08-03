@@ -13,11 +13,11 @@ const sections = [
   },
   {
     title: "Description of Service",
-    body: "CapriLinks is a managed B2B SaaS platform that provides AI-assisted customer communication, lead capture, team alerts, and business profile management for service businesses. The service includes a managed setup process conducted by our team before activation. Service levels and features vary by subscription package (Standard, Pro, Pro+)."
+    body: "CapriLinks is a managed B2B SaaS platform that provides AI-assisted customer communication, lead capture, team alerts, and business profile management for businesses that serve customers. The service includes a managed setup process conducted by our team before activation. Service levels and features vary by subscription package (Standard, Pro, Enterprise)."
   },
   {
     title: "Subscriptions and Payment",
-    body: "Subscriptions are billed monthly at the rates displayed on our pricing page at the time of signup, plus any applicable one-time setup fees. Payment is due at the start of each billing period. Failure to maintain a current payment method may result in service suspension. All fees are non-refundable except as required by law or as expressly stated in these terms."
+    body: "Package pages display current monthly prices and applicable one-time setup fees. The confirmed order and final counsel-reviewed terms must state payment timing, service term, cancellation, credits, and refund treatment before a customer authorizes payment. This draft does not create a refund or cancellation policy."
   },
   {
     title: "Customer Responsibilities — SMS and TCPA Compliance",
@@ -37,15 +37,15 @@ const sections = [
   },
   {
     title: "Limitation of Liability",
-    body: "To the maximum extent permitted by law, CapriLinks' total liability to you for any claims arising from these terms or your use of the service shall not exceed the fees you paid in the three months prior to the claim. We are not liable for indirect, incidental, special, or consequential damages. Some jurisdictions do not allow these limitations, so they may not apply to you."
+    body: "The final counsel-reviewed terms must define any warranty disclaimers, liability limits, exclusions, and jurisdiction-specific exceptions. This structural draft does not establish those provisions."
   },
   {
     title: "Termination",
-    body: "Either party may terminate the service with written notice. We may suspend or terminate your account immediately for material breach of these terms, non-payment, or behavior that we reasonably determine poses a risk to the platform or other users. Upon termination, your access to the service will end and we will retain data according to our Privacy Policy."
+    body: "The confirmed order and final counsel-reviewed terms must define cancellation, suspension, termination, access, and post-termination data handling. This structural draft does not create a cancellation or termination policy."
   },
   {
     title: "Governing Law",
-    body: "These terms are governed by the laws of the State of California, without regard to conflict of law principles. Any disputes shall be resolved in the state or federal courts located in California. You waive any objection to jurisdiction in these courts."
+    body: "Governing law, venue, and dispute-resolution language remain pending qualified legal review and must not be inferred from CapriLinks' initial market focus."
   },
   {
     title: "Contact",
@@ -66,7 +66,7 @@ export default function TermsPage() {
         </div>
       </section>
 
-      <section className="bg-[#eee8dd] text-[#100f0d]">
+      <section className="bg-[#080807] text-[#f4efe7]">
         <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
 
           {/* Draft notice */}
@@ -82,8 +82,8 @@ export default function TermsPage() {
           <div className="space-y-10">
             {sections.map((section) => (
               <div key={section.title} className="border-t border-[#d7cbbb] pt-8 first:border-0 first:pt-0">
-                <h2 className="font-serif text-2xl font-semibold text-[#100f0d]">{section.title}</h2>
-                <p className="mt-4 text-sm leading-7 text-[#5d554b]">{section.body}</p>
+                <h2 className="font-serif text-2xl font-semibold text-[#f4efe7]">{section.title}</h2>
+                <p className="mt-4 text-sm leading-7 text-[#a29f98]">{section.body}</p>
               </div>
             ))}
           </div>

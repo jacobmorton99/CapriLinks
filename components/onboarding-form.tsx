@@ -6,14 +6,15 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, RadioTower, Sparkl
 import { completeOnboardingSetupAction, type OnboardingActionState } from "@/app/actions/onboarding";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PER_LOCATION_RULE } from "@/lib/customer-journey";
+import { SELF_SERVE_BUSINESS_CATEGORIES } from "@/lib/onboarding/self-serve-categories.mjs";
 import { cn } from "@/lib/utils";
 
 const initialState: OnboardingActionState = { message: "", error: false };
 
 const PACKAGE_LABELS: Record<string, string> = {
   standard: "Standard",
-  pro: "Pro",
-  pro_plus: "Pro+"
+  pro: "Pro"
 };
 
 const TIMEZONES = [
@@ -26,18 +27,25 @@ const TIMEZONES = [
   "Pacific/Honolulu"
 ];
 
-const FOCUS_OPTIONS = [
-  "Missed calls",
-  "Lead alerts",
-  "Missed texts",
-  "Customer follow-up",
-  "Organizing customer conversations"
-];
+const FOCUS_OPTIONS = {
+  standard: [
+    "AI Receptionist — first contact and intake",
+    "AI Customer Care Representative — planned routine customer care",
+    "Verified inbound phone answering",
+    "Review Worker availability before activation"
+  ],
+  pro: [
+    "Everything in Standard",
+    "AI Follow-Up Representative — planned pending conversations",
+    "AI Office Manager — planned digital administration",
+    "AI Dispatcher — planned service coordination"
+  ]
+} as const;
 
 const LEAD_OPTIONS = [
-  "Send all leads to me first",
-  "Send leads to my team",
-  "Let me decide later"
+  "Have a person review every captured request",
+  "Assign request review to my team",
+  "Decide during managed setup"
 ];
 
 const TONE_OPTIONS = [
@@ -48,34 +56,50 @@ const TONE_OPTIONS = [
 ];
 
 const AFTER_HOURS_OPTIONS = [
-  "Notify me right away",
-  "Send a basic response and notify me",
-  "Save it for the next business day",
-  "I'll set this up later"
+  "Capture the request for urgent human review",
+  "Capture the request for my team",
+  "Save the request for the next business day",
+  "Decide during managed setup"
 ];
 
 type StepId = "basics" | "preferences" | "review";
 
 const STEPS: { id: StepId; label: string; detail: string }[] = [
-  { id: "basics", label: "Business Basics", detail: "Name, phone, category, area, and timezone." },
-  { id: "preferences", label: "AI System Preferences", detail: "Lightweight choices for first launch." },
-  { id: "review", label: "Review Setup", detail: "Confirm the setup before payment." }
+  { id: "basics", label: "Select Location", detail: "Choose the exact business location this order covers." },
+  { id: "preferences", label: "Launch Baseline", detail: "Set a few starting preferences for the Setup Brief." },
+  { id: "review", label: "Review Location", detail: "Confirm the location and package before payment." }
 ];
 
-export function OnboardingForm({ selectedPackage = "standard" }: { selectedPackage?: string }) {
-  const normalizedPackage = selectedPackage in PACKAGE_LABELS ? selectedPackage : "standard";
+export function OnboardingForm({
+  selectedPackage = "standard",
+  initialBusinessName = "",
+  initialBusinessPhone = "",
+  initialBusinessCategory = "",
+  initialServiceArea = ""
+}: {
+  selectedPackage?: string;
+  initialBusinessName?: string;
+  initialBusinessPhone?: string;
+  initialBusinessCategory?: string;
+  initialServiceArea?: string;
+}) {
+  const normalizedPackage: "standard" | "pro" = selectedPackage === "pro" ? "pro" : "standard";
   const packageLabel = PACKAGE_LABELS[normalizedPackage];
   const [state, action, pending] = useActionState(completeOnboardingSetupAction, initialState);
   const [step, setStep] = useState<StepId>("basics");
-  const [businessName, setBusinessName] = useState("");
-  const [businessPhone, setBusinessPhone] = useState("");
-  const [businessCategory, setBusinessCategory] = useState("");
-  const [serviceArea, setServiceArea] = useState("");
+  const [businessName, setBusinessName] = useState(initialBusinessName);
+  const [businessPhone, setBusinessPhone] = useState(initialBusinessPhone);
+  const [businessCategory, setBusinessCategory] = useState(initialBusinessCategory);
+  const [serviceArea, setServiceArea] = useState(initialServiceArea);
   const [timezone, setTimezone] = useState("America/New_York");
-  const [primaryFocus, setPrimaryFocus] = useState("Missed calls");
-  const [leadHandling, setLeadHandling] = useState("Send all leads to me first");
+  const focusOptions = [...FOCUS_OPTIONS[normalizedPackage]];
+  const [primaryFocus, setPrimaryFocus] = useState<string>(focusOptions[0]);
+  const [leadHandling, setLeadHandling] = useState("Have a person review every captured request");
   const [tone, setTone] = useState("Professional");
-  const [afterHours, setAfterHours] = useState("Send a basic response and notify me");
+  const [afterHours, setAfterHours] = useState("Capture the request for my team");
+  const businessCategoryLabel = SELF_SERVE_BUSINESS_CATEGORIES.find(
+    (category) => category.value === businessCategory
+  )?.label ?? "Not set";
 
   const currentIndex = STEPS.findIndex((item) => item.id === step);
   const progress = Math.round(((currentIndex + 1) / STEPS.length) * 100);
@@ -87,14 +111,14 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
     ["Selected package", packageLabel],
     ["Business name", businessName || "Not set"],
     ["Business phone number", businessPhone || "Not set"],
-    ["Business category", businessCategory || "Not set"],
+    ["Business category", businessCategoryLabel],
     ["City or service area", serviceArea || "Not set"],
     ["Timezone", timezone],
     ["Primary focus", primaryFocus],
     ["Lead handling", leadHandling],
     ["Tone preference", tone],
     ["After-hours preference", afterHours]
-  ], [afterHours, businessCategory, businessName, businessPhone, leadHandling, packageLabel, primaryFocus, serviceArea, timezone, tone]);
+  ], [afterHours, businessCategoryLabel, businessName, businessPhone, leadHandling, packageLabel, primaryFocus, serviceArea, timezone, tone]);
 
   function goNext() {
     if (!canContinue) return;
@@ -128,7 +152,7 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
               </span>
               <div>
                 <p className="text-sm font-semibold text-white">{packageLabel} setup</p>
-                <p className="text-xs text-[#8f8578]">Prepare your business AI system before payment.</p>
+                <p className="text-xs text-[#8f8578]">Select one location and prepare its order.</p>
               </div>
             </div>
             <span className="rounded-full border border-[#d8b46f]/30 bg-[#d8b46f]/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f4d9a3]">
@@ -174,13 +198,32 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
           <section>
             <StepHeader
               icon={<ClipboardCheck className="h-4 w-4" aria-hidden />}
-              title="Business Basics"
-              description="This helps us prepare your AI system around the right business, phone line, and local time."
+              title="Select Location"
+              description="This order creates the first location-specific setup. You can add another location through a separate order after this one."
             />
+            <div className="mt-5 rounded-lg border border-[#d8b46f]/25 bg-[#d8b46f]/10 p-4">
+              <p className="text-sm leading-6 text-[#f4d9a3]">{PER_LOCATION_RULE}</p>
+            </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
-              <SetupField label="Business name" value={businessName} onChange={setBusinessName} placeholder="Example Roofing Co." />
+              <SetupField label="Business / location name" value={businessName} onChange={setBusinessName} placeholder="Example Roofing Co. - Dallas" />
               <SetupField label="Business phone number" value={businessPhone} onChange={setBusinessPhone} placeholder="(555) 555-0123" />
-              <SetupField label="Business category / industry" value={businessCategory} onChange={setBusinessCategory} placeholder="HVAC, roofing, med spa, legal office..." />
+              <label className="space-y-1.5 text-sm font-medium text-[#d8d0c2]">
+                <span>Business category / industry</span>
+                <select
+                  aria-label="Business category / industry"
+                  value={businessCategory}
+                  onChange={(event) => setBusinessCategory(event.target.value)}
+                  className="flex h-10 w-full rounded-md border border-[#c7a15d]/15 bg-[#080705] px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d8b46f]/40"
+                >
+                  <option value="">Select a currently supported category</option>
+                  {SELF_SERVE_BUSINESS_CATEGORIES.map((category) => (
+                    <option key={category.value} value={category.value}>{category.label}</option>
+                  ))}
+                </select>
+                <span className="block text-xs font-normal text-[#7d7469]">
+                  Self-serve launch is currently limited to Restoration, HVAC, and Plumbing.
+                </span>
+              </label>
               <SetupField label="City or service area" value={serviceArea} onChange={setServiceArea} placeholder="Dallas, TX or North County" />
               <label className="space-y-1.5 text-sm font-medium text-[#d8d0c2] md:col-span-2">
                 <span>Timezone</span>
@@ -202,11 +245,13 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
           <section>
             <StepHeader
               icon={<Sparkles className="h-4 w-4" aria-hidden />}
-              title="AI System Preferences"
-              description="A few lightweight choices help the system feel prepared without making you complete a full profile before payment."
+              title="Launch Baseline"
+              description={normalizedPackage === "standard"
+                ? "Choose a starting point for Standard's two-Worker roster. The AI Receptionist is available during managed activation; Customer Care is planned."
+                : "Choose a starting point for Pro's five-Worker roster. The added Follow-Up, Office Manager, and Dispatcher roles are planned."}
             />
             <div className="mt-5 space-y-5">
-              <ChoiceGroup question="What should your system focus on first?" value={primaryFocus} options={FOCUS_OPTIONS} onChange={setPrimaryFocus} />
+              <ChoiceGroup question="What should your system focus on first?" value={primaryFocus} options={focusOptions} onChange={setPrimaryFocus} />
               <ChoiceGroup question="How should new leads be handled?" value={leadHandling} options={LEAD_OPTIONS} onChange={setLeadHandling} />
               <ChoiceGroup question="What tone should your system use?" value={tone} options={TONE_OPTIONS} onChange={setTone} />
               <ChoiceGroup question="What should happen after hours?" value={afterHours} options={AFTER_HOURS_OPTIONS} onChange={setAfterHours} />
@@ -218,8 +263,8 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
           <section>
             <StepHeader
               icon={<CheckCircle2 className="h-4 w-4" aria-hidden />}
-              title="Review Setup"
-              description="Your setup is ready to start. After payment, you'll connect missed-call forwarding and complete a quick test call so our team can activate your Standard system."
+              title="Review Location and Package"
+              description={`Confirm the one location this ${packageLabel} order covers. Payment is followed by the full Setup Brief, Worker configuration, customer review, testing, and approval before go-live.`}
             />
             <div className="mt-5 overflow-hidden rounded-xl border border-white/10">
               {reviewRows.map(([label, value]) => (
@@ -231,7 +276,7 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
             </div>
             <div className="mt-5 rounded-xl border border-[#d8b46f]/25 bg-[#d8b46f]/10 p-4">
               <p className="text-sm leading-6 text-[#f4d9a3]">
-                Your payment starts the {packageLabel} activation process. After payment, you&apos;ll connect missed-call forwarding and complete a quick test call.
+                Your confirmed order starts managed setup for this location. It does not activate a Worker by itself; the Setup Brief, configuration, review, testing, internal verification, and your final approval come next.
               </p>
             </div>
           </section>
@@ -274,7 +319,7 @@ export function OnboardingForm({ selectedPackage = "standard" }: { selectedPacka
               disabled={pending || !basicsReady || !preferencesReady}
               className="bg-[#d8b46f] text-[#050505] hover:bg-[#c7a15d] disabled:opacity-50"
             >
-              {pending ? "Preparing payment..." : "Start Standard Activation"}
+              {pending ? "Preparing payment review..." : "Continue to Payment"}
               {!pending && <ArrowRight className="h-4 w-4" aria-hidden />}
             </Button>
           )}

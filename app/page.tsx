@@ -1,263 +1,376 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Bell,
-  Check,
-  CheckCircle2,
-  LockKeyhole,
-  Phone,
-  Shield,
-  TrendingUp,
-  UsersRound
-} from "lucide-react";
+import { ArrowRight, Check, MapPin, Phone, ShieldCheck } from "lucide-react";
 
+import { PackageSelectLink } from "@/components/package-select-link";
+import { PackageWorkerRoster } from "@/components/package-worker-roster";
 import { PublicFooter, PublicNav } from "@/components/public-shell";
+import {
+  ORDER_USAGE_DISCLOSURES,
+  PER_LOCATION_RULE,
+  PUBLIC_CUSTOMER_JOURNEY
+} from "@/lib/customer-journey";
+import { pricingPlans } from "@/lib/site-data";
 
-const featureItems = [
+import styles from "./home.module.css";
+
+export const metadata: Metadata = {
+  title: "Virtual Front Office for Businesses That Serve Customers | CapriLinks",
+  description:
+    "CapriLinks is a managed virtual front office built from five defined AI Worker roles, with clear package assignments, availability, and human-control boundaries."
+};
+
+const workerOverview = pricingPlans.find((plan) => plan.slug === "pro")?.workers ?? [];
+
+const profileRows = [
+  {
+    title: "Approved business knowledge",
+    body: "Services, hours, policies, locations, staff, and reviewed sources shape every response."
+  },
+  {
+    title: "Communication boundaries",
+    body: "Tone, approved answers, collection rules, and “never promise” limits stay explicit."
+  },
+  {
+    title: "Routing and escalation",
+    body: "Location, urgency, team ownership, and verified handoff paths determine where work goes."
+  },
+  {
+    title: "Customer approval",
+    body: "You review responsibilities, responses, escalation, and handoff behavior before activation."
+  }
+] as const;
+
+const fitFacts = [
+  {
+    icon: MapPin,
+    label: "Built for customer-serving businesses",
+    value: "For businesses where calls, requests, scheduling, and follow-up directly shape the customer experience."
+  },
   {
     icon: Phone,
-    title: "Capture Every Request",
-    body: "Calls, texts, and form submissions are captured and organized."
+    label: "Starting channel",
+    value: "The verified public capability begins with an approved inbound phone path. Messaging is not advertised as launch-ready."
   },
   {
-    icon: Bell,
-    title: "Alert the Right People",
-    body: "Instant notifications help your team act before work gets missed."
-  },
-  {
-    icon: UsersRound,
-    title: "Organize and Assign",
-    body: "Leads are sorted, assigned, and tracked from first contact to finish."
-  },
-  {
-    icon: CheckCircle2,
-    title: "Follow Up That Gets Results",
-    body: "Every follow-up stays visible until the job is handled."
-  }
-];
-
-const trustItems = [
-  {
-    icon: Shield,
-    title: "Built for",
-    detail: "Service Businesses"
-  },
-  {
-    icon: LockKeyhole,
-    title: "Managed",
-    detail: "Setup"
-  },
-  {
-    icon: UsersRound,
-    title: "Human Support",
-    detail: "When You Need It"
-  },
-  {
-    icon: TrendingUp,
-    title: "Clear Follow-Up",
-    detail: "That Helps You Grow"
+    icon: ShieldCheck,
+    label: "System connections",
+    value: "No booking, transfer, CRM, scheduling, or dispatch action is claimed until a real connection and approval path exist."
   },
   {
     icon: Check,
-    title: "Setup. Activate.",
-    detail: "We Guide You."
+    label: "Activation control",
+    value: "Configuration, testing, internal verification, and your approval happen before go-live."
   }
-];
+] as const;
 
-const setupPoints = [
-  "Your business details are reviewed before activation.",
-  "Team alerts and handoffs are configured around how you work.",
-  "Customer requests are captured before they slip through the cracks."
-];
-
-function GoldRule({ className = "" }: { className?: string }) {
-  return <div className={`h-px w-12 bg-[#c7a15d] ${className}`} aria-hidden />;
-}
-
-function HeroStillLife() {
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 z-0 hidden bg-[url('/images/homepage-hero-still-life.png')] bg-cover bg-[center_right] lg:block"
-      aria-hidden
-    >
-      <div className="absolute inset-y-0 left-0 w-[48%] bg-[#050505]" />
-      <div className="absolute inset-y-0 left-[36%] w-[34%] bg-gradient-to-r from-[#050505] via-[#050505]/84 to-transparent" />
-      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#050505] to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#050505] to-transparent" />
-      <div className="absolute inset-0 bg-black/12" />
-    </div>
-  );
-}
+const faqs = [
+  {
+    question: "What is an AI Worker?",
+    answer:
+      "An AI Worker is a defined business role in the CapriLinks virtual front office. Each role owns a different part of customer-facing work and is shown with its current availability and boundaries."
+  },
+  {
+    question: "Which Workers come with Standard and Pro?",
+    answer:
+      "Standard includes the AI Receptionist and AI Customer Care Representative. Pro includes both and adds the AI Follow-Up Representative, AI Office Manager, and AI Dispatcher. Planned Workers are included in the roster but are not represented as active."
+  },
+  {
+    question: "What requires business approval or a person?",
+    answer:
+      "Prices, diagnoses, availability, appointments, transfers, service commitments, exceptions, and any action without a verified tool or approval path stay with an authorized person."
+  },
+  {
+    question: "Does CapriLinks replace employees?",
+    answer:
+      "No. CapriLinks gives specific digital responsibilities to clearly bounded Workers. People still own judgment, commitments, exceptions, physical work, and every action that is not verified and approved."
+  },
+  {
+    question: "Does payment make the Workers live immediately?",
+    answer:
+      "No. Payment begins managed setup. CapriLinks configures the included Workers, you review and test them, internal verification is completed, and you authorize activation."
+  },
+  {
+    question: "How do locations, included usage, and overages work?",
+    answer:
+      "The monthly subscription and any activation fee apply to one location. The exact included allowance and any overage unit and rate are shown in the order you review before payment."
+  }
+] as const;
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#050505] text-[#f7f1e7]">
-      <PublicNav />
-      <main className="bg-[#050505] text-[#f7f1e7]">
-        <section className="relative isolate overflow-hidden bg-[#050505]">
-          <div className="absolute inset-0 -z-10 bg-[#050505]" />
-          <HeroStillLife />
-          <div className="relative z-20 mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-8 sm:pt-10 lg:px-10 lg:pb-12 lg:pt-10">
-            <div className="relative z-20 flex min-h-[500px] max-w-[540px] flex-col justify-center lg:min-h-[540px]">
-              <h1 className="max-w-[540px] font-serif text-[2.85rem] font-semibold leading-[1.04] tracking-[-0.02em] text-[#f8f3ea] sm:text-[3.8rem] lg:text-[4rem]">
-                Good businesses get busy.
-                <span className="mt-2 block text-[#c7a15d]">
-                  Great businesses stay organized.
+    <div className={styles.site}>
+      <PublicNav homepage />
+
+      <main id="main-content">
+        <section className={styles.hero}>
+          <div className={`${styles.wrap} ${styles.heroGrid}`}>
+            <div className={styles.heroCopy}>
+              <div
+                className={styles.heroWordmark}
+                aria-label="CapriLinks — Connections That Elevate"
+                data-testid="homepage-wordmark-lockup"
+              >
+                <div className={styles.heroWordmarkName} aria-hidden="true">
+                  <span>CAPRI</span>
+                  <strong>LINKS</strong>
+                </div>
+                <div className={styles.heroWordmarkRule} aria-hidden="true">
+                  <i />
+                </div>
+                <span className={styles.heroWordmarkTagline} aria-hidden="true">
+                  Connections That Elevate
                 </span>
-              </h1>
-              <GoldRule className="mt-9" />
-              <p className="mt-7 max-w-[31rem] text-base leading-8 text-[#e8dfd2] sm:text-lg">
-                We capture every customer contact, make sure the right person on your team
-                sees it, and keep follow-up moving - so nothing gets lost while you&apos;re busy
-                running the business.
+              </div>
+              <h1>Your virtual front office, built around your business.</h1>
+              <p
+                className={styles.heroLead}
+                data-testid="homepage-product-definition"
+                aria-label="What CapriLinks provides"
+              >
+                CapriLinks gives your business defined AI Workers for first contact, customer care,
+                follow-up, digital administration, and service coordination—with current availability
+                and human-control boundaries shown before you buy.
               </p>
-              <div className="mt-9 flex items-center">
-                <Link
-                  href="/how-it-works"
-                  className="group inline-flex items-center gap-5 text-xs font-bold uppercase tracking-[0.18em] text-[#f3eadc]"
-                >
-                  <span className="border-b border-[#c7a15d] pb-1">See How It Works</span>
-                  <ArrowRight className="h-5 w-5 text-[#c7a15d] transition group-hover:translate-x-1" aria-hidden />
+              <div className={styles.heroActions}>
+                <Link href="/packages#package-demo" className={`${styles.btn} ${styles.btnGold}`}>
+                  See Your AI Front Office in Action
+                  <ArrowRight aria-hidden />
+                </Link>
+                <Link href="/packages" className={styles.quietLink}>
+                  Compare Standard and Pro
+                  <ArrowRight aria-hidden />
                 </Link>
               </div>
-            </div>
-            <HeroStillLife />
-          </div>
-        </section>
-
-        <section className="bg-[#050505] px-5 pb-5 sm:px-8 lg:px-10">
-          <div className="mx-auto grid max-w-7xl border border-[#2a2925] bg-[#0c0d0b] shadow-[0_24px_80px_rgba(0,0,0,0.42)] lg:grid-cols-[1.1fr_repeat(4,1fr)]">
-            <div className="border-b border-[#34312b] px-8 py-9 lg:border-b-0 lg:border-r lg:px-10 lg:py-14">
-              <p className="max-w-sm font-serif text-3xl leading-tight text-[#f6efe4]">
-                We manage the <span className="italic text-[#c7a15d]">customer work</span> — using AI-assisted response and a team-reviewed setup — that keeps your business moving.
+              <p className={styles.heroActionNote}>
+                See a bounded customer scenario before creating an account.
               </p>
+              <div className={styles.heroFacts} aria-label="Key buying facts">
+                <div>
+                  <span>Built for</span>
+                  <b>Businesses that serve customers</b>
+                </div>
+                <div>
+                  <span>Starting price</span>
+                  <b>$599/month per location</b>
+                </div>
+                <div>
+                  <span>Human control</span>
+                  <b>Review, test, and approve</b>
+                </div>
+              </div>
             </div>
-            {featureItems.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="border-b border-[#34312b] px-8 py-9 last:border-b-0 sm:px-10 lg:border-b-0 lg:border-r lg:last:border-r-0">
-                <Icon className="h-9 w-9 stroke-[1.35] text-[#c7a15d]" aria-hidden />
-                <h2 className="mt-8 max-w-[13rem] text-xl font-semibold leading-snug text-white">
-                  {title}
-                </h2>
-                <p className="mt-4 max-w-[15rem] text-sm leading-7 text-[#c9c0b2]">
-                  {body}
+          </div>
+
+          <div className={styles.outcomeStrip}>
+            <div className={`${styles.wrap} ${styles.workerOffer}`}>
+              <div className={styles.workerOfferIntro}>
+                <span>Five defined roles</span>
+                <h2>One coordinated virtual front office, with a clear owner for each responsibility.</h2>
+                <p>
+                  The Worker model explains who owns each part of the customer journey. Availability is
+                  shown separately so a planned role is never mistaken for an active capability.
                 </p>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="bg-[#eee8dd] px-5 py-20 text-[#090806] sm:px-8 sm:py-24 lg:px-10">
-          <div className="mx-auto max-w-7xl">
-            <div className="mx-auto max-w-4xl text-center">
-              <h2 className="font-serif text-4xl font-semibold leading-tight tracking-[-0.03em] text-[#080705] sm:text-6xl">
-                You focus on the work.
-                <span className="block text-[#a9864e]">We handle the rest.</span>
-              </h2>
-              <GoldRule className="mx-auto mt-9" />
-              <p className="mx-auto mt-8 max-w-2xl text-base leading-8 text-[#524b40]">
-                Your team should not have to chase messages, remember every lead, or wonder who
-                followed up. We help keep the customer side of the business clear, assigned, and moving.
-              </p>
-            </div>
-
-            <div className="mt-16 grid gap-y-10 md:grid-cols-5">
-              {trustItems.map(({ icon: Icon, title, detail }, index) => (
-                <div
-                  key={`${title}-${detail}`}
-                  className={`flex flex-col items-center px-6 text-center ${
-                    index > 0 ? "md:border-l md:border-[#d5cbbb]" : ""
-                  }`}
-                >
-                  <Icon className="h-12 w-12 stroke-[1.25] text-[#11100e]" aria-hidden />
-                  <p className="mt-6 text-base font-semibold leading-6 text-[#11100e]">{title}</p>
-                  <p className="text-base font-semibold leading-6 text-[#11100e]">{detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-[#eee8dd] px-5 py-20 text-[#090806] sm:px-8 sm:py-24 lg:px-10">
-          <div className="mx-auto max-w-7xl">
-            <div className="max-w-3xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#9b7435]">What Gets Tracked</p>
-              <h2 className="mt-5 font-serif text-4xl font-semibold leading-tight tracking-[-0.02em] text-[#080705] sm:text-5xl">
-                See exactly what your system handled.
-              </h2>
-              <p className="mt-6 text-base leading-8 text-[#524b40]">
-                Every active setup includes a dashboard view of what was captured, routed, and followed up on — so your team always knows what happened, not just what was configured.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-px border border-[#2a2925] bg-[#2a2925] sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                ["Missed calls captured", "Every unanswered call is logged and followed up on automatically."],
-                ["Customer replies organized", "Texts, messages, and responses are kept in one visible place."],
-                ["Leads surfaced", "New service requests are separated from routine messages and flagged for the team."],
-                ["Follow-ups sent", "Scheduled follow-up messages are tracked so nothing falls between the cracks."],
-                ["Urgent requests flagged", "High-priority contacts are escalated before they go cold."],
-                ["Team handoffs completed", "Assigned tasks and routing steps are confirmed as completed."]
-              ].map(([title, description]) => (
-                <div key={title} className="bg-[#0b0a08] p-7">
-                  <CheckCircle2 className="h-5 w-5 text-[#c7a15d]" aria-hidden />
-                  <h3 className="mt-4 text-base font-semibold text-[#f4efe7]">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#b8afa2]">{description}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-8 text-sm text-[#5d554b]">
-              Monthly summary reports are included with every package — so you can see what the system handled without digging through the dashboard.
-            </p>
-          </div>
-        </section>
-
-        <section className="bg-[#080806] px-5 py-20 sm:px-8 lg:px-10">
-          <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#c7a15d]">
-                Managed setup
-              </p>
-              <h2 className="mt-5 max-w-2xl font-serif text-4xl font-semibold leading-tight tracking-[-0.03em] text-[#f7f1e7] sm:text-6xl">
-                This is not another dashboard for you to manage.
-              </h2>
-            </div>
-            <div>
-              <p className="text-lg leading-8 text-[#d7cec0]">
-                We help shape the system around how your business actually handles customers:
-                what needs a fast alert, what becomes a lead, who owns the next step, and what
-                should be reviewed before activation.
-              </p>
-              <div className="mt-8 space-y-4">
-                {setupPoints.map((item) => (
-                  <div key={item} className="flex gap-4 border-t border-[#2d2a24] pt-4">
-                    <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 stroke-[1.5] text-[#c7a15d]" aria-hidden />
-                    <p className="text-sm leading-7 text-[#d7cec0]">{item}</p>
+              <div className={`${styles.outcomeGrid} ${styles.processGrid}`}>
+                {workerOverview.map((worker, index) => (
+                  <div key={worker.roleId} className={styles.outcomeCard}>
+                    <span>0{index + 1} · AI Worker</span>
+                    <b>{worker.publicTitle}</b>
+                    <p>{worker.ownershipStatement}</p>
+                    <small>{worker.publicClaim}</small>
                   </div>
                 ))}
               </div>
-              <div className="mt-6 border-t border-[#2d2a24] pt-5">
-                <p className="text-sm leading-6 text-[#b8afa2]">
-                  <span className="font-semibold text-[#d8b46f]">Setup timeline:</span>{" "}
-                  Most standard setups are completed within a few business days after your business details are approved.
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.section} id="profile">
+          <div className={`${styles.wrap} ${styles.profileSection}`}>
+            <div className={styles.profileCopy}>
+              <div>
+                <span>The operating layer</span>
+                <h2>Your virtual front office runs on the business rules you approve.</h2>
+                <p>
+                  CapriLinks learns your services, hours, policies, people, qualification rules,
+                  escalation paths, and communication boundaries. That approved operating knowledge
+                  guides every Worker responsibility and keeps the experience tied to how your
+                  business actually runs.
                 </p>
               </div>
-              <div className="mt-8 flex flex-wrap gap-4">
-                <Link
-                  href="/packages"
-                  className="inline-flex h-14 items-center justify-center border border-[#d8b46c] bg-[#d8b46c] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#080705] transition hover:bg-[#efcf8a]"
-                >
-                  Start Setup
-                </Link>
-                <Link
-                  href="/pricing"
-                  className="inline-flex h-14 items-center justify-center border border-[#5b503d] px-8 text-xs font-bold uppercase tracking-[0.18em] text-[#f7f1e7] transition hover:border-[#c7a15d]"
-                >
-                  View Pricing
-                </Link>
+              <Link href="/how-it-works" className={styles.textLink}>
+                See the review and approval process
+                <ArrowRight aria-hidden />
+              </Link>
+            </div>
+
+            <div className={styles.profileBoard}>
+              {profileRows.map((row, index) => (
+                <div key={row.title} className={styles.profileRow}>
+                  <div className={styles.profileIndex}>0{index + 1}</div>
+                  <div>
+                    <h3>{row.title}</h3>
+                    <p>{row.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={`${styles.wrap} ${styles.fitBand}`}>
+            <div className={styles.fitIntro}>
+              <span>Know the fit early</span>
+              <h3>Clear requirements before an account or payment.</h3>
+            </div>
+            <div className={styles.fitGrid}>
+              {fitFacts.map((fact) => {
+                const Icon = fact.icon;
+                return (
+                  <div key={fact.label} className={styles.fitFact}>
+                    <Icon aria-hidden />
+                    <span>{fact.label}</span>
+                    <p>{fact.value}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.section} id="deployment">
+          <div className={styles.wrap}>
+            <div className={styles.sectionHead}>
+              <div className={styles.eyebrow}>Packages &amp; Pricing</div>
+              <h2>Choose how much front-office responsibility CapriLinks takes on.</h2>
+              <p>
+                Standard includes Receptionist and Customer Care. Pro includes all five Workers by adding
+                Follow-Up, Office Manager, and Dispatcher. Expand each Worker to see verified responsibilities,
+                planned status, and the actions that stay with your people.
+              </p>
+            </div>
+
+            <div className={styles.deploymentGrid}>
+              {pricingPlans.map((plan) => (
+                <article key={plan.slug} className={styles.deployment}>
+                  <div className={styles.deploymentTop}>
+                    <div>
+                      <span>
+                        {plan.slug === "enterprise"
+                          ? "AI Receptionist + scoped Workers"
+                          : plan.callerRole}
+                      </span>
+                      <h3>{plan.name}</h3>
+                    </div>
+                    {!plan.selfServe ? <b>Reviewed path</b> : null}
+                  </div>
+                  <div className={styles.deploymentPrice}>
+                    <strong>
+                      {plan.monthlyPrefix ? `${plan.monthlyPrefix} ` : ""}
+                      {plan.monthly.replace("/mo", "")}
+                    </strong>
+                    <span>/ month / location</span>
+                    <small>{plan.setup} one-time</small>
+                  </div>
+                  <div className={styles.deploymentWorkers}>
+                    <span>{plan.workers.length ? "Included AI Workers" : "Worker scope"}</span>
+                    {plan.workers.length ? (
+                      <PackageWorkerRoster workers={plan.workers} />
+                    ) : (
+                      <p>Contract-defined; Enterprise has no fixed public Worker roster.</p>
+                    )}
+                  </div>
+                  <PackageSelectLink
+                    planSlug={plan.slug}
+                    href={`/setup?plan=${plan.slug}`}
+                    className={plan.slug === "pro" ? `${styles.btn} ${styles.btnGold}` : styles.btn}
+                  >
+                    Review {plan.name}
+                    <ArrowRight aria-hidden />
+                  </PackageSelectLink>
+                </article>
+              ))}
+            </div>
+
+            <div className={styles.commercialDisclosure}>
+              <div>
+                <span>Per-location rule</span>
+                <p>{PER_LOCATION_RULE}</p>
+              </div>
+              <div>
+                <span>Included usage</span>
+                <p>{ORDER_USAGE_DISCLOSURES.includedUsage}</p>
+              </div>
+              <div>
+                <span>Overage rules</span>
+                <p>{ORDER_USAGE_DISCLOSURES.overage}</p>
               </div>
             </div>
           </div>
         </section>
+
+        <section className={`${styles.section} ${styles.journeySection}`} id="journey">
+          <div className={styles.wrap}>
+            <div className={styles.sectionHead}>
+              <div className={styles.eyebrow}>Your path to go-live</div>
+              <h2>Managed setup and activation—not another account to configure alone.</h2>
+              <p>
+                Payment begins managed setup. Nothing goes live until configuration, customer
+                testing, CapriLinks verification, and your approval are all complete.
+              </p>
+            </div>
+
+            <ol className={styles.journeyGrid}>
+              {PUBLIC_CUSTOMER_JOURNEY.map((stage, index) => (
+                <li key={stage.title}>
+                  <span>0{index + 1}</span>
+                  <h3>{stage.title}</h3>
+                  <p>{stage.description}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className={styles.section} id="questions">
+          <div className={`${styles.wrap} ${styles.faqLayout}`}>
+            <div className={styles.faqIntro}>
+              <div className={styles.eyebrow}>Before you choose</div>
+              <h2>The questions that should never be buried.</h2>
+              <p>CapriLinks earns trust by showing where each package starts, stops, and requires your approval.</p>
+            </div>
+            <div className={styles.faqList}>
+              {faqs.map((faq) => (
+                <details key={faq.question}>
+                  <summary>{faq.question}</summary>
+                  <p>{faq.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.final} id="contact">
+          <div className={`${styles.wrap} ${styles.finalInner}`}>
+            <div>
+              <span>See the operating difference</span>
+              <h2>
+                See how CapriLinks handles
+                <strong>a real customer scenario.</strong>
+              </h2>
+              <p>
+                Walk through the response, captured context, next action, and human-control boundary
+                for Standard, Pro, and Enterprise before you create an account.
+              </p>
+            </div>
+            <Link href="/packages#package-demo" className={`${styles.btn} ${styles.btnGold}`}>
+              See Your AI Front Office in Action
+              <ArrowRight aria-hidden />
+            </Link>
+          </div>
+        </section>
       </main>
+
       <PublicFooter />
     </div>
   );
